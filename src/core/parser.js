@@ -230,6 +230,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const tabsSet = new Set(store.getChatTabs(chatId));
   const domTextMap = ignoreHidden ? getVisibleDomTextMap() : null;
   const floorItems = [];
+  const floorByMesId = new Array(chat.length);
   const catalogItems = [];
 
   for (let i = 0; i < chat.length; i++) {
@@ -250,7 +251,7 @@ function buildChatIndex(ctx, prefs, force = false) {
     const name = msg.name || (isUser ? '用户' : '角色');
     const charCount = countEffectiveChars(rawText, prefs, tagMatchers);
 
-    floorItems.push({
+    const floorEntry = {
       kind: 'floor',
       mesId: i,
       endMesId: i,
@@ -268,7 +269,9 @@ function buildChatIndex(ctx, prefs, force = false) {
       tab,
       charCount,
       avatarUrl: typeof msg.force_avatar === 'string' ? msg.force_avatar : '',
-    });
+    };
+    floorItems.push(floorEntry);
+    floorByMesId[i] = floorEntry;
   }
 
   // Build catalog items (AI messages + optional tool calls)
@@ -343,9 +346,9 @@ function buildChatIndex(ctx, prefs, force = false) {
     }
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
-    const cleanText = cleanMessageText(rawText);
-    const visibleText = getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
-    const flatVisible = singleLineText(visibleText);
+    const cachedFloor = floorByMesId[i];
+    const visibleText = cachedFloor ? cachedFloor.fullText : getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
+    const flatVisible = cachedFloor ? singleLineText(cachedFloor.fullText) : singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
@@ -354,6 +357,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       displayTitle = customTitle;
     } else if (hasRegex) {
       if (!regex) continue;
+      const cleanText = cleanMessageText(rawText);
       const matched = extractTitleByRegex(cleanText, rawText, regex);
       if (!matched) continue;
       displayTitle = matched;
@@ -371,7 +375,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       role: 'ai',
       name,
       title: displayTitle,
-      preview: flatVisible.slice(0, 120),
+      preview: cachedFloor ? cachedFloor.preview : flatVisible.slice(0, 120),
       fullText: visibleText,
       searchText: `${i} ${name} ${displayTitle} ${flatVisible}`.toLowerCase(),
       isHidden,
@@ -379,7 +383,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: countEffectiveChars(rawText, prefs, tagMatchers),
+      charCount: cachedFloor ? cachedFloor.charCount : countEffectiveChars(rawText, prefs, tagMatchers),
     });
   }
 

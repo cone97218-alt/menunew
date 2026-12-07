@@ -276,20 +276,30 @@ const catalogPanel = (() => {
       if (!item) continue;
 
       const selState = isBatch ? getRowSelectionState(item) : 'none';
-      const isStart = isBatch && rangeMode && rangeStart === item.mesId;
+      const isStartStr = (isBatch && rangeMode && rangeStart === item.mesId) ? '1' : '0';
 
-      row.classList.toggle('is-selected', selState === 'all');
-      row.classList.toggle('is-partial', selState === 'partial');
-      row.classList.toggle('is-range-start', isStart);
+      if (row.dataset.selState === selState && row.dataset.isStart === isStartStr) {
+        continue;
+      }
 
-      const checkEl = row.querySelector('.stc-check');
-      if (checkEl) {
-        if (selState === 'all') {
-          checkEl.innerHTML = '<i class="fa-solid fa-check"></i>';
-        } else if (selState === 'partial') {
-          checkEl.innerHTML = '<i class="fa-solid fa-minus"></i>';
-        } else {
-          checkEl.innerHTML = '';
+      if (row.dataset.isStart !== isStartStr) {
+        row.dataset.isStart = isStartStr;
+        row.classList.toggle('is-range-start', isStartStr === '1');
+      }
+
+      if (row.dataset.selState !== selState) {
+        row.dataset.selState = selState;
+        row.classList.toggle('is-selected', selState === 'all');
+        row.classList.toggle('is-partial', selState === 'partial');
+        const checkEl = row.querySelector('.stc-check');
+        if (checkEl) {
+          if (selState === 'all') {
+            checkEl.innerHTML = '<i class="fa-solid fa-check"></i>';
+          } else if (selState === 'partial') {
+            checkEl.innerHTML = '<i class="fa-solid fa-minus"></i>';
+          } else {
+            checkEl.innerHTML = '';
+          }
         }
       }
     }

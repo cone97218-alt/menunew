@@ -506,6 +506,8 @@ const STC_BASE_CSS = `
   background: var(--stc-card);
   border: 1px solid var(--stc-line);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 58px;
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
   user-select: none;
 }

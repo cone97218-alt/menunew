@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 405c010f | 2026-12-07T05:44:21.333Z
+// ST-Catalog Bundle | build b7debc36 | 2026-12-07T05:47:06.074Z
 (function () {
   'use strict';
-  const BUILD_HASH = '405c010f';
+  const BUILD_HASH = 'b7debc36';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -4064,6 +4064,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const tabsSet = new Set(store.getChatTabs(chatId));
   const domTextMap = ignoreHidden ? getVisibleDomTextMap() : null;
   const floorItems = [];
+  const floorByMesId = new Array(chat.length);
   const catalogItems = [];
 
   for (let i = 0; i < chat.length; i++) {
@@ -4084,7 +4085,7 @@ function buildChatIndex(ctx, prefs, force = false) {
     const name = msg.name || (isUser ? '用户' : '角色');
     const charCount = countEffectiveChars(rawText, prefs, tagMatchers);
 
-    floorItems.push({
+    const floorEntry = {
       kind: 'floor',
       mesId: i,
       endMesId: i,
@@ -4102,7 +4103,9 @@ function buildChatIndex(ctx, prefs, force = false) {
       tab,
       charCount,
       avatarUrl: typeof msg.force_avatar === 'string' ? msg.force_avatar : '',
-    });
+    };
+    floorItems.push(floorEntry);
+    floorByMesId[i] = floorEntry;
   }
 
   // Build catalog items (AI messages + optional tool calls)
@@ -4177,9 +4180,9 @@ function buildChatIndex(ctx, prefs, force = false) {
     }
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
-    const cleanText = cleanMessageText(rawText);
-    const visibleText = getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
-    const flatVisible = singleLineText(visibleText);
+    const cachedFloor = floorByMesId[i];
+    const visibleText = cachedFloor ? cachedFloor.fullText : getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
+    const flatVisible = cachedFloor ? singleLineText(cachedFloor.fullText) : singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
@@ -4188,6 +4191,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       displayTitle = customTitle;
     } else if (hasRegex) {
       if (!regex) continue;
+      const cleanText = cleanMessageText(rawText);
       const matched = extractTitleByRegex(cleanText, rawText, regex);
       if (!matched) continue;
       displayTitle = matched;
@@ -4205,7 +4209,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       role: 'ai',
       name,
       title: displayTitle,
-      preview: flatVisible.slice(0, 120),
+      preview: cachedFloor ? cachedFloor.preview : flatVisible.slice(0, 120),
       fullText: visibleText,
       searchText: `${i} ${name} ${displayTitle} ${flatVisible}`.toLowerCase(),
       isHidden,
@@ -4213,7 +4217,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: countEffectiveChars(rawText, prefs, tagMatchers),
+      charCount: cachedFloor ? cachedFloor.charCount : countEffectiveChars(rawText, prefs, tagMatchers),
     });
   }
 
@@ -5265,6 +5269,8 @@ const STC_BASE_CSS = `
   background: var(--stc-card);
   border: 1px solid var(--stc-line);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 58px;
   transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
   user-select: none;
 }
@@ -7158,20 +7164,30 @@ const catalogPanel = (() => {
       if (!item) continue;
 
       const selState = isBatch ? getRowSelectionState(item) : 'none';
-      const isStart = isBatch && rangeMode && rangeStart === item.mesId;
+      const isStartStr = (isBatch && rangeMode && rangeStart === item.mesId) ? '1' : '0';
 
-      row.classList.toggle('is-selected', selState === 'all');
-      row.classList.toggle('is-partial', selState === 'partial');
-      row.classList.toggle('is-range-start', isStart);
+      if (row.dataset.selState === selState && row.dataset.isStart === isStartStr) {
+        continue;
+      }
 
-      const checkEl = row.querySelector('.stc-check');
-      if (checkEl) {
-        if (selState === 'all') {
-          checkEl.innerHTML = '<i class="fa-solid fa-check"></i>';
-        } else if (selState === 'partial') {
-          checkEl.innerHTML = '<i class="fa-solid fa-minus"></i>';
-        } else {
-          checkEl.innerHTML = '';
+      if (row.dataset.isStart !== isStartStr) {
+        row.dataset.isStart = isStartStr;
+        row.classList.toggle('is-range-start', isStartStr === '1');
+      }
+
+      if (row.dataset.selState !== selState) {
+        row.dataset.selState = selState;
+        row.classList.toggle('is-selected', selState === 'all');
+        row.classList.toggle('is-partial', selState === 'partial');
+        const checkEl = row.querySelector('.stc-check');
+        if (checkEl) {
+          if (selState === 'all') {
+            checkEl.innerHTML = '<i class="fa-solid fa-check"></i>';
+          } else if (selState === 'partial') {
+            checkEl.innerHTML = '<i class="fa-solid fa-minus"></i>';
+          } else {
+            checkEl.innerHTML = '';
+          }
         }
       }
     }
