@@ -44,3 +44,20 @@ window.STCatalog.setJumpHandler((mesId, opts) => {
   2. 直接更新 `chatContainer.scrollLeft` 并同步当前页码状态栏；
   3. 跨楼层命中时先激活目标楼层窗口，再定位到目标高亮词所在页。
 
+### (5) 纯净书页配色自动同步（对接 `ST-PageRed`）
+- **背景**：新版翻页脚本 `ST-PageRed`（`cone97218-alt/pagered`）支持「纯净书页」模式与 6 套护眼书纸 / 本地壁纸专属配色，并已通过 `window.STReader` 公开调色板接口。
+- **对接方式**（在 `menunew` 侧实现，保持双方 DOM 零耦合）：
+  ```js
+  // 读取当前翻页视觉模式与书纸色板
+  const mode = window.STReader?.getVisualMode?.(); // 'theme' | 'pure'
+  const pal = window.STReader?.getPurePalette?.(); // { paper, ink, quote, bgEnabled }
+
+  // 订阅翻页模式/书纸切换，实时刷新目录面板配色
+  window.STReader?.onChange?.((status, reason) => {
+    if (reason === 'appearance') {
+      // 若目录开启了「跟随书页」主题，将 --stc-bg / --stc-fg / --stc-accent 映射至 pal.paper / pal.ink / pal.quote
+    }
+  });
+  ```
+- **建议体验**：在 `menunew` 新增一套「跟随书页」皮肤选项——当 `STReader` 处于 `pure` 模式时自动同步当前护眼书纸配色，处于 `theme` 模式或未开启翻页时自动回落 `smart-default` 跟随酒馆全局美化。
+
