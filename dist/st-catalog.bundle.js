@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build ee799ea1 | 2026-12-07T05:29:02.108Z
+// ST-Catalog Bundle | build 3f3b30f3 | 2026-12-07T05:32:48.411Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'ee799ea1';
+  const BUILD_HASH = '3f3b30f3';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -6449,7 +6449,7 @@ const findBar = (() => {
     }
   }
 
-  lifecycle.onDispose(close);
+  addCleanup(close);
 
   return { open, close };
 })();

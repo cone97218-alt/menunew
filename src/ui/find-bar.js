@@ -216,7 +216,7 @@ const findBar = (() => {
     }
   }
 
-  lifecycle.onDispose(close);
+  addCleanup(close);
 
   return { open, close };
 })();
