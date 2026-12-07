@@ -4,7 +4,7 @@ themeEngine.register({
   id: 'veil-atelier',
   name: 'Veil Atelier',
   swatch: ['#27272a', '#a1a1aa'],
-  renderHero: (charMeta) => {
+  renderHero: ({ charMeta }) => {
     const img = charMeta?.avatarUrl
       ? `<img class="stc-va-portrait" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
       : '';

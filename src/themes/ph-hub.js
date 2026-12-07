@@ -1,32 +1,48 @@
-// Theme: ChatHub (PH) — Pitch-Black & Amber-Orange Video Episode Cards w/ Thumbnail, Floor Badge & Progress Bar
+// Theme: ChatHub (PH) — Spacious Pitch-Black Bar & Real 2-Column 16:9 Video Thumbnail Grid
 
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
   swatch: ['#111111', '#ff9000'],
-  renderBadge: () => `<span class="stc-ph-logo">Chat<span class="stc-ph-hub">Hub</span></span>`,
+  gridLayout: 2,
+  renderHeader: ({ isSearchOpen }) => `
+    <div class="stc-ph-bar">
+      <span class="stc-ph-logo">Chat<span class="stc-ph-hub">Hub</span></span>
+      <div class="stc-ph-acts">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderSubbar: ({ prefs, totalItems }) => `
+    <div class="stc-ph-cats">
+      <button type="button" class="stc-ph-cat ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录 · ${totalItems}</button>
+      <button type="button" class="stc-ph-cat ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全部楼层</button>
+      <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+    </div>
+  `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
     const thumbImg = charMeta?.avatarUrl
-      ? `<img class="stc-ph-thumb-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-ph-cover" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
       : '';
     return `
-      <div class="stc-row-main stc-ph-row">
-        <span class="stc-check">${checkInner}</span>
-        <div class="stc-ph-thumb">
+      <div class="stc-ph-card">
+        <div class="stc-ph-stage">
           ${thumbImg}
+          <span class="stc-check stc-ph-check">${checkInner}</span>
           <span class="stc-ph-dur">${floorLabel}</span>
           ${isCurrent ? '<span class="stc-ph-prog"></span>' : ''}
         </div>
-        <div class="stc-row-body">
-          <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
+        <div class="stc-ph-info">
+          <div class="stc-ph-title">${titleHtml}</div>
           <div class="stc-ph-meta">
-            ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
-            ${isCurrent ? '<span class="stc-ph-live">播放中</span>' : ''}
-            ${item.tab ? `<span>${escapeHtml(item.tab)}</span>` : ''}
-            ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
+            <span>${item.charCount} 字</span>
+            ${isCurrent ? '<span class="stc-ph-live">在看</span>' : ''}
+            <button type="button" class="stc-row-more stc-ph-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
           </div>
         </div>
-        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
       ${snippetsHtml}
     `;
@@ -37,21 +53,21 @@ themeEngine.register({
   --stc-solid: #ff9000;
   --stc-solid-ink: #000000;
   --stc-radius-shell: 12px;
-  --stc-radius-card: 6px;
+  --stc-radius-card: 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"][data-stc-mode="dark"] {
   --stc-ink: #f5f5f5;
-  --stc-muted: #a3a3a3;
-  --stc-faint: #737373;
+  --stc-muted: #9e9e9e;
+  --stc-faint: #666666;
   --stc-shell-bg: #0b0b0b;
   --stc-drawer-bg: #111111;
   --stc-card: #161616;
-  --stc-card-hover: #1f1f1f;
+  --stc-card-hover: #202020;
   --stc-recessed: #1c1c1c;
   --stc-pill: rgba(255, 255, 255, 0.08);
   --stc-pill-hover: rgba(255, 144, 0, 0.2);
-  --stc-line: rgba(255, 255, 255, 0.09);
+  --stc-line: rgba(255, 255, 255, 0.08);
   --stc-line-strong: rgba(255, 144, 0, 0.45);
   --stc-mark-bg: rgba(255, 144, 0, 0.28);
   --stc-mark-ink: #ffd08a;
@@ -75,76 +91,119 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header {
+  padding: 0 14px;
+  height: 46px;
   background: #000000;
-  color: #ffffff;
   border-bottom: 1px solid rgba(255, 144, 0, 0.35);
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header .stc-header-right > .stc-icon-btn,
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header .stc-tool-group > .stc-icon-btn {
-  color: #f5f5f5;
-}
-
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-logo {
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 800;
   color: #ffffff;
-  margin-right: 4px;
+  letter-spacing: -0.02em;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-hub {
   display: inline-block;
   margin-left: 2px;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
   background: #ff9000;
   color: #000000;
   font-weight: 900;
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-count-badge {
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-acts .stc-icon-btn {
+  color: #f0f0f0;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cat {
+  appearance: none;
+  border: 1px solid var(--stc-line);
+  background: var(--stc-recessed);
+  color: var(--stc-muted);
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cat.is-active {
   background: #ff9000;
   color: #000000;
-  border-radius: 4px;
-  font-weight: 800;
+  border-color: #ff9000;
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-thumb {
+#${ROOT_ID}[data-stc-theme="ph-hub"]:not([data-stc-density="compact"]) .stc-row {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-card {
+  display: flex;
+  flex-direction: column;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-stage {
   position: relative;
-  width: 56px;
-  height: 36px;
-  border-radius: 5px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   background: #1a1a1a;
   overflow: hidden;
-  flex-shrink: 0;
-  border: 1px solid var(--stc-line);
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-thumb-img {
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.72;
+  object-position: 50% 22%;
+  opacity: 0.78;
   display: block;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.7);
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-dur {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
-  padding: 1px 4px;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 5px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, 0.84);
+  background: rgba(0, 0, 0, 0.85);
   color: #ffffff;
   font-family: var(--stc-mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.2;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-prog {
@@ -156,18 +215,41 @@ themeEngine.register({
   background: #ff9000;
 }
 
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-info {
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--stc-ink);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-  font-size: 11.5px;
+  gap: 6px;
+  font-size: 11px;
   color: var(--stc-muted);
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-live {
   color: #ff9000;
   font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-more {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
 }
 `,
 });

@@ -1,4 +1,4 @@
-// Main overlay panel: slim header, collapsible search, theme-slot cards, high-speed batch dock
+// Main overlay panel: full-chrome theme slots (header/subbar/row/footer), 1-col & 2-col grids, batch dock
 
 const catalogPanel = (() => {
   let rootEl = null;
@@ -21,6 +21,51 @@ const catalogPanel = (() => {
 
   const CHUNK_SIZE = 120;
 
+  function buildDefaultHeaderHtml(theme, prefs, totalCount) {
+    const badgeHtml = typeof theme?.renderBadge === 'function' ? theme.renderBadge(currentChar, prefs) : '';
+    const isCat = prefs.viewMode !== 'floors';
+    return `
+      <div class="stc-header-left">
+        ${badgeHtml ? `<div class="stc-theme-badge">${badgeHtml}</div>` : ''}
+        <div class="stc-seg" role="tablist">
+          <button type="button" class="stc-seg-btn ${isCat ? 'is-active' : ''}" data-view="catalog">目录</button>
+          <button type="button" class="stc-seg-btn ${!isCat ? 'is-active' : ''}" data-view="floors">楼层</button>
+        </div>
+        <span class="stc-count-badge" data-ref="count">${totalCount}</span>
+      </div>
+      <div class="stc-header-right">
+        <button type="button" class="stc-icon-btn ${isSearchOpen || searchQuery ? 'is-active' : ''}" data-act="toggle-search" title="搜索">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+        <button type="button" class="stc-icon-btn ${isBatch ? 'is-active' : ''}" data-act="toggle-batch" title="多选">
+          <i class="fa-solid fa-list-check"></i>
+        </button>
+        <div class="stc-tool-group" data-ref="toolGroup">
+          <div class="stc-tool-extras">
+            <button type="button" class="stc-icon-btn" data-tool="density" title="切换形态">
+              <i class="fa-solid ${prefs.density === 'compact' ? 'fa-grip-lines' : 'fa-bars-staggered'}"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
+              <i class="fa-solid ${prefs.sortOrder === 'asc' ? 'fa-arrow-down-short-wide' : 'fa-arrow-up-wide-short'}"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
+              <i class="fa-solid fa-sliders"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-tool="refresh" title="刷新并检查更新">
+              <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+          </div>
+          <button type="button" class="stc-icon-btn" data-tool="toggle-extras" title="更多工具">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   function ensureMounted() {
     if (rootEl && doc.body.contains(rootEl)) return rootEl;
 
@@ -35,47 +80,8 @@ const catalogPanel = (() => {
       <div class="stc-backdrop" data-act="close"></div>
       <div class="stc-shell" role="dialog" aria-modal="true">
         <div class="stc-hero-bg-slot" data-ref="heroSlot"></div>
-        <div class="stc-header">
-          <div class="stc-header-left">
-            <div class="stc-theme-badge" data-ref="themeBadge"></div>
-            <div class="stc-seg" role="tablist">
-              <button type="button" class="stc-seg-btn" data-view="catalog">目录</button>
-              <button type="button" class="stc-seg-btn" data-view="floors">楼层</button>
-            </div>
-            <span class="stc-count-badge" data-ref="count">0</span>
-          </div>
-
-          <div class="stc-header-right">
-            <button type="button" class="stc-icon-btn" data-ref="searchToggle" title="搜索">
-              <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
-            <button type="button" class="stc-icon-btn" data-ref="batchBtn" title="多选">
-              <i class="fa-solid fa-list-check"></i>
-            </button>
-            <div class="stc-tool-group" data-ref="toolGroup">
-              <div class="stc-tool-extras" data-ref="toolExtras">
-                <button type="button" class="stc-icon-btn" data-tool="density" title="切换形态">
-                  <i class="fa-solid fa-bars-staggered"></i>
-                </button>
-                <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
-                  <i class="fa-solid fa-arrow-down-short-wide"></i>
-                </button>
-                <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
-                  <i class="fa-solid fa-sliders"></i>
-                </button>
-                <button type="button" class="stc-icon-btn" data-tool="refresh" title="刷新并检查更新">
-                  <i class="fa-solid fa-arrows-rotate"></i>
-                </button>
-              </div>
-              <button type="button" class="stc-icon-btn" data-tool="toggle-extras" title="更多工具">
-                <i class="fa-solid fa-chevron-left"></i>
-              </button>
-              <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-          </div>
-        </div>
+        <div class="stc-header" data-ref="header"></div>
+        <div class="stc-subbar-slot" data-ref="subbarSlot"></div>
 
         <div class="stc-controls" data-ref="controls">
           <div class="stc-search-row" data-ref="searchRow">
@@ -91,6 +97,7 @@ const catalogPanel = (() => {
         </div>
 
         <div class="stc-list" data-ref="list"></div>
+        <div class="stc-footer-slot" data-ref="footerSlot"></div>
 
         <div class="stc-batch-dock" data-ref="batchDock">
           <div class="stc-dock-top">
@@ -118,17 +125,15 @@ const catalogPanel = (() => {
 
     refs = {
       heroSlot: rootEl.querySelector('[data-ref="heroSlot"]'),
-      themeBadge: rootEl.querySelector('[data-ref="themeBadge"]'),
-      count: rootEl.querySelector('[data-ref="count"]'),
-      searchToggle: rootEl.querySelector('[data-ref="searchToggle"]'),
-      toolGroup: rootEl.querySelector('[data-ref="toolGroup"]'),
+      header: rootEl.querySelector('[data-ref="header"]'),
+      subbarSlot: rootEl.querySelector('[data-ref="subbarSlot"]'),
       controls: rootEl.querySelector('[data-ref="controls"]'),
       searchRow: rootEl.querySelector('[data-ref="searchRow"]'),
       search: rootEl.querySelector('[data-ref="search"]'),
       searchClear: rootEl.querySelector('[data-ref="searchClear"]'),
-      batchBtn: rootEl.querySelector('[data-ref="batchBtn"]'),
       tabsRow: rootEl.querySelector('[data-ref="tabsRow"]'),
       list: rootEl.querySelector('[data-ref="list"]'),
+      footerSlot: rootEl.querySelector('[data-ref="footerSlot"]'),
       dockCount: rootEl.querySelector('[data-ref="dockCount"]'),
       scopeBtn: rootEl.querySelector('[data-ref="scopeBtn"]'),
       rangeBtn: rootEl.querySelector('[data-ref="rangeBtn"]'),
@@ -148,28 +153,66 @@ const catalogPanel = (() => {
     return rootEl;
   }
 
-  function applyThemeChrome() {
+  function buildChromeCtx() {
+    const prefs = store.get();
+    const totalItems = renderedItems.length;
+    const totalFloors = cachedIndex?.totalFloors || 0;
+    const totalWords = (cachedIndex?.catalogItems || []).reduce((acc, it) => acc + (it.charCount || 0), 0);
+    const progressPct = totalFloors > 1 && currentMesId != null
+      ? Math.min(100, Math.max(0, Math.round(((currentMesId + 1) / totalFloors) * 100)))
+      : 0;
+    return {
+      prefs,
+      charMeta: currentChar,
+      totalItems,
+      totalFloors,
+      totalWords,
+      progressPct,
+      isBatch,
+      isSearchOpen: isSearchOpen || searchQuery.length > 0,
+    };
+  }
+
+  function renderThemeChrome() {
     if (!rootEl) return;
     const prefs = store.get();
     const theme = themeEngine.apply(rootEl, prefs);
-    const charMeta = currentChar;
+    const chromeCtx = buildChromeCtx();
 
-    if (refs.heroSlot) {
-      const heroHtml = typeof theme?.renderHero === 'function' ? theme.renderHero(charMeta, prefs) : '';
-      refs.heroSlot.innerHTML = heroHtml || '';
-      refs.heroSlot.style.display = heroHtml ? '' : 'none';
+    // Hero slot
+    const heroHtml = typeof theme?.renderHero === 'function' ? theme.renderHero(chromeCtx) : '';
+    refs.heroSlot.innerHTML = heroHtml || '';
+    refs.heroSlot.style.display = heroHtml ? '' : 'none';
+
+    // Header slot (custom or default)
+    if (typeof theme?.renderHeader === 'function') {
+      const customHeader = theme.renderHeader(chromeCtx);
+      refs.header.innerHTML = customHeader || '';
+      refs.header.style.display = customHeader ? '' : 'none';
+    } else {
+      refs.header.style.display = '';
+      refs.header.innerHTML = buildDefaultHeaderHtml(theme, prefs, chromeCtx.totalItems);
     }
-    if (refs.themeBadge) {
-      const badgeHtml = typeof theme?.renderBadge === 'function' ? theme.renderBadge(charMeta, prefs) : '';
-      refs.themeBadge.innerHTML = badgeHtml || '';
-      refs.themeBadge.style.display = badgeHtml ? '' : 'none';
-    }
+
+    // Subbar slot
+    const subbarHtml = typeof theme?.renderSubbar === 'function' ? theme.renderSubbar(chromeCtx) : '';
+    refs.subbarSlot.innerHTML = subbarHtml || '';
+    refs.subbarSlot.style.display = subbarHtml ? '' : 'none';
+
+    // Footer slot
+    const footerHtml = typeof theme?.renderFooter === 'function' ? theme.renderFooter(chromeCtx) : '';
+    refs.footerSlot.innerHTML = footerHtml || '';
+    refs.footerSlot.style.display = footerHtml ? '' : 'none';
+
+    // Grid vs List layout class
+    refs.list.classList.toggle('is-grid-2', Boolean(theme?.gridLayout === 2 && prefs.density !== 'compact'));
   }
 
   function collapseToolbar() {
-    if (!refs.toolGroup) return;
-    refs.toolGroup.classList.remove('is-expanded');
-    const icon = refs.toolGroup.querySelector('[data-tool="toggle-extras"] i');
+    const tg = rootEl?.querySelector('[data-ref="toolGroup"]');
+    if (!tg) return;
+    tg.classList.remove('is-expanded');
+    const icon = tg.querySelector('[data-tool="toggle-extras"] i');
     if (icon) icon.className = 'fa-solid fa-chevron-left';
   }
 
@@ -217,7 +260,7 @@ const catalogPanel = (() => {
     const isCatalog = prefs.viewMode === 'catalog';
 
     rootEl.classList.toggle('is-batch', isBatch);
-    refs.batchBtn.classList.toggle('is-active', isBatch);
+    rootEl.querySelectorAll('[data-act="toggle-batch"]').forEach((b) => b.classList.toggle('is-active', isBatch));
     refs.rangeBtn.classList.toggle('is-active', rangeMode);
     refs.scopeBtn.style.display = isCatalog ? '' : 'none';
     refs.scopeBtn.textContent = prefs.chapterSelectScope === 'chapter' ? '整章' : '单楼';
@@ -251,31 +294,11 @@ const catalogPanel = (() => {
     }
   }
 
-  function updateHeaderControls() {
-    const prefs = store.get();
-    rootEl.querySelectorAll('.stc-seg-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.view === prefs.viewMode);
-    });
-    refs.searchToggle.classList.toggle('is-active', isSearchOpen || searchQuery.length > 0);
-    refs.searchRow.classList.toggle('is-open', isSearchOpen || searchQuery.length > 0);
-
-    const sortIcon = rootEl.querySelector('[data-tool="sort"] i');
-    if (sortIcon) {
-      sortIcon.className = prefs.sortOrder === 'asc'
-        ? 'fa-solid fa-arrow-down-short-wide'
-        : 'fa-solid fa-arrow-up-wide-short';
-    }
-    const densityIcon = rootEl.querySelector('[data-tool="density"] i');
-    if (densityIcon) {
-      densityIcon.className = prefs.density === 'compact'
-        ? 'fa-solid fa-grip-lines'
-        : 'fa-solid fa-bars-staggered';
-    }
-  }
-
   function renderTabsRow() {
     const prefs = store.get();
     const searchVisible = isSearchOpen || searchQuery.length > 0;
+    refs.searchRow.classList.toggle('is-open', searchVisible);
+    rootEl.querySelectorAll('[data-act="toggle-search"]').forEach((b) => b.classList.toggle('is-active', searchVisible));
 
     if (prefs.viewMode === 'floors') {
       const filters = [
@@ -299,7 +322,6 @@ const catalogPanel = (() => {
       activeTab = '__all__';
     }
 
-    // Hide tabs strip completely when there are no custom tabs (saves precious mobile height!)
     if (tabs.length === 0) {
       refs.tabsRow.innerHTML = '';
       refs.tabsRow.classList.add('is-hidden');
@@ -355,7 +377,6 @@ const catalogPanel = (() => {
       }
     }
 
-    // Use theme-specific structural row renderer in card density!
     if (density !== 'compact' && typeof theme?.renderRow === 'function') {
       row.innerHTML = theme.renderRow({
         item,
@@ -411,9 +432,6 @@ const catalogPanel = (() => {
     const theme = themeEngine.get(prefs.themeId);
     cachedIndex = buildChatIndex(ctx, prefs);
 
-    updateHeaderControls();
-    renderTabsRow();
-
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
     renderedItems = filterItems(source, {
       query: searchQuery,
@@ -422,9 +440,10 @@ const catalogPanel = (() => {
       sortOrder: prefs.sortOrder,
     });
 
-    refs.count.textContent = String(renderedItems.length);
-    const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
+    renderThemeChrome();
+    renderTabsRow();
 
+    const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
     renderToken += 1;
     const token = renderToken;
     refs.list.innerHTML = '';
@@ -651,73 +670,95 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
-    rootEl.addEventListener('click', (e) => {
+    // Unified delegated chrome action handler (works identically across every custom theme header/subbar/footer!)
+    rootEl.addEventListener('click', async (e) => {
       if (!e.target.closest('[data-ref="toolGroup"]')) {
         collapseToolbar();
       }
-      if (e.target.closest('[data-act="close"]')) {
-        close();
-      }
-    });
 
-    rootEl.querySelector('.stc-seg').addEventListener('click', (e) => {
-      const btn = e.target.closest('.stc-seg-btn');
-      if (!btn) return;
-      const view = btn.dataset.view;
-      if (store.get().viewMode === view) return;
-      store.update({ viewMode: view });
-      renderList({ scrollToCurrent: true });
-    });
-
-    refs.searchToggle.addEventListener('click', () => {
-      isSearchOpen = !isSearchOpen;
-      if (!isSearchOpen && searchQuery) {
-        searchQuery = '';
-        refs.search.value = '';
-        refs.searchClear.classList.remove('is-visible');
-        renderList();
-      } else {
-        updateHeaderControls();
-        renderTabsRow();
-        if (isSearchOpen) {
-          host.setTimeout(() => { try { refs.search.focus(); } catch {} }, 30);
+      const actEl = e.target.closest('[data-act]');
+      if (actEl) {
+        const act = actEl.dataset.act;
+        if (act === 'close') {
+          close();
+          return;
+        }
+        if (act === 'toggle-search') {
+          isSearchOpen = !isSearchOpen;
+          if (!isSearchOpen && searchQuery) {
+            searchQuery = '';
+            refs.search.value = '';
+            refs.searchClear.classList.remove('is-visible');
+            renderList();
+          } else {
+            renderTabsRow();
+            if (isSearchOpen) {
+              host.setTimeout(() => { try { refs.search.focus(); } catch {} }, 30);
+            }
+          }
+          return;
+        }
+        if (act === 'toggle-batch') {
+          isBatch = !isBatch;
+          if (!isBatch) {
+            rangeMode = false;
+            rangeStart = null;
+          }
+          patchSelectionUI();
+          return;
+        }
+        if (act === 'toggle-view') {
+          const next = store.get().viewMode === 'floors' ? 'catalog' : 'floors';
+          store.update({ viewMode: next });
+          renderList({ scrollToCurrent: true });
+          return;
         }
       }
-    });
 
-    refs.toolGroup.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-tool]');
-      if (!btn) return;
-      const tool = btn.dataset.tool;
+      const viewEl = e.target.closest('[data-view]');
+      if (viewEl) {
+        const view = viewEl.dataset.view;
+        if (store.get().viewMode !== view) {
+          store.update({ viewMode: view });
+          renderList({ scrollToCurrent: true });
+        }
+        return;
+      }
 
-      if (tool === 'toggle-extras') {
-        const expanded = refs.toolGroup.classList.toggle('is-expanded');
-        const icon = btn.querySelector('i');
-        if (icon) icon.className = expanded ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
-      } else if (tool === 'density') {
-        const next = store.get().density === 'compact' ? 'card' : 'compact';
-        store.update({ density: next });
-        applyThemeChrome();
-        renderList({ preserveScroll: true });
-        collapseToolbar();
-      } else if (tool === 'sort') {
-        const next = store.get().sortOrder === 'asc' ? 'desc' : 'asc';
-        store.update({ sortOrder: next });
-        renderList();
-        collapseToolbar();
-      } else if (tool === 'settings') {
-        openDrawer();
-      } else if (tool === 'refresh') {
-        btn.classList.add('is-spinning');
-        invalidateParseCache();
-        currentMesId = getCurrentReadingMesId();
-        renderList({ preserveScroll: true });
-        await checkAndHotReload({
-          silent: false,
-          onAfterCheck: () => btn.classList.remove('is-spinning'),
-        });
-        btn.classList.remove('is-spinning');
-        collapseToolbar();
+      const toolEl = e.target.closest('[data-tool]');
+      if (toolEl) {
+        const tool = toolEl.dataset.tool;
+        if (tool === 'toggle-extras') {
+          const tg = rootEl.querySelector('[data-ref="toolGroup"]');
+          if (tg) {
+            const expanded = tg.classList.toggle('is-expanded');
+            const icon = toolEl.querySelector('i');
+            if (icon) icon.className = expanded ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
+          }
+        } else if (tool === 'density') {
+          const next = store.get().density === 'compact' ? 'card' : 'compact';
+          store.update({ density: next });
+          renderList({ preserveScroll: true });
+          collapseToolbar();
+        } else if (tool === 'sort') {
+          const next = store.get().sortOrder === 'asc' ? 'desc' : 'asc';
+          store.update({ sortOrder: next });
+          renderList();
+          collapseToolbar();
+        } else if (tool === 'settings') {
+          openDrawer();
+        } else if (tool === 'refresh') {
+          toolEl.classList.add('is-spinning');
+          invalidateParseCache();
+          currentMesId = getCurrentReadingMesId();
+          renderList({ preserveScroll: true });
+          await checkAndHotReload({
+            silent: false,
+            onAfterCheck: () => toolEl.classList.remove('is-spinning'),
+          });
+          toolEl.classList.remove('is-spinning');
+          collapseToolbar();
+        }
       }
     });
 
@@ -737,15 +778,6 @@ const catalogPanel = (() => {
       searchQuery = '';
       renderList();
       refs.search.focus();
-    });
-
-    refs.batchBtn.addEventListener('click', () => {
-      isBatch = !isBatch;
-      if (!isBatch) {
-        rangeMode = false;
-        rangeStart = null;
-      }
-      patchSelectionUI();
     });
 
     refs.tabsRow.addEventListener('click', (e) => {
@@ -883,10 +915,7 @@ const catalogPanel = (() => {
     bindSettingsDrawerEvents(refs.drawer, {
       closeDrawer,
       onDataChanged: () => renderList({ preserveScroll: true }),
-      onThemeChanged: () => {
-        applyThemeChrome();
-        renderList({ preserveScroll: true });
-      },
+      onThemeChanged: () => renderList({ preserveScroll: true }),
       onEntryChanged: () => syncHostEntries(),
       onCreateTab: handleCreateTab,
       onPruneEmptyTabs: handlePruneEmptyTabs,
@@ -928,7 +957,6 @@ const catalogPanel = (() => {
       isBatch = false;
     }
 
-    applyThemeChrome();
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
     invalidateParseCache();
     renderList({ scrollToCurrent: true });

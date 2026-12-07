@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 78602eb1 | 2026-12-07T04:22:24.700Z
+// ST-Catalog Bundle | build 1da96143 | 2026-12-07T04:40:24.893Z
 (function () {
   'use strict';
-  const BUILD_HASH = '78602eb1';
+  const BUILD_HASH = '1da96143';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -439,6 +439,1043 @@ themeEngine.register({
 `,
 });
 
+// === src/themes/jjwxc.js ===
+// Theme: 晋江文学城 (JJWXC) — Authentic 1:1 Emerald Top Bar, 2-Col Tabular Ledger & Bottom Split Bar
+
+themeEngine.register({
+  id: 'jjwxc',
+  name: '晋江文学城',
+  swatch: ['#259f82', '#ffffff'],
+  renderHeader: ({ prefs }) => {
+    const isFloors = prefs.viewMode === 'floors';
+    return `
+      <div class="stc-jj-topbar">
+        <button type="button" class="stc-jj-nav-btn" data-act="close" aria-label="关闭">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+        <span class="stc-jj-nav-title">${isFloors ? '全部楼层' : '章节目录'}</span>
+        <div class="stc-jj-nav-right">
+          <button type="button" class="stc-jj-nav-text" data-act="toggle-view">${isFloors ? '目录' : '楼层'}</button>
+          <button type="button" class="stc-jj-nav-btn" data-tool="settings" aria-label="设置">
+            <i class="fa-solid fa-ellipsis"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+  renderSubbar: ({ prefs }) => `
+    <div class="stc-jj-colhead">
+      <span class="stc-jj-col-l">${prefs.viewMode === 'floors' ? '楼层' : '章节标题'}</span>
+      <span class="stc-jj-col-m">内容提要</span>
+      <button type="button" class="stc-jj-sort-link" data-tool="sort">
+        ${prefs.sortOrder === 'asc' ? '倒序排序' : '正序排序'}
+      </button>
+    </div>
+  `,
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+    const chapLabel = item.kind === 'floor' ? escapeHtml(item.name) : `第 ${orderNum} 章`;
+    return `
+      <div class="stc-row-main stc-jj-ledger">
+        <span class="stc-check">${checkInner}</span>
+        <span class="stc-jj-idx">${orderNum}</span>
+        <div class="stc-jj-col1">
+          <div class="stc-jj-chap">${chapLabel}</div>
+          <div class="stc-jj-sub">${floorLabel}</div>
+        </div>
+        <div class="stc-jj-col2">
+          <div class="stc-jj-summary">${titleHtml}</div>
+          <div class="stc-jj-sub">
+            ${item.charCount > 0 ? `${item.charCount}字` : ''}
+            ${item.tab ? ` · ${escapeHtml(item.tab)}` : ''}
+            ${item.isHidden ? ' · 已隐藏' : ''}
+          </div>
+        </div>
+        <span class="stc-jj-tick ${isCurrent ? 'is-cur' : ''}">
+          <i class="fa-solid ${isCurrent ? 'fa-bookmark' : 'fa-check'}"></i>
+        </span>
+        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+        </button>
+      </div>
+      ${snippetsHtml}
+    `;
+  },
+  renderFooter: ({ isSearchOpen }) => `
+    <div class="stc-jj-footer">
+      <button type="button" class="stc-jj-foot-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索定位</button>
+      <span class="stc-jj-foot-sep"></span>
+      <button type="button" class="stc-jj-foot-btn" data-act="toggle-batch">批量管理</button>
+    </div>
+  `,
+  css: `
+#${ROOT_ID}[data-stc-theme="jjwxc"] {
+  --stc-jj-green: #259f82;
+  --stc-jj-green-text: #259f82;
+  --stc-radius-shell: 14px;
+  --stc-radius-card: 0px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"][data-stc-mode="light"] {
+  --stc-ink: #2c2c2c;
+  --stc-muted: #8c8c8c;
+  --stc-faint: #b5b5b5;
+  --stc-accent: #259f82;
+  --stc-shell-bg: #ffffff;
+  --stc-drawer-bg: #ffffff;
+  --stc-card: #ffffff;
+  --stc-card-hover: #f5fbf9;
+  --stc-recessed: #f4f7f6;
+  --stc-pill: rgba(37, 159, 130, 0.09);
+  --stc-pill-hover: rgba(37, 159, 130, 0.16);
+  --stc-line: #eeeeee;
+  --stc-line-strong: #d4e8e2;
+  --stc-solid: #259f82;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(37, 159, 130, 0.18);
+  --stc-mark-ink: #146954;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"][data-stc-mode="dark"] {
+  --stc-jj-green: #182b26;
+  --stc-jj-green-text: #45b89a;
+  --stc-ink: #d2d6d5;
+  --stc-muted: #808886;
+  --stc-faint: #555c5a;
+  --stc-accent: #45b89a;
+  --stc-shell-bg: #141615;
+  --stc-drawer-bg: #191c1b;
+  --stc-card: #141615;
+  --stc-card-hover: #1d2220;
+  --stc-recessed: #1b1f1e;
+  --stc-pill: rgba(69, 184, 154, 0.14);
+  --stc-pill-hover: rgba(69, 184, 154, 0.22);
+  --stc-line: rgba(255, 255, 255, 0.07);
+  --stc-line-strong: rgba(69, 184, 154, 0.34);
+  --stc-solid: #45b89a;
+  --stc-solid-ink: #0f1413;
+  --stc-mark-bg: rgba(69, 184, 154, 0.24);
+  --stc-mark-ink: #a8f0dc;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header {
+  padding: 0;
+  border-bottom: none;
+  background: var(--stc-jj-green);
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-topbar {
+  width: 100%;
+  height: 46px;
+  padding: 0 10px;
+  display: grid;
+  grid-template-columns: 72px 1fr 72px;
+  align-items: center;
+  color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-nav-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-nav-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-nav-btn,
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-nav-text {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  padding: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-nav-btn {
+  justify-self: start;
+  font-size: 16px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-colhead {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--stc-line);
+  background: var(--stc-shell-bg);
+  font-size: 13px;
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-col-l {
+  width: 36%;
+  padding-left: 22px;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-col-m {
+  flex: 1;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-sort-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-jj-green-text);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 0;
+  white-space: nowrap;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-list {
+  padding: 0;
+  gap: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-row {
+  border: none;
+  border-bottom: 1px solid var(--stc-line);
+  border-radius: 0;
+  padding: 10px 10px 10px 12px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-row.is-current {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--stc-accent) 7%, var(--stc-card));
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-ledger {
+  gap: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-idx {
+  width: 24px;
+  font-size: 13px;
+  color: var(--stc-ink);
+  flex-shrink: 0;
+  text-align: left;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-col1 {
+  width: 28%;
+  min-width: 72px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-chap {
+  font-size: 13.5px;
+  color: var(--stc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-col2 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-summary {
+  font-size: 13.5px;
+  color: var(--stc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-row.is-current .stc-jj-chap,
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-row.is-current .stc-jj-summary {
+  color: var(--stc-jj-green-text);
+  font-weight: 600;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-sub {
+  font-size: 11px;
+  color: var(--stc-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-tick {
+  color: var(--stc-jj-green-text);
+  font-size: 12px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-tick.is-cur {
+  color: #e55656;
+  opacity: 1;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-footer {
+  display: flex;
+  align-items: center;
+  height: 46px;
+  border-top: 1px solid var(--stc-line);
+  background: var(--stc-shell-bg);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-foot-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  flex: 1;
+  height: 100%;
+  color: var(--stc-jj-green-text);
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-foot-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--stc-line);
+}
+`,
+});
+
+// === src/themes/weread.js ===
+// Theme: 微信阅读 (WeRead) — Vertical Book Cover Header, Airy iOS Inset Dividers & Bottom Tab Bar
+
+themeEngine.register({
+  id: 'weread',
+  name: '微信阅读',
+  swatch: ['#2d8cf0', '#f7f8fa'],
+  renderHeader: ({ charMeta, totalItems, totalWords, prefs }) => {
+    const cover = charMeta?.avatarUrl
+      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      : `<i class="fa-solid fa-book"></i>`;
+    const wordsLabel = totalWords >= 10000
+      ? `${(totalWords / 10000).toFixed(1)} 万字`
+      : `${totalWords} 字`;
+    return `
+      <div class="stc-wr-head">
+        <div class="stc-wr-cover">${cover}</div>
+        <div class="stc-wr-book">
+          <div class="stc-wr-name">${escapeHtml(charMeta?.name || '章节目录')}</div>
+          <div class="stc-wr-stat">共 ${totalItems} 项 · ${wordsLabel}</div>
+        </div>
+        <div class="stc-wr-top-acts">
+          <button type="button" class="stc-icon-btn" data-tool="sort" title="排序">
+            <i class="fa-solid ${prefs.sortOrder === 'asc' ? 'fa-arrow-down-short-wide' : 'fa-arrow-up-wide-short'}"></i>
+          </button>
+          <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
+            <i class="fa-solid fa-sliders"></i>
+          </button>
+          <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-wr-row">
+      <span class="stc-check">${checkInner}</span>
+      <div class="stc-row-body">
+        <div class="stc-row-title-line">
+          ${isCurrent ? '<span class="stc-wr-dot"></span>' : ''}
+          <span class="stc-row-title">${titleHtml}</span>
+        </div>
+        <div class="stc-wr-meta">
+          <span>${floorLabel}</span>
+          ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
+          ${item.tab ? `<span>${escapeHtml(item.tab)}</span>` : ''}
+          ${item.isHidden ? '<span class="stc-wr-hid">已隐藏</span>' : ''}
+        </div>
+      </div>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
+        <i class="fa-solid fa-ellipsis"></i>
+      </button>
+    </div>
+    ${snippetsHtml}
+  `,
+  renderFooter: ({ prefs, isSearchOpen }) => `
+    <div class="stc-wr-footer">
+      <button type="button" class="stc-wr-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
+      <button type="button" class="stc-wr-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+      <button type="button" class="stc-wr-tab ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
+      <button type="button" class="stc-wr-tab" data-act="toggle-batch">多选</button>
+    </div>
+  `,
+  css: `
+#${ROOT_ID}[data-stc-theme="weread"] {
+  --stc-radius-shell: 20px;
+  --stc-radius-card: 0px;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"][data-stc-mode="light"] {
+  --stc-ink: #1f2329;
+  --stc-muted: #8a919f;
+  --stc-faint: #b4bac4;
+  --stc-accent: #2d8cf0;
+  --stc-shell-bg: #ffffff;
+  --stc-drawer-bg: #ffffff;
+  --stc-card: #ffffff;
+  --stc-card-hover: #f7f9fc;
+  --stc-recessed: #f2f4f7;
+  --stc-pill: rgba(45, 140, 240, 0.1);
+  --stc-pill-hover: rgba(45, 140, 240, 0.16);
+  --stc-line: #f0f2f5;
+  --stc-line-strong: #d9e2ec;
+  --stc-solid: #2d8cf0;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(45, 140, 240, 0.16);
+  --stc-mark-ink: #1463b8;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"][data-stc-mode="dark"] {
+  --stc-ink: #d4d8df;
+  --stc-muted: #7c828d;
+  --stc-faint: #555b66;
+  --stc-accent: #4aa3ff;
+  --stc-shell-bg: #16181c;
+  --stc-drawer-bg: #1c1f24;
+  --stc-card: #16181c;
+  --stc-card-hover: #1e2127;
+  --stc-recessed: #202329;
+  --stc-pill: rgba(74, 163, 255, 0.14);
+  --stc-pill-hover: rgba(74, 163, 255, 0.22);
+  --stc-line: rgba(255, 255, 255, 0.06);
+  --stc-line-strong: rgba(255, 255, 255, 0.14);
+  --stc-solid: #4aa3ff;
+  --stc-solid-ink: #101418;
+  --stc-mark-bg: rgba(74, 163, 255, 0.24);
+  --stc-mark-ink: #a8d4ff;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-header {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-cover {
+  width: 38px;
+  height: 50px;
+  border-radius: 5px;
+  background: var(--stc-recessed);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--stc-muted);
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.18);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-book {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--stc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-stat {
+  font-size: 12px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-top-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-list {
+  padding: 0 0 12px;
+  gap: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-row {
+  border: none;
+  border-radius: 0;
+  padding: 13px 16px 13px 18px;
+  position: relative;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-row::after {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-row.is-current {
+  box-shadow: none;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-row.is-current .stc-row-title {
+  color: var(--stc-accent);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--stc-accent);
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-hid {
+  color: var(--stc-danger);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-footer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 46px;
+  border-top: 1px solid var(--stc-line);
+  background: var(--stc-shell-bg);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="weread"] .stc-wr-tab.is-active {
+  color: var(--stc-accent);
+  font-weight: 700;
+}
+`,
+});
+
+// === src/themes/paper-book.js ===
+// Theme: 纸书目录 (Paper Book) — Classic Printed Novel Table of Contents w/ Dotted Leaders & Page Numbers
+
+themeEngine.register({
+  id: 'paper-book',
+  name: '纸书目录',
+  swatch: ['#9e3a32', '#f7f2e8'],
+  renderHeader: ({ prefs, charMeta }) => `
+    <div class="stc-pb-head">
+      <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
+        <i class="fa-solid fa-sliders"></i>
+      </button>
+      <div class="stc-pb-title-wrap">
+        <span class="stc-pb-bookname">${escapeHtml(charMeta?.name || '')}</span>
+        <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
+      </div>
+      <button type="button" class="stc-pb-icon" data-act="close" aria-label="关闭">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  `,
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-pb-entry">
+      <span class="stc-check">${checkInner}</span>
+      <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
+      <span class="stc-pb-leader" aria-hidden="true"></span>
+      <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">${item.mesId}</span>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
+        <i class="fa-solid fa-ellipsis"></i>
+      </button>
+    </div>
+    ${snippetsHtml}
+  `,
+  renderFooter: ({ prefs, isSearchOpen }) => `
+    <div class="stc-pb-footer">
+      <button type="button" class="stc-pb-foot-link" data-act="toggle-view">${prefs.viewMode === 'floors' ? '目录' : '楼层'}</button>
+      <span class="stc-pb-dot">·</span>
+      <button type="button" class="stc-pb-foot-link ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">检字</button>
+      <span class="stc-pb-dot">·</span>
+      <button type="button" class="stc-pb-foot-link" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+      <span class="stc-pb-dot">·</span>
+      <button type="button" class="stc-pb-foot-link" data-act="toggle-batch">多选</button>
+    </div>
+  `,
+  css: `
+#${ROOT_ID}[data-stc-theme="paper-book"] {
+  --stc-radius-shell: 10px;
+  --stc-radius-card: 0px;
+  --stc-serif: "Songti SC", "Noto Serif SC", "STSong", "Georgia", serif;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"][data-stc-mode="light"] {
+  --stc-ink: #2a241e;
+  --stc-muted: #7b6f62;
+  --stc-faint: #b8ac9e;
+  --stc-accent: #9e3a32;
+  --stc-shell-bg: #f8f4ec;
+  --stc-drawer-bg: #f9f6ef;
+  --stc-card: transparent;
+  --stc-card-hover: rgba(42, 36, 30, 0.04);
+  --stc-recessed: #efe9dc;
+  --stc-pill: rgba(42, 36, 30, 0.06);
+  --stc-pill-hover: rgba(158, 58, 50, 0.12);
+  --stc-line: rgba(42, 36, 30, 0.14);
+  --stc-line-strong: rgba(42, 36, 30, 0.28);
+  --stc-solid: #9e3a32;
+  --stc-solid-ink: #fcf9f2;
+  --stc-mark-bg: rgba(158, 58, 50, 0.16);
+  --stc-mark-ink: #7d251e;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"][data-stc-mode="dark"] {
+  --stc-ink: #e8e0d2;
+  --stc-muted: #9c907e;
+  --stc-faint: #5e5549;
+  --stc-accent: #d96459;
+  --stc-shell-bg: #1c1916;
+  --stc-drawer-bg: #201d19;
+  --stc-card: transparent;
+  --stc-card-hover: rgba(232, 224, 210, 0.05);
+  --stc-recessed: #26221d;
+  --stc-pill: rgba(232, 224, 210, 0.07);
+  --stc-pill-hover: rgba(217, 100, 89, 0.18);
+  --stc-line: rgba(232, 224, 210, 0.12);
+  --stc-line-strong: rgba(232, 224, 210, 0.26);
+  --stc-solid: #d96459;
+  --stc-solid-ink: #1c1916;
+  --stc-mark-bg: rgba(217, 100, 89, 0.24);
+  --stc-mark-ink: #ffc2bc;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-header {
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-bookname {
+  font-family: var(--stc-serif);
+  font-size: 11px;
+  color: var(--stc-muted);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-heading {
+  font-family: var(--stc-serif);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-icon {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-list {
+  padding: 14px 22px 18px;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-row {
+  border: none;
+  border-radius: 0;
+  padding: 9px 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-row.is-current {
+  box-shadow: inset 2.5px 0 0 var(--stc-accent);
+  padding-left: 10px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-entry {
+  gap: 8px;
+  align-items: baseline;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title {
+  font-family: var(--stc-serif);
+  font-size: 15px;
+  color: var(--stc-ink);
+  max-width: 72%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title.is-cur {
+  color: var(--stc-accent);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-leader {
+  flex: 1;
+  min-width: 14px;
+  border-bottom: 1.5px dotted var(--stc-faint);
+  transform: translateY(-3px);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-page {
+  font-family: var(--stc-serif);
+  font-size: 13.5px;
+  color: var(--stc-muted);
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-page.is-cur {
+  color: var(--stc-accent);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  height: 44px;
+  border-top: 1px solid var(--stc-line);
+  font-family: var(--stc-serif);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-foot-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-family: var(--stc-serif);
+  font-size: 13.5px;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-foot-link.is-active,
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-foot-link:hover {
+  color: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-dot {
+  color: var(--stc-faint);
+}
+`,
+});
+
+// === src/themes/kindle.js ===
+// Theme: Kindle 墨水屏 — High-Contrast E-Ink Monochrome, Pixel-Crisp Progress Bar & Inverted Active Row
+
+themeEngine.register({
+  id: 'kindle',
+  name: 'Kindle 墨水屏',
+  swatch: ['#111111', '#f2f2ee'],
+  renderHeader: ({ prefs }) => `
+    <div class="stc-kd-head">
+      <div class="stc-kd-tabs">
+        <button type="button" class="stc-kd-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
+        <button type="button" class="stc-kd-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+      </div>
+      <div class="stc-kd-acts">
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderSubbar: ({ progressPct, totalItems }) => `
+    <div class="stc-kd-progbar">
+      <div class="stc-kd-prog-top">
+        <span>阅读进度 ${progressPct}%</span>
+        <span>共 ${totalItems} 项</span>
+      </div>
+      <div class="stc-kd-track"><div class="stc-kd-fill" style="width:${progressPct}%"></div></div>
+    </div>
+  `,
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-kd-row">
+      <span class="stc-check">${checkInner}</span>
+      <div class="stc-row-body">
+        <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
+        <div class="stc-kd-sub">
+          <span>位置 ${floorLabel}</span>
+          ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
+          ${item.isHidden ? '<span>已隐藏</span>' : ''}
+        </div>
+      </div>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
+    </div>
+    ${snippetsHtml}
+  `,
+  renderFooter: ({ prefs, isSearchOpen }) => `
+    <div class="stc-kd-footer">
+      <button type="button" class="stc-kd-fbtn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
+      <button type="button" class="stc-kd-fbtn" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+      <button type="button" class="stc-kd-fbtn" data-act="toggle-batch">多选</button>
+      <button type="button" class="stc-kd-fbtn" data-tool="refresh">刷新</button>
+    </div>
+  `,
+  css: `
+#${ROOT_ID}[data-stc-theme="kindle"] {
+  --stc-radius-shell: 2px;
+  --stc-radius-card: 0px;
+  --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", serif;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"][data-stc-mode="light"] {
+  --stc-ink: #111111;
+  --stc-muted: #525252;
+  --stc-faint: #888888;
+  --stc-accent: #111111;
+  --stc-shell-bg: #f3f3ef;
+  --stc-drawer-bg: #f3f3ef;
+  --stc-card: #f3f3ef;
+  --stc-card-hover: #e7e7e1;
+  --stc-recessed: #e9e9e3;
+  --stc-pill: rgba(17, 17, 17, 0.08);
+  --stc-pill-hover: rgba(17, 17, 17, 0.16);
+  --stc-line: #cfcfc8;
+  --stc-line-strong: #111111;
+  --stc-solid: #111111;
+  --stc-solid-ink: #f3f3ef;
+  --stc-mark-bg: #111111;
+  --stc-mark-ink: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"][data-stc-mode="dark"] {
+  --stc-ink: #ebebeb;
+  --stc-muted: #9e9e9e;
+  --stc-faint: #666666;
+  --stc-accent: #ebebeb;
+  --stc-shell-bg: #111111;
+  --stc-drawer-bg: #111111;
+  --stc-card: #111111;
+  --stc-card-hover: #1f1f1f;
+  --stc-recessed: #1c1c1c;
+  --stc-pill: rgba(255, 255, 255, 0.1);
+  --stc-pill-hover: rgba(255, 255, 255, 0.2);
+  --stc-line: #333333;
+  --stc-line-strong: #ebebeb;
+  --stc-solid: #ebebeb;
+  --stc-solid-ink: #111111;
+  --stc-mark-bg: #ebebeb;
+  --stc-mark-ink: #111111;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
+  box-shadow: none;
+  border: 1.5px solid var(--stc-line-strong);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-header {
+  padding: 0 12px;
+  height: 44px;
+  border-bottom: 1.5px solid var(--stc-line-strong);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tabs {
+  display: flex;
+  gap: 18px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 14.5px;
+  font-weight: 600;
+  height: 44px;
+  padding: 0 2px;
+  cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tab.is-active {
+  color: var(--stc-ink);
+  border-bottom-color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-progbar {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--stc-line);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-prog-top {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--stc-mono);
+  font-size: 11px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-track {
+  height: 3px;
+  background: var(--stc-line);
+  width: 100%;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-fill {
+  height: 100%;
+  background: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-list {
+  padding: 0;
+  gap: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-row {
+  border: none;
+  border-bottom: 1px solid var(--stc-line);
+  border-radius: 0;
+  padding: 12px 14px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-row.is-current {
+  background: var(--stc-solid);
+  color: var(--stc-solid-ink);
+  box-shadow: none;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-row.is-current .stc-row-title,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-row.is-current .stc-kd-sub,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-row.is-current .stc-row-more {
+  color: var(--stc-solid-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-row-title {
+  font-family: var(--stc-serif);
+  font-size: 14.5px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-sub {
+  display: flex;
+  gap: 12px;
+  margin-top: 3px;
+  font-family: var(--stc-mono);
+  font-size: 11px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-footer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  height: 42px;
+  border-top: 1.5px solid var(--stc-line-strong);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-fbtn {
+  appearance: none;
+  border: none;
+  border-right: 1px solid var(--stc-line);
+  background: transparent;
+  color: var(--stc-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-fbtn:last-child {
+  border-right: none;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-fbtn.is-active {
+  background: var(--stc-solid);
+  color: var(--stc-solid-ink);
+}
+`,
+});
+
 // === src/themes/veil-atelier.js ===
 // Theme: Veil Atelier — Masked Character Portrait Hero Stage & Editorial Magazine Index
 
@@ -446,7 +1483,7 @@ themeEngine.register({
   id: 'veil-atelier',
   name: 'Veil Atelier',
   swatch: ['#27272a', '#a1a1aa'],
-  renderHero: (charMeta) => {
+  renderHero: ({ charMeta }) => {
     const img = charMeta?.avatarUrl
       ? `<img class="stc-va-portrait" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
       : '';
@@ -1123,340 +2160,6 @@ themeEngine.register({
 `,
 });
 
-// === src/themes/jjwxc.js ===
-// Theme: 晋江文学城 (JJWXC) — Emerald Header Bar, Red Plum-Blossom Chapter Markers & Web-Novel Catalog
-
-themeEngine.register({
-  id: 'jjwxc',
-  name: '晋江文学城',
-  swatch: ['#269f7d', '#e55656'],
-  renderBadge: () => `<span class="stc-jj-icon"><i class="fa-solid fa-fan"></i></span>`,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
-    <div class="stc-row-main stc-jj-row">
-      <span class="stc-check">${checkInner}</span>
-      <span class="stc-jj-dot ${isCurrent ? 'is-flower' : ''}">
-        <i class="fa-solid ${isCurrent ? 'fa-fan' : 'fa-bookmark'}"></i>
-      </span>
-      <div class="stc-row-body">
-        <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
-        <div class="stc-jj-meta">
-          <span class="stc-jj-tag">${floorLabel}</span>
-          ${item.charCount > 0 ? `<span class="stc-jj-words">${item.charCount} 字</span>` : ''}
-          ${isCurrent ? '<span class="stc-jj-cur">在读</span>' : ''}
-          ${item.tab ? `<span class="stc-jj-grp">${escapeHtml(item.tab)}</span>` : ''}
-          ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
-        </div>
-      </div>
-      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
-    </div>
-    ${snippetsHtml}
-  `,
-  css: `
-#${ROOT_ID}[data-stc-theme="jjwxc"] {
-  --stc-jj-green: #269f7d;
-  --stc-jj-flower: #e55656;
-  --stc-radius-shell: 20px;
-  --stc-radius-card: 10px;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"][data-stc-mode="light"] {
-  --stc-ink: #222625;
-  --stc-muted: #66706d;
-  --stc-faint: #949e9b;
-  --stc-accent: #269f7d;
-  --stc-shell-bg: #f4f8f6;
-  --stc-drawer-bg: #ffffff;
-  --stc-card: #ffffff;
-  --stc-card-hover: #f2fbf8;
-  --stc-recessed: #eaf3ef;
-  --stc-pill: rgba(38, 159, 125, 0.09);
-  --stc-pill-hover: rgba(38, 159, 125, 0.16);
-  --stc-line: #dfebe6;
-  --stc-line-strong: rgba(38, 159, 125, 0.36);
-  --stc-solid: #269f7d;
-  --stc-solid-ink: #ffffff;
-  --stc-mark-bg: rgba(229, 86, 86, 0.16);
-  --stc-mark-ink: #c93838;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"][data-stc-mode="dark"] {
-  --stc-jj-green: #182622;
-  --stc-jj-flower: #d9463e;
-  --stc-ink: #c4c9c7;
-  --stc-muted: #828c88;
-  --stc-faint: #58615d;
-  --stc-accent: #3a9b82;
-  --stc-shell-bg: #131514;
-  --stc-drawer-bg: #181b1a;
-  --stc-card: #1b1f1e;
-  --stc-card-hover: #232927;
-  --stc-recessed: #171a19;
-  --stc-pill: rgba(58, 155, 130, 0.14);
-  --stc-pill-hover: rgba(58, 155, 130, 0.24);
-  --stc-line: rgba(255, 255, 255, 0.08);
-  --stc-line-strong: #276d5b;
-  --stc-solid: #3a9b82;
-  --stc-solid-ink: #0f1412;
-  --stc-mark-bg: rgba(217, 70, 62, 0.24);
-  --stc-mark-ink: #ffa6a1;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header {
-  background: var(--stc-jj-green);
-  color: #ffffff;
-  border-bottom: none;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--stc-jj-flower);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-seg {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.26);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-seg-btn {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-seg-btn.is-active {
-  background: #ffffff;
-  color: #1b8869;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-count-badge {
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-header-right > .stc-icon-btn,
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-tool-group > .stc-icon-btn {
-  color: #ffffff;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.26);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-dot {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--stc-pill);
-  color: var(--stc-accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  flex-shrink: 0;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-dot.is-flower {
-  background: color-mix(in srgb, var(--stc-jj-flower) 15%, transparent);
-  color: var(--stc-jj-flower);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-  font-size: 11.5px;
-  color: var(--stc-muted);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-tag {
-  font-family: var(--stc-mono);
-  color: var(--stc-accent);
-  font-weight: 600;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-cur {
-  padding: 0 6px;
-  border-radius: 99px;
-  background: var(--stc-jj-flower);
-  color: #ffffff;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-grp {
-  color: #f27c38;
-  font-weight: 600;
-}
-`,
-});
-
-// === src/themes/paper-journal.js ===
-// Theme: Paper Journal — Dot-Grid Parchment, Wax-Seal Header Chop & Book-Page Stationery Index
-
-themeEngine.register({
-  id: 'paper-journal',
-  name: 'Paper Journal',
-  swatch: ['#9e3a32', '#d4b483'],
-  renderBadge: () => `<span class="stc-pj-seal">印</span>`,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
-    <div class="stc-row-main stc-pj-row">
-      <span class="stc-check">${checkInner}</span>
-      <div class="stc-row-body">
-        <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
-        <div class="stc-pj-meta">
-          <span class="stc-pj-page">P.${item.mesId}</span>
-          ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
-          ${isCurrent ? '<span class="stc-pj-mark">书签</span>' : ''}
-          ${item.tab ? `<span>${escapeHtml(item.tab)}</span>` : ''}
-          ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
-        </div>
-      </div>
-      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
-    </div>
-    ${snippetsHtml}
-  `,
-  css: `
-#${ROOT_ID}[data-stc-theme="paper-journal"] {
-  --stc-radius-shell: 18px;
-  --stc-radius-card: 4px;
-  --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"][data-stc-mode="light"] {
-  --stc-ink: #2c221b;
-  --stc-muted: #6c5b4c;
-  --stc-faint: #9b8876;
-  --stc-accent: #9e3a32;
-  --stc-shell-bg: #f6f1e7;
-  --stc-drawer-bg: #f8f3e9;
-  --stc-card: transparent;
-  --stc-card-hover: rgba(158, 58, 50, 0.04);
-  --stc-recessed: #efe8da;
-  --stc-pill: rgba(44, 34, 27, 0.06);
-  --stc-pill-hover: rgba(158, 58, 50, 0.12);
-  --stc-line: rgba(44, 34, 27, 0.14);
-  --stc-line-strong: rgba(44, 34, 27, 0.28);
-  --stc-solid: #9e3a32;
-  --stc-solid-ink: #fdf9f3;
-  --stc-mark-bg: rgba(158, 58, 50, 0.16);
-  --stc-mark-ink: #8a2c24;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"][data-stc-mode="dark"] {
-  --stc-ink: #ebe1d1;
-  --stc-muted: #a69682;
-  --stc-faint: #786a5a;
-  --stc-accent: #d96256;
-  --stc-shell-bg: #1a1613;
-  --stc-drawer-bg: #1e1916;
-  --stc-card: transparent;
-  --stc-card-hover: rgba(217, 98, 86, 0.06);
-  --stc-recessed: #211c18;
-  --stc-pill: rgba(235, 225, 209, 0.07);
-  --stc-pill-hover: rgba(217, 98, 86, 0.18);
-  --stc-line: rgba(235, 225, 209, 0.12);
-  --stc-line-strong: rgba(217, 98, 86, 0.4);
-  --stc-solid: #d96256;
-  --stc-solid-ink: #1a1613;
-  --stc-mark-bg: rgba(217, 98, 86, 0.24);
-  --stc-mark-ink: #f7b7af;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-shell {
-  background:
-    radial-gradient(color-mix(in srgb, var(--stc-ink) 7%, transparent) 1px, transparent 0),
-    var(--stc-shell-bg);
-  background-size: 18px 18px;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-header {
-  border-bottom: 3px double var(--stc-line-strong);
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-seal {
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid var(--stc-accent);
-  border-radius: 3px;
-  color: var(--stc-accent);
-  font-family: var(--stc-serif);
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transform: rotate(-6deg);
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-list {
-  padding: 4px 16px 16px;
-  gap: 0;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-row {
-  border: none;
-  border-bottom: 1px solid var(--stc-line);
-  border-radius: 0;
-  padding: 11px 6px;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-row.is-current {
-  box-shadow: inset 3px 0 0 var(--stc-accent);
-  padding-left: 12px;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-row-title {
-  font-family: var(--stc-serif);
-  font-size: 14.5px;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 3px;
-  font-family: var(--stc-serif);
-  font-size: 11.5px;
-  color: var(--stc-muted);
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-page {
-  font-family: var(--stc-mono);
-  color: var(--stc-accent);
-  font-weight: 600;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-mark {
-  color: var(--stc-accent);
-  border: 1px solid var(--stc-accent);
-  padding: 0 5px;
-  border-radius: 2px;
-  font-size: 10.5px;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-tab-pill {
-  border-radius: 2px;
-  border: 1px dashed var(--stc-line-strong);
-  background: var(--stc-recessed);
-  font-family: var(--stc-serif);
-}
-
-#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-tab-pill.is-active {
-  border: 1.5px solid var(--stc-accent);
-  background: color-mix(in srgb, var(--stc-accent) 12%, var(--stc-shell-bg));
-  color: var(--stc-accent);
-  transform: rotate(-2deg);
-}
-`,
-});
-
 // === src/themes/nature-journal.js ===
 // Theme: Nature — Top Academic Journal Aesthetic (4px Crimson Rule, Serif Wordmark & Scholar Article Entries)
 
@@ -1611,31 +2314,44 @@ themeEngine.register({
 });
 
 // === src/themes/pica-comic.js ===
-// Theme: Pica Comic — Vibrant Pink Header, Manga Volume Spine Tags & Chapter Number Plaques
+// Theme: Pica Comic — Vibrant Pink Bar & 2-Column Manga Episode Button Grid
 
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
   swatch: ['#f27aa9', '#e85c93'],
-  renderBadge: () => `<span class="stc-pica-mark"><i class="fa-solid fa-heart"></i></span>`,
+  gridLayout: 2,
+  renderHeader: ({ isSearchOpen }) => `
+    <div class="stc-pica-bar">
+      <span class="stc-pica-title"><i class="fa-solid fa-heart"></i> PICA</span>
+      <div class="stc-pica-acts">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderSubbar: ({ prefs, totalItems }) => `
+    <div class="stc-pica-sub">
+      <button type="button" class="stc-pica-pill ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">话数 · ${totalItems}</button>
+      <button type="button" class="stc-pica-pill ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+      <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+    </div>
+  `,
   renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
-    <div class="stc-row-main stc-pica-row">
-      <span class="stc-check">${checkInner}</span>
-      <div class="stc-pica-plaque ${isCurrent ? 'is-cur' : ''}">
-        <span class="stc-pica-ch">CH</span>
-        <span class="stc-pica-no">${String(orderNum).padStart(2, '0')}</span>
+    <div class="stc-pica-tile">
+      <div class="stc-pica-tile-top">
+        <span class="stc-check">${checkInner}</span>
+        <span class="stc-pica-ep ${isCurrent ? 'is-cur' : ''}">第 ${orderNum} 话</span>
+        <span class="stc-pica-fl">${floorLabel}</span>
+        <button type="button" class="stc-row-more stc-pica-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
-      <div class="stc-row-body">
-        <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
-        <div class="stc-row-meta">
-          <span class="stc-meta-chip stc-meta-floor">${floorLabel}</span>
-          ${item.charCount > 0 ? `<span class="stc-meta-chip">${item.charCount} 字</span>` : ''}
-          ${isCurrent ? '<span class="stc-meta-chip is-accent">阅读中</span>' : ''}
-          ${item.tab ? `<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>` : ''}
-          ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
-        </div>
+      <div class="stc-pica-tile-title">${titleHtml}</div>
+      <div class="stc-pica-tile-foot">
+        <span>${item.charCount} 字</span>
+        ${isCurrent ? '<span class="stc-pica-cur">阅读中</span>' : ''}
       </div>
-      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
     </div>
     ${snippetsHtml}
   `,
@@ -1686,114 +2402,168 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header {
+  padding: 0 14px;
+  height: 46px;
   background: linear-gradient(90deg, #f27aa9 0%, #e85c93 100%);
-  color: #ffffff;
   border-bottom: none;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-mark {
-  color: #ffffff;
-  font-size: 14px;
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-seg {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-seg-btn {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-seg-btn.is-active {
-  background: #ffffff;
-  color: #e85c93;
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-count-badge {
-  background: rgba(255, 255, 255, 0.22);
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   color: #ffffff;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-header-right > .stc-icon-btn,
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-tool-group > .stc-icon-btn {
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-acts .stc-icon-btn {
   color: #ffffff;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.3);
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--stc-line);
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-plaque {
-  width: 34px;
-  height: 38px;
-  border-radius: 7px;
-  background: var(--stc-pill);
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-pill {
+  appearance: none;
+  border: 1px solid var(--stc-line);
   border-left: 3px solid var(--stc-accent);
+  background: var(--stc-card);
+  color: var(--stc-muted);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-pill.is-active {
+  background: var(--stc-solid);
+  color: var(--stc-solid-ink);
+  border-color: var(--stc-solid);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-tile {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-tile-top {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  line-height: 1.05;
+  gap: 5px;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-plaque.is-cur {
-  background: var(--stc-accent);
-  color: #ffffff;
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-ch {
-  font-family: var(--stc-mono);
-  font-size: 8.5px;
-  font-weight: 700;
-  opacity: 0.75;
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-no {
-  font-family: var(--stc-mono);
-  font-size: 13px;
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-ep {
+  font-size: 11.5px;
   font-weight: 800;
+  color: var(--stc-accent);
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-tab-pill {
-  border-radius: 5px;
-  border-left: 4px solid var(--stc-accent);
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-fl {
+  font-family: var(--stc-mono);
+  font-size: 10.5px;
+  color: var(--stc-faint);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-more {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-tile-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--stc-ink);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-cur {
+  color: var(--stc-accent);
+  font-weight: 700;
 }
 `,
 });
 
 // === src/themes/ph-hub.js ===
-// Theme: ChatHub (PH) — Pitch-Black & Amber-Orange Video Episode Cards w/ Thumbnail, Floor Badge & Progress Bar
+// Theme: ChatHub (PH) — Spacious Pitch-Black Bar & Real 2-Column 16:9 Video Thumbnail Grid
 
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
   swatch: ['#111111', '#ff9000'],
-  renderBadge: () => `<span class="stc-ph-logo">Chat<span class="stc-ph-hub">Hub</span></span>`,
+  gridLayout: 2,
+  renderHeader: ({ isSearchOpen }) => `
+    <div class="stc-ph-bar">
+      <span class="stc-ph-logo">Chat<span class="stc-ph-hub">Hub</span></span>
+      <div class="stc-ph-acts">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderSubbar: ({ prefs, totalItems }) => `
+    <div class="stc-ph-cats">
+      <button type="button" class="stc-ph-cat ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录 · ${totalItems}</button>
+      <button type="button" class="stc-ph-cat ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全部楼层</button>
+      <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+    </div>
+  `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
     const thumbImg = charMeta?.avatarUrl
-      ? `<img class="stc-ph-thumb-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-ph-cover" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
       : '';
     return `
-      <div class="stc-row-main stc-ph-row">
-        <span class="stc-check">${checkInner}</span>
-        <div class="stc-ph-thumb">
+      <div class="stc-ph-card">
+        <div class="stc-ph-stage">
           ${thumbImg}
+          <span class="stc-check stc-ph-check">${checkInner}</span>
           <span class="stc-ph-dur">${floorLabel}</span>
           ${isCurrent ? '<span class="stc-ph-prog"></span>' : ''}
         </div>
-        <div class="stc-row-body">
-          <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
+        <div class="stc-ph-info">
+          <div class="stc-ph-title">${titleHtml}</div>
           <div class="stc-ph-meta">
-            ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
-            ${isCurrent ? '<span class="stc-ph-live">播放中</span>' : ''}
-            ${item.tab ? `<span>${escapeHtml(item.tab)}</span>` : ''}
-            ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
+            <span>${item.charCount} 字</span>
+            ${isCurrent ? '<span class="stc-ph-live">在看</span>' : ''}
+            <button type="button" class="stc-row-more stc-ph-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
           </div>
         </div>
-        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
       ${snippetsHtml}
     `;
@@ -1804,21 +2574,21 @@ themeEngine.register({
   --stc-solid: #ff9000;
   --stc-solid-ink: #000000;
   --stc-radius-shell: 12px;
-  --stc-radius-card: 6px;
+  --stc-radius-card: 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"][data-stc-mode="dark"] {
   --stc-ink: #f5f5f5;
-  --stc-muted: #a3a3a3;
-  --stc-faint: #737373;
+  --stc-muted: #9e9e9e;
+  --stc-faint: #666666;
   --stc-shell-bg: #0b0b0b;
   --stc-drawer-bg: #111111;
   --stc-card: #161616;
-  --stc-card-hover: #1f1f1f;
+  --stc-card-hover: #202020;
   --stc-recessed: #1c1c1c;
   --stc-pill: rgba(255, 255, 255, 0.08);
   --stc-pill-hover: rgba(255, 144, 0, 0.2);
-  --stc-line: rgba(255, 255, 255, 0.09);
+  --stc-line: rgba(255, 255, 255, 0.08);
   --stc-line-strong: rgba(255, 144, 0, 0.45);
   --stc-mark-bg: rgba(255, 144, 0, 0.28);
   --stc-mark-ink: #ffd08a;
@@ -1842,76 +2612,119 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header {
+  padding: 0 14px;
+  height: 46px;
   background: #000000;
-  color: #ffffff;
   border-bottom: 1px solid rgba(255, 144, 0, 0.35);
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header .stc-header-right > .stc-icon-btn,
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header .stc-tool-group > .stc-icon-btn {
-  color: #f5f5f5;
-}
-
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.16);
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-logo {
-  font-size: 13.5px;
+  font-size: 16px;
   font-weight: 800;
   color: #ffffff;
-  margin-right: 4px;
+  letter-spacing: -0.02em;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-hub {
   display: inline-block;
   margin-left: 2px;
-  padding: 1px 4px;
-  border-radius: 3px;
+  padding: 1px 5px;
+  border-radius: 4px;
   background: #ff9000;
   color: #000000;
   font-weight: 900;
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-count-badge {
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-acts .stc-icon-btn {
+  color: #f0f0f0;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cat {
+  appearance: none;
+  border: 1px solid var(--stc-line);
+  background: var(--stc-recessed);
+  color: var(--stc-muted);
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cat.is-active {
   background: #ff9000;
   color: #000000;
-  border-radius: 4px;
-  font-weight: 800;
+  border-color: #ff9000;
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-thumb {
+#${ROOT_ID}[data-stc-theme="ph-hub"]:not([data-stc-density="compact"]) .stc-row {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-card {
+  display: flex;
+  flex-direction: column;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-stage {
   position: relative;
-  width: 56px;
-  height: 36px;
-  border-radius: 5px;
+  width: 100%;
+  aspect-ratio: 16 / 9;
   background: #1a1a1a;
   overflow: hidden;
-  flex-shrink: 0;
-  border: 1px solid var(--stc-line);
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-thumb-img {
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cover {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.72;
+  object-position: 50% 22%;
+  opacity: 0.78;
   display: block;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-check {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 255, 255, 0.7);
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-dur {
   position: absolute;
-  right: 3px;
-  bottom: 3px;
-  padding: 1px 4px;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 5px;
   border-radius: 3px;
-  background: rgba(0, 0, 0, 0.84);
+  background: rgba(0, 0, 0, 0.85);
   color: #ffffff;
   font-family: var(--stc-mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
-  line-height: 1.2;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-prog {
@@ -1923,18 +2736,41 @@ themeEngine.register({
   background: #ff9000;
 }
 
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-info {
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--stc-ink);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 3px;
-  font-size: 11.5px;
+  gap: 6px;
+  font-size: 11px;
   color: var(--stc-muted);
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-live {
   color: #ff9000;
   font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-more {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
 }
 `,
 });
@@ -3220,9 +4056,26 @@ const STC_BASE_CSS = `
   gap: 8px;
 }
 
+#${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+
 #${ROOT_ID}[data-stc-density="compact"] .stc-list {
   padding: 4px 0 12px;
   gap: 0;
+}
+
+/* Optional Theme Subbar & Footer Slots */
+#${ROOT_ID} .stc-subbar-slot,
+#${ROOT_ID} .stc-footer-slot {
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}.is-batch .stc-footer-slot {
+  display: none;
 }
 
 /* Row Card (Comfortable Density) */
@@ -4494,7 +5347,7 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
 }
 
 // === src/ui/panel.js ===
-// Main overlay panel: slim header, collapsible search, theme-slot cards, high-speed batch dock
+// Main overlay panel: full-chrome theme slots (header/subbar/row/footer), 1-col & 2-col grids, batch dock
 
 const catalogPanel = (() => {
   let rootEl = null;
@@ -4517,6 +5370,51 @@ const catalogPanel = (() => {
 
   const CHUNK_SIZE = 120;
 
+  function buildDefaultHeaderHtml(theme, prefs, totalCount) {
+    const badgeHtml = typeof theme?.renderBadge === 'function' ? theme.renderBadge(currentChar, prefs) : '';
+    const isCat = prefs.viewMode !== 'floors';
+    return `
+      <div class="stc-header-left">
+        ${badgeHtml ? `<div class="stc-theme-badge">${badgeHtml}</div>` : ''}
+        <div class="stc-seg" role="tablist">
+          <button type="button" class="stc-seg-btn ${isCat ? 'is-active' : ''}" data-view="catalog">目录</button>
+          <button type="button" class="stc-seg-btn ${!isCat ? 'is-active' : ''}" data-view="floors">楼层</button>
+        </div>
+        <span class="stc-count-badge" data-ref="count">${totalCount}</span>
+      </div>
+      <div class="stc-header-right">
+        <button type="button" class="stc-icon-btn ${isSearchOpen || searchQuery ? 'is-active' : ''}" data-act="toggle-search" title="搜索">
+          <i class="fa-solid fa-magnifying-glass"></i>
+        </button>
+        <button type="button" class="stc-icon-btn ${isBatch ? 'is-active' : ''}" data-act="toggle-batch" title="多选">
+          <i class="fa-solid fa-list-check"></i>
+        </button>
+        <div class="stc-tool-group" data-ref="toolGroup">
+          <div class="stc-tool-extras">
+            <button type="button" class="stc-icon-btn" data-tool="density" title="切换形态">
+              <i class="fa-solid ${prefs.density === 'compact' ? 'fa-grip-lines' : 'fa-bars-staggered'}"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
+              <i class="fa-solid ${prefs.sortOrder === 'asc' ? 'fa-arrow-down-short-wide' : 'fa-arrow-up-wide-short'}"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
+              <i class="fa-solid fa-sliders"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-tool="refresh" title="刷新并检查更新">
+              <i class="fa-solid fa-arrows-rotate"></i>
+            </button>
+          </div>
+          <button type="button" class="stc-icon-btn" data-tool="toggle-extras" title="更多工具">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
   function ensureMounted() {
     if (rootEl && doc.body.contains(rootEl)) return rootEl;
 
@@ -4531,47 +5429,8 @@ const catalogPanel = (() => {
       <div class="stc-backdrop" data-act="close"></div>
       <div class="stc-shell" role="dialog" aria-modal="true">
         <div class="stc-hero-bg-slot" data-ref="heroSlot"></div>
-        <div class="stc-header">
-          <div class="stc-header-left">
-            <div class="stc-theme-badge" data-ref="themeBadge"></div>
-            <div class="stc-seg" role="tablist">
-              <button type="button" class="stc-seg-btn" data-view="catalog">目录</button>
-              <button type="button" class="stc-seg-btn" data-view="floors">楼层</button>
-            </div>
-            <span class="stc-count-badge" data-ref="count">0</span>
-          </div>
-
-          <div class="stc-header-right">
-            <button type="button" class="stc-icon-btn" data-ref="searchToggle" title="搜索">
-              <i class="fa-solid fa-magnifying-glass"></i>
-            </button>
-            <button type="button" class="stc-icon-btn" data-ref="batchBtn" title="多选">
-              <i class="fa-solid fa-list-check"></i>
-            </button>
-            <div class="stc-tool-group" data-ref="toolGroup">
-              <div class="stc-tool-extras" data-ref="toolExtras">
-                <button type="button" class="stc-icon-btn" data-tool="density" title="切换形态">
-                  <i class="fa-solid fa-bars-staggered"></i>
-                </button>
-                <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
-                  <i class="fa-solid fa-arrow-down-short-wide"></i>
-                </button>
-                <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
-                  <i class="fa-solid fa-sliders"></i>
-                </button>
-                <button type="button" class="stc-icon-btn" data-tool="refresh" title="刷新并检查更新">
-                  <i class="fa-solid fa-arrows-rotate"></i>
-                </button>
-              </div>
-              <button type="button" class="stc-icon-btn" data-tool="toggle-extras" title="更多工具">
-                <i class="fa-solid fa-chevron-left"></i>
-              </button>
-              <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </div>
-          </div>
-        </div>
+        <div class="stc-header" data-ref="header"></div>
+        <div class="stc-subbar-slot" data-ref="subbarSlot"></div>
 
         <div class="stc-controls" data-ref="controls">
           <div class="stc-search-row" data-ref="searchRow">
@@ -4587,6 +5446,7 @@ const catalogPanel = (() => {
         </div>
 
         <div class="stc-list" data-ref="list"></div>
+        <div class="stc-footer-slot" data-ref="footerSlot"></div>
 
         <div class="stc-batch-dock" data-ref="batchDock">
           <div class="stc-dock-top">
@@ -4614,17 +5474,15 @@ const catalogPanel = (() => {
 
     refs = {
       heroSlot: rootEl.querySelector('[data-ref="heroSlot"]'),
-      themeBadge: rootEl.querySelector('[data-ref="themeBadge"]'),
-      count: rootEl.querySelector('[data-ref="count"]'),
-      searchToggle: rootEl.querySelector('[data-ref="searchToggle"]'),
-      toolGroup: rootEl.querySelector('[data-ref="toolGroup"]'),
+      header: rootEl.querySelector('[data-ref="header"]'),
+      subbarSlot: rootEl.querySelector('[data-ref="subbarSlot"]'),
       controls: rootEl.querySelector('[data-ref="controls"]'),
       searchRow: rootEl.querySelector('[data-ref="searchRow"]'),
       search: rootEl.querySelector('[data-ref="search"]'),
       searchClear: rootEl.querySelector('[data-ref="searchClear"]'),
-      batchBtn: rootEl.querySelector('[data-ref="batchBtn"]'),
       tabsRow: rootEl.querySelector('[data-ref="tabsRow"]'),
       list: rootEl.querySelector('[data-ref="list"]'),
+      footerSlot: rootEl.querySelector('[data-ref="footerSlot"]'),
       dockCount: rootEl.querySelector('[data-ref="dockCount"]'),
       scopeBtn: rootEl.querySelector('[data-ref="scopeBtn"]'),
       rangeBtn: rootEl.querySelector('[data-ref="rangeBtn"]'),
@@ -4644,28 +5502,66 @@ const catalogPanel = (() => {
     return rootEl;
   }
 
-  function applyThemeChrome() {
+  function buildChromeCtx() {
+    const prefs = store.get();
+    const totalItems = renderedItems.length;
+    const totalFloors = cachedIndex?.totalFloors || 0;
+    const totalWords = (cachedIndex?.catalogItems || []).reduce((acc, it) => acc + (it.charCount || 0), 0);
+    const progressPct = totalFloors > 1 && currentMesId != null
+      ? Math.min(100, Math.max(0, Math.round(((currentMesId + 1) / totalFloors) * 100)))
+      : 0;
+    return {
+      prefs,
+      charMeta: currentChar,
+      totalItems,
+      totalFloors,
+      totalWords,
+      progressPct,
+      isBatch,
+      isSearchOpen: isSearchOpen || searchQuery.length > 0,
+    };
+  }
+
+  function renderThemeChrome() {
     if (!rootEl) return;
     const prefs = store.get();
     const theme = themeEngine.apply(rootEl, prefs);
-    const charMeta = currentChar;
+    const chromeCtx = buildChromeCtx();
 
-    if (refs.heroSlot) {
-      const heroHtml = typeof theme?.renderHero === 'function' ? theme.renderHero(charMeta, prefs) : '';
-      refs.heroSlot.innerHTML = heroHtml || '';
-      refs.heroSlot.style.display = heroHtml ? '' : 'none';
+    // Hero slot
+    const heroHtml = typeof theme?.renderHero === 'function' ? theme.renderHero(chromeCtx) : '';
+    refs.heroSlot.innerHTML = heroHtml || '';
+    refs.heroSlot.style.display = heroHtml ? '' : 'none';
+
+    // Header slot (custom or default)
+    if (typeof theme?.renderHeader === 'function') {
+      const customHeader = theme.renderHeader(chromeCtx);
+      refs.header.innerHTML = customHeader || '';
+      refs.header.style.display = customHeader ? '' : 'none';
+    } else {
+      refs.header.style.display = '';
+      refs.header.innerHTML = buildDefaultHeaderHtml(theme, prefs, chromeCtx.totalItems);
     }
-    if (refs.themeBadge) {
-      const badgeHtml = typeof theme?.renderBadge === 'function' ? theme.renderBadge(charMeta, prefs) : '';
-      refs.themeBadge.innerHTML = badgeHtml || '';
-      refs.themeBadge.style.display = badgeHtml ? '' : 'none';
-    }
+
+    // Subbar slot
+    const subbarHtml = typeof theme?.renderSubbar === 'function' ? theme.renderSubbar(chromeCtx) : '';
+    refs.subbarSlot.innerHTML = subbarHtml || '';
+    refs.subbarSlot.style.display = subbarHtml ? '' : 'none';
+
+    // Footer slot
+    const footerHtml = typeof theme?.renderFooter === 'function' ? theme.renderFooter(chromeCtx) : '';
+    refs.footerSlot.innerHTML = footerHtml || '';
+    refs.footerSlot.style.display = footerHtml ? '' : 'none';
+
+    // Grid vs List layout class
+    refs.list.classList.toggle('is-grid-2', Boolean(theme?.gridLayout === 2 && prefs.density !== 'compact'));
   }
 
   function collapseToolbar() {
-    if (!refs.toolGroup) return;
-    refs.toolGroup.classList.remove('is-expanded');
-    const icon = refs.toolGroup.querySelector('[data-tool="toggle-extras"] i');
+    const tg = rootEl?.querySelector('[data-ref="toolGroup"]');
+    if (!tg) return;
+    tg.classList.remove('is-expanded');
+    const icon = tg.querySelector('[data-tool="toggle-extras"] i');
     if (icon) icon.className = 'fa-solid fa-chevron-left';
   }
 
@@ -4713,7 +5609,7 @@ const catalogPanel = (() => {
     const isCatalog = prefs.viewMode === 'catalog';
 
     rootEl.classList.toggle('is-batch', isBatch);
-    refs.batchBtn.classList.toggle('is-active', isBatch);
+    rootEl.querySelectorAll('[data-act="toggle-batch"]').forEach((b) => b.classList.toggle('is-active', isBatch));
     refs.rangeBtn.classList.toggle('is-active', rangeMode);
     refs.scopeBtn.style.display = isCatalog ? '' : 'none';
     refs.scopeBtn.textContent = prefs.chapterSelectScope === 'chapter' ? '整章' : '单楼';
@@ -4747,31 +5643,11 @@ const catalogPanel = (() => {
     }
   }
 
-  function updateHeaderControls() {
-    const prefs = store.get();
-    rootEl.querySelectorAll('.stc-seg-btn').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.view === prefs.viewMode);
-    });
-    refs.searchToggle.classList.toggle('is-active', isSearchOpen || searchQuery.length > 0);
-    refs.searchRow.classList.toggle('is-open', isSearchOpen || searchQuery.length > 0);
-
-    const sortIcon = rootEl.querySelector('[data-tool="sort"] i');
-    if (sortIcon) {
-      sortIcon.className = prefs.sortOrder === 'asc'
-        ? 'fa-solid fa-arrow-down-short-wide'
-        : 'fa-solid fa-arrow-up-wide-short';
-    }
-    const densityIcon = rootEl.querySelector('[data-tool="density"] i');
-    if (densityIcon) {
-      densityIcon.className = prefs.density === 'compact'
-        ? 'fa-solid fa-grip-lines'
-        : 'fa-solid fa-bars-staggered';
-    }
-  }
-
   function renderTabsRow() {
     const prefs = store.get();
     const searchVisible = isSearchOpen || searchQuery.length > 0;
+    refs.searchRow.classList.toggle('is-open', searchVisible);
+    rootEl.querySelectorAll('[data-act="toggle-search"]').forEach((b) => b.classList.toggle('is-active', searchVisible));
 
     if (prefs.viewMode === 'floors') {
       const filters = [
@@ -4795,7 +5671,6 @@ const catalogPanel = (() => {
       activeTab = '__all__';
     }
 
-    // Hide tabs strip completely when there are no custom tabs (saves precious mobile height!)
     if (tabs.length === 0) {
       refs.tabsRow.innerHTML = '';
       refs.tabsRow.classList.add('is-hidden');
@@ -4851,7 +5726,6 @@ const catalogPanel = (() => {
       }
     }
 
-    // Use theme-specific structural row renderer in card density!
     if (density !== 'compact' && typeof theme?.renderRow === 'function') {
       row.innerHTML = theme.renderRow({
         item,
@@ -4907,9 +5781,6 @@ const catalogPanel = (() => {
     const theme = themeEngine.get(prefs.themeId);
     cachedIndex = buildChatIndex(ctx, prefs);
 
-    updateHeaderControls();
-    renderTabsRow();
-
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
     renderedItems = filterItems(source, {
       query: searchQuery,
@@ -4918,9 +5789,10 @@ const catalogPanel = (() => {
       sortOrder: prefs.sortOrder,
     });
 
-    refs.count.textContent = String(renderedItems.length);
-    const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
+    renderThemeChrome();
+    renderTabsRow();
 
+    const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
     renderToken += 1;
     const token = renderToken;
     refs.list.innerHTML = '';
@@ -5147,73 +6019,95 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
-    rootEl.addEventListener('click', (e) => {
+    // Unified delegated chrome action handler (works identically across every custom theme header/subbar/footer!)
+    rootEl.addEventListener('click', async (e) => {
       if (!e.target.closest('[data-ref="toolGroup"]')) {
         collapseToolbar();
       }
-      if (e.target.closest('[data-act="close"]')) {
-        close();
-      }
-    });
 
-    rootEl.querySelector('.stc-seg').addEventListener('click', (e) => {
-      const btn = e.target.closest('.stc-seg-btn');
-      if (!btn) return;
-      const view = btn.dataset.view;
-      if (store.get().viewMode === view) return;
-      store.update({ viewMode: view });
-      renderList({ scrollToCurrent: true });
-    });
-
-    refs.searchToggle.addEventListener('click', () => {
-      isSearchOpen = !isSearchOpen;
-      if (!isSearchOpen && searchQuery) {
-        searchQuery = '';
-        refs.search.value = '';
-        refs.searchClear.classList.remove('is-visible');
-        renderList();
-      } else {
-        updateHeaderControls();
-        renderTabsRow();
-        if (isSearchOpen) {
-          host.setTimeout(() => { try { refs.search.focus(); } catch {} }, 30);
+      const actEl = e.target.closest('[data-act]');
+      if (actEl) {
+        const act = actEl.dataset.act;
+        if (act === 'close') {
+          close();
+          return;
+        }
+        if (act === 'toggle-search') {
+          isSearchOpen = !isSearchOpen;
+          if (!isSearchOpen && searchQuery) {
+            searchQuery = '';
+            refs.search.value = '';
+            refs.searchClear.classList.remove('is-visible');
+            renderList();
+          } else {
+            renderTabsRow();
+            if (isSearchOpen) {
+              host.setTimeout(() => { try { refs.search.focus(); } catch {} }, 30);
+            }
+          }
+          return;
+        }
+        if (act === 'toggle-batch') {
+          isBatch = !isBatch;
+          if (!isBatch) {
+            rangeMode = false;
+            rangeStart = null;
+          }
+          patchSelectionUI();
+          return;
+        }
+        if (act === 'toggle-view') {
+          const next = store.get().viewMode === 'floors' ? 'catalog' : 'floors';
+          store.update({ viewMode: next });
+          renderList({ scrollToCurrent: true });
+          return;
         }
       }
-    });
 
-    refs.toolGroup.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-tool]');
-      if (!btn) return;
-      const tool = btn.dataset.tool;
+      const viewEl = e.target.closest('[data-view]');
+      if (viewEl) {
+        const view = viewEl.dataset.view;
+        if (store.get().viewMode !== view) {
+          store.update({ viewMode: view });
+          renderList({ scrollToCurrent: true });
+        }
+        return;
+      }
 
-      if (tool === 'toggle-extras') {
-        const expanded = refs.toolGroup.classList.toggle('is-expanded');
-        const icon = btn.querySelector('i');
-        if (icon) icon.className = expanded ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
-      } else if (tool === 'density') {
-        const next = store.get().density === 'compact' ? 'card' : 'compact';
-        store.update({ density: next });
-        applyThemeChrome();
-        renderList({ preserveScroll: true });
-        collapseToolbar();
-      } else if (tool === 'sort') {
-        const next = store.get().sortOrder === 'asc' ? 'desc' : 'asc';
-        store.update({ sortOrder: next });
-        renderList();
-        collapseToolbar();
-      } else if (tool === 'settings') {
-        openDrawer();
-      } else if (tool === 'refresh') {
-        btn.classList.add('is-spinning');
-        invalidateParseCache();
-        currentMesId = getCurrentReadingMesId();
-        renderList({ preserveScroll: true });
-        await checkAndHotReload({
-          silent: false,
-          onAfterCheck: () => btn.classList.remove('is-spinning'),
-        });
-        btn.classList.remove('is-spinning');
-        collapseToolbar();
+      const toolEl = e.target.closest('[data-tool]');
+      if (toolEl) {
+        const tool = toolEl.dataset.tool;
+        if (tool === 'toggle-extras') {
+          const tg = rootEl.querySelector('[data-ref="toolGroup"]');
+          if (tg) {
+            const expanded = tg.classList.toggle('is-expanded');
+            const icon = toolEl.querySelector('i');
+            if (icon) icon.className = expanded ? 'fa-solid fa-chevron-right' : 'fa-solid fa-chevron-left';
+          }
+        } else if (tool === 'density') {
+          const next = store.get().density === 'compact' ? 'card' : 'compact';
+          store.update({ density: next });
+          renderList({ preserveScroll: true });
+          collapseToolbar();
+        } else if (tool === 'sort') {
+          const next = store.get().sortOrder === 'asc' ? 'desc' : 'asc';
+          store.update({ sortOrder: next });
+          renderList();
+          collapseToolbar();
+        } else if (tool === 'settings') {
+          openDrawer();
+        } else if (tool === 'refresh') {
+          toolEl.classList.add('is-spinning');
+          invalidateParseCache();
+          currentMesId = getCurrentReadingMesId();
+          renderList({ preserveScroll: true });
+          await checkAndHotReload({
+            silent: false,
+            onAfterCheck: () => toolEl.classList.remove('is-spinning'),
+          });
+          toolEl.classList.remove('is-spinning');
+          collapseToolbar();
+        }
       }
     });
 
@@ -5233,15 +6127,6 @@ const catalogPanel = (() => {
       searchQuery = '';
       renderList();
       refs.search.focus();
-    });
-
-    refs.batchBtn.addEventListener('click', () => {
-      isBatch = !isBatch;
-      if (!isBatch) {
-        rangeMode = false;
-        rangeStart = null;
-      }
-      patchSelectionUI();
     });
 
     refs.tabsRow.addEventListener('click', (e) => {
@@ -5379,10 +6264,7 @@ const catalogPanel = (() => {
     bindSettingsDrawerEvents(refs.drawer, {
       closeDrawer,
       onDataChanged: () => renderList({ preserveScroll: true }),
-      onThemeChanged: () => {
-        applyThemeChrome();
-        renderList({ preserveScroll: true });
-      },
+      onThemeChanged: () => renderList({ preserveScroll: true }),
       onEntryChanged: () => syncHostEntries(),
       onCreateTab: handleCreateTab,
       onPruneEmptyTabs: handlePruneEmptyTabs,
@@ -5424,7 +6306,6 @@ const catalogPanel = (() => {
       isBatch = false;
     }
 
-    applyThemeChrome();
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
     invalidateParseCache();
     renderList({ scrollToCurrent: true });

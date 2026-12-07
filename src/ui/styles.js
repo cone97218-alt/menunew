@@ -469,9 +469,26 @@ const STC_BASE_CSS = `
   gap: 8px;
 }
 
+#${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+}
+
 #${ROOT_ID}[data-stc-density="compact"] .stc-list {
   padding: 4px 0 12px;
   gap: 0;
+}
+
+/* Optional Theme Subbar & Footer Slots */
+#${ROOT_ID} .stc-subbar-slot,
+#${ROOT_ID} .stc-footer-slot {
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}.is-batch .stc-footer-slot {
+  display: none;
 }
 
 /* Row Card (Comfortable Density) */
