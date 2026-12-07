@@ -1,4 +1,4 @@
-// Theme: AO3 Archive — Authentic Brick-Red Header, Classic Beveled Gray Toolbar & 2x2 Matrix Work Blurbs
+// Theme: AO3 Archive — Authentic Brick-Red Header, Classic Beveled Gray Toolbar & Iconic 2x2 Glyphs Work Blurbs
 
 themeEngine.register({
   id: 'ao3-archive',
@@ -28,16 +28,16 @@ themeEngine.register({
     </div>
   `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
-    const q1 = isCurrent ? 'is-red' : 'is-green';
-    const q2 = item.hasCustomTitle ? 'is-amber' : 'is-blue';
-    const q3 = item.tab ? 'is-purple' : 'is-muted';
-    const q4 = item.isHidden ? 'is-dark' : 'is-green';
+    const q1 = isCurrent ? { cls: 'is-red', sym: 'E' } : { cls: 'is-green', sym: 'G' };
+    const q2 = item.hasCustomTitle ? { cls: 'is-amber', sym: '!' } : { cls: 'is-blue', sym: '★' };
+    const q3 = item.tab ? { cls: 'is-purple', sym: '✦' } : { cls: 'is-muted', sym: '·' };
+    const q4 = item.isHidden ? { cls: 'is-dark', sym: '×' } : { cls: 'is-green', sym: '✓' };
     return `
       <div class="stc-row-main stc-ao3-blurb">
         <span class="stc-check">${checkInner}</span>
         <div class="stc-ao3-matrix" aria-hidden="true">
-          <span class="${q1}"></span><span class="${q2}"></span>
-          <span class="${q3}"></span><span class="${q4}"></span>
+          <span class="${q1.cls}">${q1.sym}</span><span class="${q2.cls}">${q2.sym}</span>
+          <span class="${q3.cls}">${q3.sym}</span><span class="${q4.cls}">${q4.sym}</span>
         </div>
         <div class="stc-row-body">
           <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
@@ -69,11 +69,11 @@ themeEngine.register({
   --stc-faint: #777777;
   --stc-accent: #990000;
   --stc-ao3-bar: #990000;
-  --stc-ao3-sub: #eeeeee;
+  --stc-ao3-sub: #ebebeb;
   --stc-shell-bg: #ffffff;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #fcf8f8;
+  --stc-card-hover: #fdf8f8;
   --stc-recessed: #f2f2f2;
   --stc-pill: rgba(153, 0, 0, 0.08);
   --stc-pill-hover: rgba(153, 0, 0, 0.14);
@@ -110,8 +110,9 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header {
   height: 44px;
   padding: 0 14px;
-  background: var(--stc-ao3-bar);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, var(--stc-ao3-bar) 0%, #7c0000 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-bar {
@@ -141,7 +142,7 @@ themeEngine.register({
   appearance: none;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.8);
   font-family: var(--stc-serif);
   font-size: 13.5px;
   cursor: pointer;
@@ -199,6 +200,7 @@ themeEngine.register({
   border: 1px solid var(--stc-line);
   border-radius: 3px;
   background: linear-gradient(180deg, var(--stc-card) 0%, var(--stc-recessed) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   color: var(--stc-ink);
   font-family: var(--stc-serif);
   font-size: 11.5px;
@@ -210,47 +212,67 @@ themeEngine.register({
   background: var(--stc-solid);
   color: var(--stc-solid-ink);
   border-color: var(--stc-solid);
+  box-shadow: none;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-list {
+  padding: 10px 12px 14px;
+  gap: 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-blurb {
   align-items: flex-start;
+  gap: 10px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
   gap: 2px;
   flex-shrink: 0;
   margin-top: 2px;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix span { border-radius: 1px; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix span {
+  border-radius: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+}
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-green { background: #659e2e; }
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-red { background: #990000; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-amber { background: #e0911f; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-blue { background: #3b7db5; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-purple { background: #7e4b9e; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-muted { background: var(--stc-line); }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-dark { background: #444; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-amber { background: #d68516; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-blue { background: #2f6fa3; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-purple { background: #7a4599; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-muted { background: var(--stc-line); color: var(--stc-muted); }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-dark { background: #444444; }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row {
   border-radius: 2px;
   border: 1px solid var(--stc-line);
+  padding: 10px 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row-title {
   font-family: var(--stc-serif);
   color: var(--stc-accent);
   font-size: 14.5px;
+  border-bottom: 1px dotted rgba(153, 0, 0, 0.35);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tag {
@@ -278,7 +300,9 @@ themeEngine.register({
   font-family: var(--stc-serif);
   font-size: 11.5px;
   color: var(--stc-muted);
-  margin-top: 4px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--stc-line);
 }
 `,
 });

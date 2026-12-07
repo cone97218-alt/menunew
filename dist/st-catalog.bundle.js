@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 8bbd4b1f | 2026-12-07T04:59:20.712Z
+// ST-Catalog Bundle | build eab51289 | 2026-12-07T05:09:27.625Z
 (function () {
   'use strict';
-  const BUILD_HASH = '8bbd4b1f';
+  const BUILD_HASH = 'eab51289';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -1022,7 +1022,7 @@ themeEngine.register({
 });
 
 // === src/themes/paper-book.js ===
-// Theme: 纸书目录 (Paper Book) — Ultra-Slim Running Header, Printed Dotted Leaders & Crimson Bookmark
+// Theme: 纸书目录 (Paper Book) — Editorial Book Typography, Asymmetric Italic Numerals & Generous Whitespace
 
 themeEngine.register({
   id: 'paper-book',
@@ -1030,7 +1030,10 @@ themeEngine.register({
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
-      <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
+      <div class="stc-pb-title-wrap">
+        <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
+        <span class="stc-pb-en">${prefs.viewMode === 'floors' ? 'INDEX' : 'CONTENTS'}</span>
+      </div>
       <div class="stc-pb-acts">
         <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
           <i class="fa-solid fa-sliders"></i>
@@ -1041,18 +1044,26 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
-    <div class="stc-row-main stc-pb-entry">
-      <span class="stc-check">${checkInner}</span>
-      <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
-      <span class="stc-pb-leader" aria-hidden="true"></span>
-      <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">${item.mesId}</span>
-      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
-        <i class="fa-solid fa-ellipsis"></i>
-      </button>
-    </div>
-    ${snippetsHtml}
-  `,
+  renderRow: ({ item, itemIdx, orderNum, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+    const numStr = String(orderNum).padStart(2, '0');
+    return `
+      <div class="stc-row-main stc-pb-entry">
+        <span class="stc-check">${checkInner}</span>
+        <span class="stc-pb-num ${isCurrent ? 'is-cur' : ''}">${numStr}</span>
+        <div class="stc-pb-body">
+          <div class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</div>
+          ${item.tab || item.isHidden || item.charCount > 0
+            ? `<div class="stc-pb-sub">${[item.charCount > 0 ? `${item.charCount} 字` : '', item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>`
+            : ''}
+        </div>
+        <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">P.${item.mesId}</span>
+        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
+          <i class="fa-solid fa-ellipsis"></i>
+        </button>
+      </div>
+      ${snippetsHtml}
+    `;
+  },
   renderFooter: ({ prefs, isSearchOpen }) => `
     <div class="stc-pb-footer">
       <button type="button" class="stc-pb-foot-link" data-act="toggle-view">${prefs.viewMode === 'floors' ? '目录' : '楼层'}</button>
@@ -1069,22 +1080,23 @@ themeEngine.register({
   --stc-radius-shell: 10px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "STSong", "Georgia", serif;
+  --stc-editorial: "Didot", "Bodoni MT", "Playfair Display", "Georgia", serif;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"][data-stc-mode="light"] {
-  --stc-ink: #2a241e;
-  --stc-muted: #7b6f62;
-  --stc-faint: #b8ac9e;
+  --stc-ink: #24201b;
+  --stc-muted: #7c7165;
+  --stc-faint: #b8aea2;
   --stc-accent: #9e3a32;
-  --stc-shell-bg: #f9f5ec;
-  --stc-drawer-bg: #faf7f0;
+  --stc-shell-bg: #faf7f0;
+  --stc-drawer-bg: #fcf9f3;
   --stc-card: transparent;
-  --stc-card-hover: rgba(42, 36, 30, 0.035);
+  --stc-card-hover: rgba(36, 32, 27, 0.03);
   --stc-recessed: #f0eadc;
-  --stc-pill: rgba(42, 36, 30, 0.06);
+  --stc-pill: rgba(36, 32, 27, 0.06);
   --stc-pill-hover: rgba(158, 58, 50, 0.12);
-  --stc-line: rgba(42, 36, 30, 0.13);
-  --stc-line-strong: rgba(42, 36, 30, 0.26);
+  --stc-line: rgba(36, 32, 27, 0.1);
+  --stc-line-strong: rgba(36, 32, 27, 0.24);
   --stc-solid: #9e3a32;
   --stc-solid-ink: #fcf9f2;
   --stc-mark-bg: rgba(158, 58, 50, 0.16);
@@ -1096,24 +1108,24 @@ themeEngine.register({
   --stc-muted: #9c907e;
   --stc-faint: #645a4d;
   --stc-accent: #d96459;
-  --stc-shell-bg: #1c1916;
-  --stc-drawer-bg: #201d19;
+  --stc-shell-bg: #1b1815;
+  --stc-drawer-bg: #201c18;
   --stc-card: transparent;
-  --stc-card-hover: rgba(232, 224, 210, 0.045);
+  --stc-card-hover: rgba(232, 224, 210, 0.04);
   --stc-recessed: #26221d;
   --stc-pill: rgba(232, 224, 210, 0.07);
   --stc-pill-hover: rgba(217, 100, 89, 0.18);
-  --stc-line: rgba(232, 224, 210, 0.11);
-  --stc-line-strong: rgba(232, 224, 210, 0.25);
+  --stc-line: rgba(232, 224, 210, 0.09);
+  --stc-line-strong: rgba(232, 224, 210, 0.24);
   --stc-solid: #d96459;
-  --stc-solid-ink: #1c1916;
+  --stc-solid-ink: #1b1815;
   --stc-mark-bg: rgba(217, 100, 89, 0.24);
   --stc-mark-ink: #ffc2bc;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-header {
-  height: 42px;
-  padding: 0 14px 0 22px;
+  height: 46px;
+  padding: 0 14px 0 24px;
   border-bottom: 1px solid var(--stc-line);
 }
 
@@ -1124,20 +1136,31 @@ themeEngine.register({
   justify-content: space-between;
 }
 
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-heading {
   font-family: var(--stc-serif);
   font-size: 16.5px;
   font-weight: 700;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.22em;
   color: var(--stc-ink);
-  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-en {
+  font-family: var(--stc-editorial);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--stc-faint);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-acts {
   display: flex;
   align-items: center;
   gap: 2px;
-  flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-icon {
@@ -1155,34 +1178,52 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-list {
-  padding: 12px 22px 16px;
-  gap: 2px;
+  padding: 16px 24px 20px;
+  gap: 4px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-row {
   border: none;
   border-radius: 0;
-  padding: 9px 4px;
+  padding: 11px 2px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-row.is-current {
-  box-shadow: inset 2.5px 0 0 var(--stc-accent);
-  padding-left: 10px;
+  box-shadow: none;
+  background: var(--stc-card-hover);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-entry {
-  gap: 8px;
+  gap: 14px;
   align-items: baseline;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-num {
+  font-family: var(--stc-editorial);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1;
+  color: var(--stc-faint);
+  min-width: 24px;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-num.is-cur {
+  color: var(--stc-accent);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-body {
+  flex: 1;
+  min-width: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title {
   font-family: var(--stc-serif);
   font-size: 15px;
+  line-height: 1.55;
   color: var(--stc-ink);
-  max-width: 72%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title.is-cur {
@@ -1190,22 +1231,18 @@ themeEngine.register({
   font-weight: 700;
 }
 
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-leader {
-  flex: 1;
-  min-width: 14px;
-  height: 4px;
-  background-image: radial-gradient(circle, var(--stc-faint) 1px, transparent 1.2px);
-  background-size: 7px 4px;
-  background-repeat: repeat-x;
-  background-position: left center;
-  transform: translateY(-2px);
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-sub {
+  font-size: 11px;
+  color: var(--stc-faint);
+  margin-top: 2px;
+  letter-spacing: 0.04em;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-page {
-  font-family: var(--stc-serif);
-  font-style: italic;
-  font-size: 13.5px;
-  color: var(--stc-muted);
+  font-family: var(--stc-editorial);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--stc-faint);
   flex-shrink: 0;
 }
 
@@ -1231,7 +1268,7 @@ themeEngine.register({
   background: transparent;
   color: var(--stc-muted);
   font-family: var(--stc-serif);
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
   padding: 4px 6px;
 }
@@ -1297,7 +1334,7 @@ themeEngine.register({
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="kindle"] {
-  --stc-radius-shell: 12px;
+  --stc-radius-shell: 6px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "Georgia", serif;
 }
@@ -1315,7 +1352,8 @@ themeEngine.register({
   --stc-pill: rgba(34, 34, 32, 0.07);
   --stc-pill-hover: rgba(34, 34, 32, 0.14);
   --stc-line: #deddd5;
-  --stc-line-strong: #bdbcb3;
+  --stc-line-strong: #1a1a1a;
+  --stc-kd-bezel: #1a1a1a;
   --stc-solid: #222220;
   --stc-solid-ink: #f1f0ea;
   --stc-mark-bg: rgba(34, 34, 32, 0.14);
@@ -1336,6 +1374,7 @@ themeEngine.register({
   --stc-pill-hover: rgba(220, 219, 213, 0.16);
   --stc-line: #2d2d2a;
   --stc-line-strong: #4a4a45;
+  --stc-kd-bezel: #0b0b0a;
   --stc-solid: #dcdbd5;
   --stc-solid-ink: #181817;
   --stc-mark-bg: rgba(220, 219, 213, 0.2);
@@ -1343,8 +1382,8 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--stc-line-strong);
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  border: 3px solid var(--stc-kd-bezel);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-header {
@@ -1519,6 +1558,545 @@ themeEngine.register({
   font-family: var(--stc-mono);
   font-size: 11.5px;
   color: var(--stc-muted);
+}
+`,
+});
+
+// === src/themes/bilibili.js ===
+// Theme: B站选集 (Bilibili) — Authentic Bilibili Anthology Drawer, P-Index Pills & Pink Active Wave
+
+themeEngine.register({
+  id: 'bilibili',
+  name: 'B站选集',
+  swatch: ['#fb7299', '#00aeec'],
+  renderHeader: ({ prefs, totalItems, isSearchOpen }) => `
+    <div class="stc-bili-head">
+      <div class="stc-bili-left">
+        <span class="stc-bili-title">选集</span>
+        <span class="stc-bili-count">${totalItems}</span>
+        <div class="stc-bili-tabs">
+          <button type="button" class="stc-bili-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
+          <button type="button" class="stc-bili-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        </div>
+      </div>
+      <div class="stc-bili-acts">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="sort" title="排序"><i class="fa-solid ${prefs.sortOrder === 'asc' ? 'fa-arrow-down-1-9' : 'fa-arrow-up-9-1'}"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-bili-card">
+      <span class="stc-check">${checkInner}</span>
+      <span class="stc-bili-p ${isCurrent ? 'is-cur' : ''}">
+        ${isCurrent ? '<i class="fa-solid fa-chart-simple"></i>' : `P${orderNum}`}
+      </span>
+      <div class="stc-row-body">
+        <div class="stc-row-title-line"><span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span></div>
+        <div class="stc-bili-meta">
+          <span>${floorLabel}</span>
+          ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
+          ${item.tab ? `<span class="stc-bili-tag">${escapeHtml(item.tab)}</span>` : ''}
+          ${item.isHidden ? '<span class="stc-bili-warn">已隐藏</span>' : ''}
+        </div>
+      </div>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
+    </div>
+    ${snippetsHtml}
+  `,
+  css: `
+#${ROOT_ID}[data-stc-theme="bilibili"] {
+  --stc-radius-shell: 14px;
+  --stc-radius-card: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"][data-stc-mode="light"] {
+  --stc-ink: #18191c;
+  --stc-muted: #61666d;
+  --stc-faint: #9499a0;
+  --stc-accent: #fb7299;
+  --stc-bili-blue: #00aeec;
+  --stc-bili-pink-soft: rgba(251, 114, 153, 0.1);
+  --stc-shell-bg: #ffffff;
+  --stc-drawer-bg: #ffffff;
+  --stc-card: #f6f7f8;
+  --stc-card-hover: #eff1f3;
+  --stc-recessed: #f1f2f3;
+  --stc-pill: #f1f2f3;
+  --stc-pill-hover: #e3e5e7;
+  --stc-line: #e3e5e7;
+  --stc-line-strong: #c9ccd0;
+  --stc-solid: #fb7299;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(251, 114, 153, 0.16);
+  --stc-mark-ink: #d43f6b;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"][data-stc-mode="dark"] {
+  --stc-ink: #e7e9ec;
+  --stc-muted: #9499a0;
+  --stc-faint: #61666d;
+  --stc-accent: #fb7299;
+  --stc-bili-blue: #23ade5;
+  --stc-bili-pink-soft: rgba(251, 114, 153, 0.16);
+  --stc-shell-bg: #18191c;
+  --stc-drawer-bg: #1e2024;
+  --stc-card: #232529;
+  --stc-card-hover: #2c2f35;
+  --stc-recessed: #202226;
+  --stc-pill: #26282d;
+  --stc-pill-hover: #32353c;
+  --stc-line: #2d3036;
+  --stc-line-strong: #464a53;
+  --stc-solid: #fb7299;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(251, 114, 153, 0.24);
+  --stc-mark-ink: #ffafc6;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-header {
+  height: 46px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-count {
+  font-size: 11px;
+  font-family: var(--stc-mono);
+  color: var(--stc-muted);
+  background: var(--stc-pill);
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-tab.is-active {
+  color: var(--stc-accent);
+  background: var(--stc-bili-pink-soft);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-acts {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-list {
+  padding: 10px 12px 14px;
+  gap: 7px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-row {
+  border: 1px solid transparent;
+  padding: 10px 10px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-row.is-current {
+  box-shadow: none;
+  border-color: var(--stc-accent);
+  background: var(--stc-bili-pink-soft);
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-card {
+  gap: 10px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-p {
+  min-width: 34px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--stc-shell-bg);
+  border: 1px solid var(--stc-line);
+  color: var(--stc-muted);
+  font-family: var(--stc-mono);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-p.is-cur {
+  background: var(--stc-accent);
+  border-color: var(--stc-accent);
+  color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-row-title.is-cur {
+  color: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--stc-faint);
+  margin-top: 3px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-tag {
+  color: var(--stc-bili-blue);
+  background: rgba(0, 174, 236, 0.1);
+  padding: 0 5px;
+  border-radius: 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-bili-warn {
+  color: var(--stc-danger);
+}
+`,
+});
+
+// === src/themes/xiaohongshu.js ===
+// Theme: 小红书 (Xiaohongshu) — Authentic 2-Column Note Feed Cards, Signature Red Indicator & Cover Cards
+
+themeEngine.register({
+  id: 'xiaohongshu',
+  name: '小红书',
+  swatch: ['#ff2442', '#ffffff'],
+  gridLayout: 2,
+  renderHeader: ({ prefs, isSearchOpen }) => `
+    <div class="stc-xhs-head">
+      <div class="stc-xhs-side">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
+      </div>
+      <div class="stc-xhs-tabs">
+        <button type="button" class="stc-xhs-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
+        <button type="button" class="stc-xhs-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+      </div>
+      <div class="stc-xhs-side stc-xhs-right">
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+    const avatar = item.kind === 'floor'
+      ? (item.avatar || (item.isUser ? charMeta?.userAvatar : charMeta?.avatar) || '')
+      : (charMeta?.avatar || '');
+    const author = item.kind === 'floor' ? item.name : (charMeta?.name || '角色');
+    return `
+      <div class="stc-xhs-card">
+        <span class="stc-check">${checkInner}</span>
+        <div class="stc-xhs-cover ${avatar ? '' : 'is-typo'}">
+          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
+          <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '正在读' : floorLabel}</span>
+          <button type="button" class="stc-row-more stc-xhs-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
+        </div>
+        <div class="stc-xhs-body">
+          <div class="stc-row-title stc-xhs-title">${titleHtml}</div>
+          <div class="stc-xhs-foot">
+            <span class="stc-xhs-author">
+              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
+              <span class="stc-xhs-name">${escapeHtml(author)}</span>
+            </span>
+            <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">
+              <i class="${isCurrent ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+              <span>${item.charCount > 0 ? item.charCount : item.mesId}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+      ${snippetsHtml}
+    `;
+  },
+  css: `
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] {
+  --stc-radius-shell: 16px;
+  --stc-radius-card: 10px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"][data-stc-mode="light"] {
+  --stc-ink: #333333;
+  --stc-muted: #666666;
+  --stc-faint: #999999;
+  --stc-accent: #ff2442;
+  --stc-shell-bg: #f7f7f7;
+  --stc-drawer-bg: #ffffff;
+  --stc-card: #ffffff;
+  --stc-card-hover: #ffffff;
+  --stc-recessed: #eeeeee;
+  --stc-pill: #efefef;
+  --stc-pill-hover: #e5e5e5;
+  --stc-line: #ececec;
+  --stc-line-strong: #d8d8d8;
+  --stc-solid: #ff2442;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(255, 36, 66, 0.14);
+  --stc-mark-ink: #d4142f;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"][data-stc-mode="dark"] {
+  --stc-ink: #f0f0f0;
+  --stc-muted: #9e9e9e;
+  --stc-faint: #6c6c6c;
+  --stc-accent: #ff3b5c;
+  --stc-shell-bg: #121212;
+  --stc-drawer-bg: #1a1a1a;
+  --stc-card: #1e1e1e;
+  --stc-card-hover: #252525;
+  --stc-recessed: #262626;
+  --stc-pill: #262626;
+  --stc-pill-hover: #333333;
+  --stc-line: #2a2a2a;
+  --stc-line-strong: #444444;
+  --stc-solid: #ff3b5c;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(255, 59, 92, 0.24);
+  --stc-mark-ink: #ffb3c0;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-header {
+  height: 46px;
+  padding: 0 10px;
+  background: var(--stc-card);
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-head {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 72px 1fr 72px;
+  align-items: center;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-side {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-right {
+  justify-content: flex-end;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-faint);
+  font-size: 15px;
+  font-weight: 500;
+  padding: 6px 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-tab.is-active {
+  color: var(--stc-ink);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-list {
+  padding: 8px 8px 14px;
+  gap: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-row {
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-row.is-current {
+  box-shadow: 0 0 0 1.5px var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"].is-batch .stc-xhs-card .stc-check {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  z-index: 3;
+  background: rgba(0, 0, 0, 0.45);
+  border-color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: linear-gradient(135deg, rgba(255, 36, 66, 0.14), rgba(255, 138, 101, 0.14));
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover-num {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--stc-accent);
+  opacity: 0.4;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.48);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-badge.is-cur {
+  background: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-more {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.36);
+  color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-body {
+  padding: 8px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--stc-faint);
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-mini-ava {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-like {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-family: var(--stc-mono);
+  font-size: 10.5px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-like.is-cur {
+  color: var(--stc-accent);
+  font-weight: 700;
 }
 `,
 });
@@ -2030,7 +2608,7 @@ themeEngine.register({
 });
 
 // === src/themes/ao3-archive.js ===
-// Theme: AO3 Archive — Authentic Brick-Red Header, Classic Beveled Gray Toolbar & 2x2 Matrix Work Blurbs
+// Theme: AO3 Archive — Authentic Brick-Red Header, Classic Beveled Gray Toolbar & Iconic 2x2 Glyphs Work Blurbs
 
 themeEngine.register({
   id: 'ao3-archive',
@@ -2060,16 +2638,16 @@ themeEngine.register({
     </div>
   `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
-    const q1 = isCurrent ? 'is-red' : 'is-green';
-    const q2 = item.hasCustomTitle ? 'is-amber' : 'is-blue';
-    const q3 = item.tab ? 'is-purple' : 'is-muted';
-    const q4 = item.isHidden ? 'is-dark' : 'is-green';
+    const q1 = isCurrent ? { cls: 'is-red', sym: 'E' } : { cls: 'is-green', sym: 'G' };
+    const q2 = item.hasCustomTitle ? { cls: 'is-amber', sym: '!' } : { cls: 'is-blue', sym: '★' };
+    const q3 = item.tab ? { cls: 'is-purple', sym: '✦' } : { cls: 'is-muted', sym: '·' };
+    const q4 = item.isHidden ? { cls: 'is-dark', sym: '×' } : { cls: 'is-green', sym: '✓' };
     return `
       <div class="stc-row-main stc-ao3-blurb">
         <span class="stc-check">${checkInner}</span>
         <div class="stc-ao3-matrix" aria-hidden="true">
-          <span class="${q1}"></span><span class="${q2}"></span>
-          <span class="${q3}"></span><span class="${q4}"></span>
+          <span class="${q1.cls}">${q1.sym}</span><span class="${q2.cls}">${q2.sym}</span>
+          <span class="${q3.cls}">${q3.sym}</span><span class="${q4.cls}">${q4.sym}</span>
         </div>
         <div class="stc-row-body">
           <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
@@ -2101,11 +2679,11 @@ themeEngine.register({
   --stc-faint: #777777;
   --stc-accent: #990000;
   --stc-ao3-bar: #990000;
-  --stc-ao3-sub: #eeeeee;
+  --stc-ao3-sub: #ebebeb;
   --stc-shell-bg: #ffffff;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #fcf8f8;
+  --stc-card-hover: #fdf8f8;
   --stc-recessed: #f2f2f2;
   --stc-pill: rgba(153, 0, 0, 0.08);
   --stc-pill-hover: rgba(153, 0, 0, 0.14);
@@ -2142,8 +2720,9 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header {
   height: 44px;
   padding: 0 14px;
-  background: var(--stc-ao3-bar);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, var(--stc-ao3-bar) 0%, #7c0000 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-bar {
@@ -2173,7 +2752,7 @@ themeEngine.register({
   appearance: none;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.8);
   font-family: var(--stc-serif);
   font-size: 13.5px;
   cursor: pointer;
@@ -2231,6 +2810,7 @@ themeEngine.register({
   border: 1px solid var(--stc-line);
   border-radius: 3px;
   background: linear-gradient(180deg, var(--stc-card) 0%, var(--stc-recessed) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
   color: var(--stc-ink);
   font-family: var(--stc-serif);
   font-size: 11.5px;
@@ -2242,47 +2822,67 @@ themeEngine.register({
   background: var(--stc-solid);
   color: var(--stc-solid-ink);
   border-color: var(--stc-solid);
+  box-shadow: none;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-list {
+  padding: 10px 12px 14px;
+  gap: 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-blurb {
   align-items: flex-start;
+  gap: 10px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix {
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
   gap: 2px;
   flex-shrink: 0;
   margin-top: 2px;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix span { border-radius: 1px; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix span {
+  border-radius: 1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+}
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-green { background: #659e2e; }
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-red { background: #990000; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-amber { background: #e0911f; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-blue { background: #3b7db5; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-purple { background: #7e4b9e; }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-muted { background: var(--stc-line); }
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-dark { background: #444; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-amber { background: #d68516; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-blue { background: #2f6fa3; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-purple { background: #7a4599; }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-muted { background: var(--stc-line); color: var(--stc-muted); }
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-dark { background: #444444; }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row {
   border-radius: 2px;
   border: 1px solid var(--stc-line);
+  padding: 10px 11px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row-title {
   font-family: var(--stc-serif);
   color: var(--stc-accent);
   font-size: 14.5px;
+  border-bottom: 1px dotted rgba(153, 0, 0, 0.35);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 3px;
+  margin-top: 4px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tag {
@@ -2310,18 +2910,20 @@ themeEngine.register({
   font-family: var(--stc-serif);
   font-size: 11.5px;
   color: var(--stc-muted);
-  margin-top: 4px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--stc-line);
 }
 `,
 });
 
 // === src/themes/nature-journal.js ===
-// Theme: Nature — Authentic Top Academic Journal Masthead, Zero-Fluff Rules & Scholar Blue Hover
+// Theme: Nature — Authentic Springer Nature Issue TOC Design System (Harding Serif + Scholar Blue + Burnt Orange)
 
 themeEngine.register({
   id: 'nature-journal',
   name: 'Nature',
-  swatch: ['#1a1a1a', '#c41230'],
+  swatch: ['#1a1a1a', '#006699'],
   renderHeader: ({ prefs, isSearchOpen }) => `
     <div class="stc-nat-head">
       <span class="stc-nat-logo">nature</span>
@@ -2337,75 +2939,82 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
-    <div class="stc-row-main stc-nat-entry">
-      <span class="stc-check">${checkInner}</span>
-      <div class="stc-row-body">
-        <div class="stc-nat-kicker">
-          <span class="${isCurrent ? 'is-cur' : ''}">${isCurrent ? 'CURRENT' : 'ARTICLE'}</span>
-          <span>·</span>
-          <span>${floorLabel}</span>
-          ${item.tab ? `<span>· ${escapeHtml(item.tab)}</span>` : ''}
-          ${item.isHidden ? '<span class="is-cur">· 已隐藏</span>' : ''}
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+    const author = item.kind === 'floor' ? item.name : (charMeta?.name || '');
+    return `
+      <div class="stc-row-main stc-nat-entry">
+        <span class="stc-check">${checkInner}</span>
+        <div class="stc-row-body">
+          <div class="stc-nat-kicker">
+            <span class="stc-nat-subj">${item.tab ? escapeHtml(item.tab) : (item.kind === 'floor' ? 'FLOOR' : 'ARTICLE')}</span>
+            ${isCurrent ? '<span class="stc-nat-oa">CURRENT</span>' : ''}
+            ${item.isHidden ? '<span class="stc-nat-oa">已隐藏</span>' : ''}
+          </div>
+          <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
+          <div class="stc-nat-meta">
+            ${author ? `<span class="stc-nat-author">${escapeHtml(author)}</span>` : ''}
+            <span>${floorLabel}</span>
+            ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
+          </div>
         </div>
-        <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
-        ${item.charCount > 0 ? `<div class="stc-nat-words">${item.charCount} 字</div>` : ''}
+        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
-      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
-    </div>
-    ${snippetsHtml}
-  `,
+      ${snippetsHtml}
+    `;
+  },
   css: `
 #${ROOT_ID}[data-stc-theme="nature-journal"] {
   --stc-radius-shell: 2px;
   --stc-radius-card: 0px;
-  --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
+  --stc-serif: "Georgia", "Cambria", "Noto Serif SC", "Songti SC", serif;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"][data-stc-mode="light"] {
   --stc-ink: #1a1a1a;
   --stc-muted: #555555;
   --stc-faint: #767676;
-  --stc-accent: #c41230;
-  --stc-nat-link: #006699;
+  --stc-accent: #006699;
+  --stc-nat-orange: #b74616;
+  --stc-nat-crimson: #c41230;
   --stc-shell-bg: #ffffff;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #fafafa;
+  --stc-card-hover: #f9fafb;
   --stc-recessed: #f3f3f3;
   --stc-pill: rgba(26, 26, 26, 0.06);
-  --stc-pill-hover: rgba(26, 26, 26, 0.12);
-  --stc-line: #e2e2e2;
-  --stc-line-strong: #1a1a1a;
-  --stc-solid: #1a1a1a;
+  --stc-pill-hover: rgba(0, 102, 153, 0.1);
+  --stc-line: #d5d5d5;
+  --stc-line-strong: #111111;
+  --stc-solid: #111111;
   --stc-solid-ink: #ffffff;
-  --stc-mark-bg: rgba(196, 18, 48, 0.14);
-  --stc-mark-ink: #9c0d25;
+  --stc-mark-bg: rgba(0, 102, 153, 0.14);
+  --stc-mark-ink: #004c73;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"][data-stc-mode="dark"] {
   --stc-ink: #e8eaed;
   --stc-muted: #9aa0a6;
   --stc-faint: #737980;
-  --stc-accent: #ff4d6d;
-  --stc-nat-link: #66b2ff;
+  --stc-accent: #58b4e6;
+  --stc-nat-orange: #e87a48;
+  --stc-nat-crimson: #ff4d6d;
   --stc-shell-bg: #111317;
   --stc-drawer-bg: #14171c;
   --stc-card: #16191f;
   --stc-card-hover: #1d2129;
   --stc-recessed: #1c2028;
   --stc-pill: rgba(232, 234, 237, 0.08);
-  --stc-pill-hover: rgba(232, 234, 237, 0.14);
+  --stc-pill-hover: rgba(88, 180, 230, 0.16);
   --stc-line: #2a2f38;
   --stc-line-strong: #e8eaed;
   --stc-solid: #e8eaed;
   --stc-solid-ink: #111317;
-  --stc-mark-bg: rgba(255, 77, 109, 0.24);
-  --stc-mark-ink: #ffb3c1;
+  --stc-mark-bg: rgba(88, 180, 230, 0.22);
+  --stc-mark-ink: #bae6fd;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-shell {
-  border-top: 3px solid var(--stc-accent);
+  border-top: 3px solid var(--stc-nat-crimson);
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-header {
@@ -2424,9 +3033,9 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-logo {
   font-family: var(--stc-serif);
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 
@@ -2441,17 +3050,17 @@ themeEngine.register({
   border: none;
   background: transparent;
   color: var(--stc-muted);
-  font-family: var(--stc-serif);
-  font-size: 13.5px;
+  font-family: var(--stc-sans);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  padding: 3px 0;
+  padding: 4px 0;
   border-bottom: 2px solid transparent;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-link.is-active {
   color: var(--stc-ink);
-  font-weight: 700;
-  border-bottom-color: var(--stc-accent);
+  border-bottom-color: var(--stc-nat-crimson);
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-acts {
@@ -2467,7 +3076,7 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-list {
-  padding: 0 16px 14px;
+  padding: 2px 16px 14px;
   gap: 0;
 }
 
@@ -2479,41 +3088,55 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-row.is-current {
-  box-shadow: none;
-  border-bottom: 1.5px solid var(--stc-accent);
+  box-shadow: inset 3px 0 0 var(--stc-nat-orange);
+  padding-left: 10px;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-kicker {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-family: var(--stc-mono);
-  font-size: 10px;
+  gap: 8px;
+  font-family: var(--stc-sans);
+  font-size: 10.5px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--stc-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   margin-bottom: 3px;
 }
 
-#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-kicker .is-cur {
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-subj {
   color: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-oa {
+  color: var(--stc-nat-orange);
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-row-title {
   font-family: var(--stc-serif);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 700;
+  line-height: 1.38;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-row:hover .stc-row-title {
-  color: var(--stc-nat-link);
+  color: var(--stc-accent);
   text-decoration: underline;
 }
 
-#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-words {
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--stc-sans);
   font-size: 11.5px;
+  color: var(--stc-faint);
+  margin-top: 5px;
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-author {
   color: var(--stc-muted);
-  margin-top: 2px;
 }
 `,
 });

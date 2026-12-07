@@ -47,7 +47,7 @@ themeEngine.register({
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="kindle"] {
-  --stc-radius-shell: 12px;
+  --stc-radius-shell: 6px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "Georgia", serif;
 }
@@ -65,7 +65,8 @@ themeEngine.register({
   --stc-pill: rgba(34, 34, 32, 0.07);
   --stc-pill-hover: rgba(34, 34, 32, 0.14);
   --stc-line: #deddd5;
-  --stc-line-strong: #bdbcb3;
+  --stc-line-strong: #1a1a1a;
+  --stc-kd-bezel: #1a1a1a;
   --stc-solid: #222220;
   --stc-solid-ink: #f1f0ea;
   --stc-mark-bg: rgba(34, 34, 32, 0.14);
@@ -86,6 +87,7 @@ themeEngine.register({
   --stc-pill-hover: rgba(220, 219, 213, 0.16);
   --stc-line: #2d2d2a;
   --stc-line-strong: #4a4a45;
+  --stc-kd-bezel: #0b0b0a;
   --stc-solid: #dcdbd5;
   --stc-solid-ink: #181817;
   --stc-mark-bg: rgba(220, 219, 213, 0.2);
@@ -93,8 +95,8 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--stc-line-strong);
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  border: 3px solid var(--stc-kd-bezel);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-header {

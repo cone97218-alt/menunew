@@ -18,6 +18,8 @@ const MODULE_ORDER = [
   'src/themes/weread.js',
   'src/themes/paper-book.js',
   'src/themes/kindle.js',
+  'src/themes/bilibili.js',
+  'src/themes/xiaohongshu.js',
   'src/themes/veil-atelier.js',
   'src/themes/ins-lux.js',
   'src/themes/x-timeline.js',
