@@ -996,7 +996,6 @@ const catalogPanel = (() => {
     }
 
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
-    invalidateParseCache();
     renderList({ scrollToCurrent: true });
 
     const chatId = String(ctx?.chatId || 'default');

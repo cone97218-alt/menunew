@@ -42,6 +42,7 @@ const DEFAULT_PREFS = {
   wordCountMode: 'clean',     // 'clean' | 'raw'
   wordCountExcludeTags: 'think, details, status, tips, disclaimer',
   wordCountIncludeTags: '',
+  ignoreHiddenContent: true,  // skip regex-hidden / collapsed DOM & excluded tags in search & auto-titles
   chapterSelectScope: 'chapter', // 'chapter' | 'single'
   showExtMenuEntry: true,
   showQrToc: false,

@@ -11,17 +11,32 @@ async function deleteMessagesBatch(targetIds) {
     try { scriptMod.closeMessageEditor('all'); } catch {}
   }
 
-  const sortedDesc = Array.from(new Set(targetIds))
-    .filter((id) => id >= 0 && id < chat.length)
-    .sort((a, b) => b - a);
-  if (!sortedDesc.length) return 0;
-
-  const chatEl = doc.getElementById('chat');
-  for (const id of sortedDesc) {
-    const mesEl = chatEl?.querySelector(`.mes[mesid="${id}"]`);
-    if (mesEl) mesEl.remove();
-    chat.splice(id, 1);
+  const deleteSet = new Set();
+  for (const rawId of targetIds) {
+    const id = Number(rawId);
+    if (!Number.isNaN(id) && id >= 0 && id < chat.length) deleteSet.add(id);
   }
+  if (!deleteSet.size) return 0;
+
+  // Single-pass DOM removal
+  const chatEl = doc.getElementById('chat');
+  if (chatEl) {
+    const domNodes = chatEl.querySelectorAll('.mes');
+    for (let i = 0; i < domNodes.length; i++) {
+      const id = parseInt(domNodes[i].getAttribute('mesid'), 10);
+      if (deleteSet.has(id)) domNodes[i].remove();
+    }
+  }
+
+  // O(N) in-place compaction preserving ctx.chat reference
+  let writeIdx = 0;
+  for (let i = 0; i < chat.length; i++) {
+    if (!deleteSet.has(i)) {
+      if (writeIdx !== i) chat[writeIdx] = chat[i];
+      writeIdx++;
+    }
+  }
+  chat.length = writeIdx;
 
   if (ctx.chatMetadata) {
     ctx.chatMetadata.tainted = true;
@@ -41,7 +56,7 @@ async function deleteMessagesBatch(targetIds) {
   }
 
   invalidateParseCache();
-  return sortedDesc.length;
+  return deleteSet.size;
 }
 
 async function setMessagesHiddenBatch(targetIds, unhide) {

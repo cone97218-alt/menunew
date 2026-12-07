@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 8a2d2aa4 | 2026-12-07T05:39:12.256Z
+// ST-Catalog Bundle | build 405c010f | 2026-12-07T05:44:21.333Z
 (function () {
   'use strict';
-  const BUILD_HASH = '8a2d2aa4';
+  const BUILD_HASH = '405c010f';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -48,6 +48,7 @@ const DEFAULT_PREFS = {
   wordCountMode: 'clean',     // 'clean' | 'raw'
   wordCountExcludeTags: 'think, details, status, tips, disclaimer',
   wordCountIncludeTags: '',
+  ignoreHiddenContent: true,  // skip regex-hidden / collapsed DOM & excluded tags in search & auto-titles
   chapterSelectScope: 'chapter', // 'chapter' | 'single'
   showExtMenuEntry: true,
   showQrToc: false,
@@ -3879,6 +3880,24 @@ function cleanMessageText(raw) {
     .trim();
 }
 
+function collectVisibleText(node, out) {
+  const type = node.nodeType;
+  if (type === 3) {
+    if (node.nodeValue) out.push(node.nodeValue);
+    return;
+  }
+  if (type !== 1) return;
+  const tag = node.tagName;
+  if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') return;
+  if (node.hidden) return;
+  if (tag === 'DETAILS' && !node.open) return;
+  const st = node.style;
+  if (st && (st.display === 'none' || st.visibility === 'hidden')) return;
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    collectVisibleText(child, out);
+  }
+}
+
 function getVisibleDomTextMap() {
   const map = new Map();
   const nodes = doc.querySelectorAll('#chat .mes');
@@ -3889,30 +3908,26 @@ function getVisibleDomTextMap() {
     const mesText = mesEl.querySelector('.mes_text');
     if (!mesText) continue;
     const parts = [];
-    const walker = doc.createTreeWalker(mesText, host.NodeFilter.SHOW_TEXT, {
-      acceptNode(node) {
-        const p = node.parentElement;
-        if (!p) return host.NodeFilter.FILTER_REJECT;
-        const tag = p.tagName;
-        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') {
-          return host.NodeFilter.FILTER_REJECT;
-        }
-        if (p.closest('[hidden], details:not([open]), [style*="display: none"], [style*="display:none"]')) {
-          return host.NodeFilter.FILTER_REJECT;
-        }
-        return host.NodeFilter.FILTER_ACCEPT;
-      },
-    });
-    let cur;
-    while ((cur = walker.nextNode())) {
-      if (cur.nodeValue) parts.push(cur.nodeValue);
-    }
+    collectVisibleText(mesText, parts);
     map.set(id, parts.join(' ').replace(/\s+/g, ' ').trim());
   }
   return map;
 }
 
-function getSearchableText(raw, prefs, domTextMap, mesId) {
+function compileTagMatchers(prefs) {
+  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
+  const includeTags = parseTagList(prefs?.wordCountIncludeTags);
+  return {
+    excludePairs: excludeTags.map((tag) => ({
+      paired: new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi'),
+      unclosed: new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi'),
+    })),
+    includePairs: includeTags.map((tag) => new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi')),
+  };
+}
+
+function getSearchableText(raw, ignoreHidden, tagMatchers, domTextMap, mesId) {
+  if (!ignoreHidden) return cleanMessageText(raw);
   if (domTextMap && domTextMap.has(mesId)) {
     return domTextMap.get(mesId);
   }
@@ -3921,11 +3936,9 @@ function getSearchableText(raw, prefs, domTextMap, mesId) {
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ');
-  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
-  for (const tag of excludeTags) {
-    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi');
-    const unclosedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi');
-    working = working.replace(pairedRe, ' ').replace(unclosedRe, ' ');
+  for (let i = 0; i < tagMatchers.excludePairs.length; i++) {
+    const { paired, unclosed } = tagMatchers.excludePairs[i];
+    working = working.replace(paired, ' ').replace(unclosed, ' ');
   }
   return cleanMessageText(working);
 }
@@ -3941,7 +3954,7 @@ function parseTagList(str) {
     .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s));
 }
 
-function countEffectiveChars(raw, prefs) {
+function countEffectiveChars(raw, prefs, tagMatchers) {
   if (!raw) return 0;
   const source = String(raw);
   if (prefs?.wordCountMode === 'raw') {
@@ -3951,11 +3964,11 @@ function countEffectiveChars(raw, prefs) {
   let working = source;
 
   // Optional include-only tags: extract only content inside specified tags
-  const includeTags = parseTagList(prefs?.wordCountIncludeTags);
-  if (includeTags.length > 0) {
+  if (tagMatchers.includePairs.length > 0) {
     const chunks = [];
-    for (const tag of includeTags) {
-      const re = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi');
+    for (let i = 0; i < tagMatchers.includePairs.length; i++) {
+      const re = tagMatchers.includePairs[i];
+      re.lastIndex = 0;
       let m;
       while ((m = re.exec(source)) !== null) {
         if (m[1]) chunks.push(m[1]);
@@ -3971,11 +3984,9 @@ function countEffectiveChars(raw, prefs) {
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ');
 
   // Strip excluded paired tags (and unclosed trailing blocks)
-  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
-  for (const tag of excludeTags) {
-    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi');
-    const unclosedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi');
-    working = working.replace(pairedRe, ' ').replace(unclosedRe, ' ');
+  for (let i = 0; i < tagMatchers.excludePairs.length; i++) {
+    const { paired, unclosed } = tagMatchers.excludePairs[i];
+    working = working.replace(paired, ' ').replace(unclosed, ' ');
   }
 
   // Strip remaining HTML tags, markdown syntax, and whitespace
@@ -4029,6 +4040,8 @@ function computeChatSignature(ctx, prefs) {
     prefs.wordCountMode || 'clean',
     prefs.wordCountExcludeTags || '',
     prefs.wordCountIncludeTags || '',
+    prefs.ignoreHiddenContent !== false ? 1 : 0,
+    doc.querySelectorAll('#chat .mes').length,
     getTTMetaVersion(),
   ].join('|');
 }
@@ -4045,9 +4058,11 @@ function buildChatIndex(ctx, prefs, force = false) {
   const regex = compileUserRegex(prefs.customRegex);
   const hasRegex = Boolean(prefs.customRegex && prefs.customRegex.trim());
   const toolCallMode = prefs.toolCallMode || 'hide';
+  const ignoreHidden = prefs.ignoreHiddenContent !== false;
+  const tagMatchers = compileTagMatchers(prefs);
 
   const tabsSet = new Set(store.getChatTabs(chatId));
-  const domTextMap = getVisibleDomTextMap();
+  const domTextMap = ignoreHidden ? getVisibleDomTextMap() : null;
   const floorItems = [];
   const catalogItems = [];
 
@@ -4062,12 +4077,12 @@ function buildChatIndex(ctx, prefs, force = false) {
     if (tab) tabsSet.add(tab);
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
-    const visibleText = getSearchableText(rawText, prefs, domTextMap, i);
+    const visibleText = getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
     const flatText = singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
-    const charCount = countEffectiveChars(rawText, prefs);
+    const charCount = countEffectiveChars(rawText, prefs, tagMatchers);
 
     floorItems.push({
       kind: 'floor',
@@ -4163,7 +4178,7 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
-    const visibleText = getSearchableText(rawText, prefs, domTextMap, i);
+    const visibleText = getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
     const flatVisible = singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
@@ -4198,7 +4213,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: countEffectiveChars(rawText, prefs),
+      charCount: countEffectiveChars(rawText, prefs, tagMatchers),
     });
   }
 
@@ -4483,17 +4498,32 @@ async function deleteMessagesBatch(targetIds) {
     try { scriptMod.closeMessageEditor('all'); } catch {}
   }
 
-  const sortedDesc = Array.from(new Set(targetIds))
-    .filter((id) => id >= 0 && id < chat.length)
-    .sort((a, b) => b - a);
-  if (!sortedDesc.length) return 0;
-
-  const chatEl = doc.getElementById('chat');
-  for (const id of sortedDesc) {
-    const mesEl = chatEl?.querySelector(`.mes[mesid="${id}"]`);
-    if (mesEl) mesEl.remove();
-    chat.splice(id, 1);
+  const deleteSet = new Set();
+  for (const rawId of targetIds) {
+    const id = Number(rawId);
+    if (!Number.isNaN(id) && id >= 0 && id < chat.length) deleteSet.add(id);
   }
+  if (!deleteSet.size) return 0;
+
+  // Single-pass DOM removal
+  const chatEl = doc.getElementById('chat');
+  if (chatEl) {
+    const domNodes = chatEl.querySelectorAll('.mes');
+    for (let i = 0; i < domNodes.length; i++) {
+      const id = parseInt(domNodes[i].getAttribute('mesid'), 10);
+      if (deleteSet.has(id)) domNodes[i].remove();
+    }
+  }
+
+  // O(N) in-place compaction preserving ctx.chat reference
+  let writeIdx = 0;
+  for (let i = 0; i < chat.length; i++) {
+    if (!deleteSet.has(i)) {
+      if (writeIdx !== i) chat[writeIdx] = chat[i];
+      writeIdx++;
+    }
+  }
+  chat.length = writeIdx;
 
   if (ctx.chatMetadata) {
     ctx.chatMetadata.tainted = true;
@@ -4513,7 +4543,7 @@ async function deleteMessagesBatch(targetIds) {
   }
 
   invalidateParseCache();
-  return sortedDesc.length;
+  return deleteSet.size;
 }
 
 async function setMessagesHiddenBatch(targetIds, unhide) {
@@ -6656,6 +6686,7 @@ function buildSettingsDrawerHtml(prefs) {
         <div class="stc-section-title">章节提取</div>
         <div class="stc-chip-group">${presetHtml}</div>
         <input type="text" class="stc-input" data-regex-input placeholder="输入正则表达式，留空则显示全部" value="${escapeHtml(prefs.customRegex || '')}" />
+        ${switchRow('ignoreHiddenContent', '忽略隐藏内容', prefs.ignoreHiddenContent !== false)}
       </div>
 
       <div class="stc-section">
@@ -6814,6 +6845,9 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
     store.update({ [key]: Boolean(toggle.checked) });
     if (key === 'hideScrollbar') {
       callbacks.onThemeChanged();
+    } else if (key === 'ignoreHiddenContent') {
+      invalidateParseCache();
+      callbacks.onDataChanged();
     } else {
       callbacks.onEntryChanged();
     }
@@ -7844,7 +7878,6 @@ const catalogPanel = (() => {
     }
 
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
-    invalidateParseCache();
     renderList({ scrollToCurrent: true });
 
     const chatId = String(ctx?.chatId || 'default');

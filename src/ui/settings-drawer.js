@@ -121,6 +121,7 @@ function buildSettingsDrawerHtml(prefs) {
         <div class="stc-section-title">章节提取</div>
         <div class="stc-chip-group">${presetHtml}</div>
         <input type="text" class="stc-input" data-regex-input placeholder="输入正则表达式，留空则显示全部" value="${escapeHtml(prefs.customRegex || '')}" />
+        ${switchRow('ignoreHiddenContent', '忽略隐藏内容', prefs.ignoreHiddenContent !== false)}
       </div>
 
       <div class="stc-section">
@@ -279,6 +280,9 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
     store.update({ [key]: Boolean(toggle.checked) });
     if (key === 'hideScrollbar') {
       callbacks.onThemeChanged();
+    } else if (key === 'ignoreHiddenContent') {
+      invalidateParseCache();
+      callbacks.onDataChanged();
     } else {
       callbacks.onEntryChanged();
     }
