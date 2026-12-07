@@ -989,6 +989,51 @@ const STC_BASE_CSS = `
   gap: 6px;
 }
 
+#${ROOT_ID} .stc-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#${ROOT_ID} .stc-skin-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--stc-line);
+  background: var(--stc-card);
+  color: var(--stc-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+#${ROOT_ID} .stc-skin-card:hover {
+  background: var(--stc-card-hover);
+  border-color: var(--stc-line-strong);
+}
+
+#${ROOT_ID} .stc-skin-card:active {
+  transform: scale(0.97);
+}
+
+#${ROOT_ID} .stc-skin-card.is-active {
+  border-color: var(--stc-accent);
+  box-shadow: inset 0 0 0 1px var(--stc-accent);
+}
+
+#${ROOT_ID} .stc-skin-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--stc-line-strong);
+}
+
 #${ROOT_ID} .stc-code-row {
   display: flex;
   align-items: center;

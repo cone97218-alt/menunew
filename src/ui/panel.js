@@ -49,6 +49,9 @@ const catalogPanel = (() => {
               <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
                 <i class="fa-solid fa-arrow-down-short-wide"></i>
               </button>
+              <button type="button" class="stc-icon-btn" data-tool="theme" title="皮肤">
+                <i class="fa-solid fa-palette"></i>
+              </button>
               <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
                 <i class="fa-solid fa-sliders"></i>
               </button>
@@ -142,11 +145,15 @@ const catalogPanel = (() => {
     if (icon) icon.className = 'fa-solid fa-chevron-left';
   }
 
-  function openDrawer() {
+  function openDrawer(scrollToSection = '') {
     collapseToolbar();
     refs.drawer.innerHTML = buildSettingsDrawerHtml(store.get());
     refs.drawerMask.classList.add('is-open');
     refs.drawer.classList.add('is-open');
+    if (scrollToSection) {
+      const sec = refs.drawer.querySelector(`[data-section="${scrollToSection}"]`);
+      if (sec) sec.scrollIntoView({ block: 'start' });
+    }
   }
 
   function closeDrawer() {
@@ -628,6 +635,8 @@ const catalogPanel = (() => {
         store.update({ sortOrder: next });
         renderList();
         collapseToolbar();
+      } else if (tool === 'theme') {
+        openDrawer('appearance');
       } else if (tool === 'settings') {
         openDrawer();
       } else if (tool === 'refresh') {

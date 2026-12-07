@@ -1,8 +1,9 @@
-// Default SmartTheme-adaptive skin (foundation for future multi-skin expansion)
+// Theme 1: Default SmartTheme-adaptive skin
 
 themeEngine.register({
   id: 'smart-default',
   name: '灵动跟随',
+  swatch: ['#3b82f6', '#e4e4e7'],
   css: `
 #${ROOT_ID}[data-stc-theme="smart-default"][data-stc-mode="light"] {
   --stc-solid: #18181b;

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 0e9fc3f0 | 2026-12-07T03:47:51.317Z
+// ST-Catalog Bundle | build 6793adb7 | 2026-12-07T03:53:04.765Z
 (function () {
   'use strict';
-  const BUILD_HASH = '0e9fc3f0';
+  const BUILD_HASH = '6793adb7';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -394,11 +394,12 @@ const themeEngine = (() => {
 })();
 
 // === src/themes/default-smart.js ===
-// Default SmartTheme-adaptive skin (foundation for future multi-skin expansion)
+// Theme 1: Default SmartTheme-adaptive skin
 
 themeEngine.register({
   id: 'smart-default',
   name: '灵动跟随',
+  swatch: ['#3b82f6', '#e4e4e7'],
   css: `
 #${ROOT_ID}[data-stc-theme="smart-default"][data-stc-mode="light"] {
   --stc-solid: #18181b;
@@ -412,6 +413,340 @@ themeEngine.register({
   --stc-solid-ink: #18181b;
   --stc-mark-bg: rgba(250, 204, 21, 0.24);
   --stc-mark-ink: #fef08a;
+}
+`,
+});
+
+// === src/themes/paper-journal.js ===
+// Theme 2: Paper Journal — Warm Cream Parchment, Dot Grid, Serif Headings & Crimson Wax Seal
+
+themeEngine.register({
+  id: 'paper-journal',
+  name: '信笺手账',
+  swatch: ['#9e3a32', '#f3ead8'],
+  css: `
+#${ROOT_ID}[data-stc-theme="paper-journal"] {
+  --stc-radius-shell: 20px;
+  --stc-radius-card: 10px;
+  --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"][data-stc-mode="light"] {
+  --stc-ink: #2c221b;
+  --stc-muted: #6c5b4c;
+  --stc-faint: #9b8876;
+  --stc-accent: #9e3a32;
+  --stc-shell-bg: #f6f1e7;
+  --stc-drawer-bg: #f8f3e9;
+  --stc-card: #fcf9f2;
+  --stc-card-hover: #fffdf8;
+  --stc-recessed: #efe8da;
+  --stc-pill: rgba(44, 34, 27, 0.06);
+  --stc-pill-hover: rgba(44, 34, 27, 0.12);
+  --stc-line: rgba(44, 34, 27, 0.12);
+  --stc-line-strong: rgba(44, 34, 27, 0.24);
+  --stc-solid: #9e3a32;
+  --stc-solid-ink: #fdf9f3;
+  --stc-mark-bg: rgba(158, 58, 50, 0.16);
+  --stc-mark-ink: #8a2c24;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"][data-stc-mode="dark"] {
+  --stc-ink: #ebe1d1;
+  --stc-muted: #a69682;
+  --stc-faint: #786a5a;
+  --stc-accent: #d96256;
+  --stc-shell-bg: #1a1613;
+  --stc-drawer-bg: #1e1916;
+  --stc-card: #241e1a;
+  --stc-card-hover: #2c2520;
+  --stc-recessed: #211c18;
+  --stc-pill: rgba(235, 225, 209, 0.07);
+  --stc-pill-hover: rgba(235, 225, 209, 0.13);
+  --stc-line: rgba(235, 225, 209, 0.11);
+  --stc-line-strong: rgba(217, 98, 86, 0.36);
+  --stc-solid: #d96256;
+  --stc-solid-ink: #1a1613;
+  --stc-mark-bg: rgba(217, 98, 86, 0.24);
+  --stc-mark-ink: #f7b7af;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-shell {
+  background:
+    radial-gradient(color-mix(in srgb, var(--stc-ink) 6%, transparent) 1px, transparent 0),
+    var(--stc-shell-bg);
+  background-size: 18px 18px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-row-title {
+  font-family: var(--stc-serif);
+  letter-spacing: 0.01em;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-tab-pill {
+  border-radius: 4px;
+  border-style: dashed;
+  font-family: var(--stc-serif);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-tab-pill.is-active {
+  border-style: solid;
+}
+`,
+});
+
+// === src/themes/noir-glass.js ===
+// Theme 3: Noir Glass — Obsidian Velvet, Specular Rim & Brushed Champagne Gold
+
+themeEngine.register({
+  id: 'noir-glass',
+  name: '黑曜流光',
+  swatch: ['#c9a45c', '#141720'],
+  css: `
+#${ROOT_ID}[data-stc-theme="noir-glass"] {
+  --stc-radius-shell: 26px;
+  --stc-radius-card: 16px;
+}
+
+#${ROOT_ID}[data-stc-theme="noir-glass"][data-stc-mode="light"] {
+  --stc-ink: #141720;
+  --stc-muted: #5a6070;
+  --stc-faint: #8c92a4;
+  --stc-accent: #9c742c;
+  --stc-shell-bg: #f4f5f8;
+  --stc-drawer-bg: #f8f9fb;
+  --stc-card: #ffffff;
+  --stc-card-hover: #fcfbf7;
+  --stc-recessed: #eaecf2;
+  --stc-pill: rgba(20, 23, 32, 0.06);
+  --stc-pill-hover: rgba(20, 23, 32, 0.11);
+  --stc-line: rgba(20, 23, 32, 0.09);
+  --stc-line-strong: rgba(156, 116, 44, 0.34);
+  --stc-solid: #141720;
+  --stc-solid-ink: #f2dfb6;
+  --stc-mark-bg: rgba(156, 116, 44, 0.18);
+  --stc-mark-ink: #7a581c;
+}
+
+#${ROOT_ID}[data-stc-theme="noir-glass"][data-stc-mode="dark"] {
+  --stc-ink: #eceef4;
+  --stc-muted: #9aa1b2;
+  --stc-faint: #676e80;
+  --stc-accent: #d4af6a;
+  --stc-shell-bg: #0e1016;
+  --stc-drawer-bg: #12151d;
+  --stc-card: #161a24;
+  --stc-card-hover: #1d2230;
+  --stc-recessed: #13161f;
+  --stc-pill: rgba(255, 255, 255, 0.06);
+  --stc-pill-hover: rgba(255, 255, 255, 0.12);
+  --stc-line: rgba(255, 255, 255, 0.08);
+  --stc-line-strong: rgba(212, 175, 106, 0.34);
+  --stc-solid: #d4af6a;
+  --stc-solid-ink: #0e1016;
+  --stc-mark-bg: rgba(212, 175, 106, 0.24);
+  --stc-mark-ink: #f5dfad;
+}
+
+#${ROOT_ID}[data-stc-theme="noir-glass"] .stc-shell {
+  box-shadow:
+    0 28px 72px -18px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 color-mix(in srgb, var(--stc-accent) 32%, transparent);
+}
+
+#${ROOT_ID}[data-stc-theme="noir-glass"] .stc-row {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
+}
+`,
+});
+
+// === src/themes/editorial-ink.js ===
+// Theme 4: Editorial Ink — Minimalist Magazine Typography, Architectural Hairlines & Book-Spine Rule
+
+themeEngine.register({
+  id: 'editorial-ink',
+  name: '纸墨书卷',
+  swatch: ['#181818', '#faf9f5'],
+  css: `
+#${ROOT_ID}[data-stc-theme="editorial-ink"] {
+  --stc-radius-shell: 6px;
+  --stc-radius-card: 2px;
+  --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
+}
+
+#${ROOT_ID}[data-stc-theme="editorial-ink"][data-stc-mode="light"] {
+  --stc-ink: #141414;
+  --stc-muted: #575550;
+  --stc-faint: #8f8c84;
+  --stc-accent: #141414;
+  --stc-shell-bg: #faf9f5;
+  --stc-drawer-bg: #fcfbf8;
+  --stc-card: #ffffff;
+  --stc-card-hover: #f3f1ea;
+  --stc-recessed: #f0eee7;
+  --stc-pill: rgba(20, 20, 20, 0.06);
+  --stc-pill-hover: rgba(20, 20, 20, 0.12);
+  --stc-line: rgba(20, 20, 20, 0.14);
+  --stc-line-strong: rgba(20, 20, 20, 0.34);
+  --stc-solid: #141414;
+  --stc-solid-ink: #faf9f5;
+  --stc-mark-bg: rgba(20, 20, 20, 0.14);
+  --stc-mark-ink: #000000;
+}
+
+#${ROOT_ID}[data-stc-theme="editorial-ink"][data-stc-mode="dark"] {
+  --stc-ink: #eceae4;
+  --stc-muted: #a19e96;
+  --stc-faint: #6f6c65;
+  --stc-accent: #eceae4;
+  --stc-shell-bg: #151517;
+  --stc-drawer-bg: #19191c;
+  --stc-card: #1c1c1f;
+  --stc-card-hover: #242428;
+  --stc-recessed: #1f1f23;
+  --stc-pill: rgba(236, 234, 228, 0.08);
+  --stc-pill-hover: rgba(236, 234, 228, 0.14);
+  --stc-line: rgba(236, 234, 228, 0.12);
+  --stc-line-strong: rgba(236, 234, 228, 0.28);
+  --stc-solid: #eceae4;
+  --stc-solid-ink: #151517;
+  --stc-mark-bg: rgba(236, 234, 228, 0.22);
+  --stc-mark-ink: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-row-title {
+  font-family: var(--stc-serif);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-search-box,
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-seg,
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-seg-btn,
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-quick-batch-btn,
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-tab-pill,
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-btn {
+  border-radius: 3px;
+}
+
+#${ROOT_ID}[data-stc-theme="editorial-ink"] .stc-controls {
+  border-bottom: 1.5px solid var(--stc-line-strong);
+}
+`,
+});
+
+// === src/themes/sage-botanical.js ===
+// Theme 5: Sage Botanical — Mist Parchment, Forest Pine & Organic Rounded Cards
+
+themeEngine.register({
+  id: 'sage-botanical',
+  name: '青岚手记',
+  swatch: ['#3d6b52', '#eaf1ea'],
+  css: `
+#${ROOT_ID}[data-stc-theme="sage-botanical"] {
+  --stc-radius-shell: 24px;
+  --stc-radius-card: 16px;
+}
+
+#${ROOT_ID}[data-stc-theme="sage-botanical"][data-stc-mode="light"] {
+  --stc-ink: #1e2d24;
+  --stc-muted: #52685b;
+  --stc-faint: #84998c;
+  --stc-accent: #3d6b52;
+  --stc-shell-bg: #f1f5f0;
+  --stc-drawer-bg: #f5f8f4;
+  --stc-card: #fbfdfb;
+  --stc-card-hover: #ffffff;
+  --stc-recessed: #e5ede4;
+  --stc-pill: rgba(30, 45, 36, 0.06);
+  --stc-pill-hover: rgba(61, 107, 82, 0.14);
+  --stc-line: rgba(30, 45, 36, 0.1);
+  --stc-line-strong: rgba(61, 107, 82, 0.28);
+  --stc-solid: #3d6b52;
+  --stc-solid-ink: #f7fbf7;
+  --stc-mark-bg: rgba(61, 107, 82, 0.18);
+  --stc-mark-ink: #254a36;
+}
+
+#${ROOT_ID}[data-stc-theme="sage-botanical"][data-stc-mode="dark"] {
+  --stc-ink: #dce6de;
+  --stc-muted: #8fa696;
+  --stc-faint: #62786a;
+  --stc-accent: #74a889;
+  --stc-shell-bg: #131a16;
+  --stc-drawer-bg: #161f1a;
+  --stc-card: #1b251f;
+  --stc-card-hover: #222f27;
+  --stc-recessed: #18211c;
+  --stc-pill: rgba(220, 230, 222, 0.07);
+  --stc-pill-hover: rgba(116, 168, 137, 0.18);
+  --stc-line: rgba(220, 230, 222, 0.1);
+  --stc-line-strong: rgba(116, 168, 137, 0.34);
+  --stc-solid: #74a889;
+  --stc-solid-ink: #111814;
+  --stc-mark-bg: rgba(116, 168, 137, 0.24);
+  --stc-mark-ink: #c5ebd4;
+}
+`,
+});
+
+// === src/themes/archive-mono.js ===
+// Theme 6: Archive Mono — Structured Ivory Index Cards & Crimson Archival Accents
+
+themeEngine.register({
+  id: 'archive-mono',
+  name: '档案索引',
+  swatch: ['#8c2424', '#f7f6f2'],
+  css: `
+#${ROOT_ID}[data-stc-theme="archive-mono"] {
+  --stc-radius-shell: 12px;
+  --stc-radius-card: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="archive-mono"][data-stc-mode="light"] {
+  --stc-ink: #222222;
+  --stc-muted: #5c5c5c;
+  --stc-faint: #8c8c8c;
+  --stc-accent: #8c2424;
+  --stc-shell-bg: #f7f6f2;
+  --stc-drawer-bg: #fbfaf7;
+  --stc-card: #ffffff;
+  --stc-card-hover: #fdfcf9;
+  --stc-recessed: #eceae3;
+  --stc-pill: rgba(34, 34, 34, 0.06);
+  --stc-pill-hover: rgba(140, 36, 36, 0.12);
+  --stc-line: rgba(34, 34, 34, 0.12);
+  --stc-line-strong: rgba(140, 36, 36, 0.32);
+  --stc-solid: #8c2424;
+  --stc-solid-ink: #ffffff;
+  --stc-mark-bg: rgba(140, 36, 36, 0.16);
+  --stc-mark-ink: #7a1b1b;
+}
+
+#${ROOT_ID}[data-stc-theme="archive-mono"][data-stc-mode="dark"] {
+  --stc-ink: #e8e6e1;
+  --stc-muted: #9e9b93;
+  --stc-faint: #6e6b64;
+  --stc-accent: #d96b6b;
+  --stc-shell-bg: #17171a;
+  --stc-drawer-bg: #1c1c20;
+  --stc-card: #212126;
+  --stc-card-hover: #28282e;
+  --stc-recessed: #1e1e23;
+  --stc-pill: rgba(232, 230, 225, 0.07);
+  --stc-pill-hover: rgba(217, 107, 107, 0.18);
+  --stc-line: rgba(232, 230, 225, 0.11);
+  --stc-line-strong: rgba(217, 107, 107, 0.36);
+  --stc-solid: #d96b6b;
+  --stc-solid-ink: #17171a;
+  --stc-mark-bg: rgba(217, 107, 107, 0.24);
+  --stc-mark-ink: #f7c3c3;
+}
+
+#${ROOT_ID}[data-stc-theme="archive-mono"] .stc-floor-num {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--stc-recessed);
+  border: 1px solid var(--stc-line);
 }
 `,
 });
@@ -2161,6 +2496,51 @@ const STC_BASE_CSS = `
   gap: 6px;
 }
 
+#${ROOT_ID} .stc-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#${ROOT_ID} .stc-skin-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--stc-line);
+  background: var(--stc-card);
+  color: var(--stc-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.1s ease;
+}
+
+#${ROOT_ID} .stc-skin-card:hover {
+  background: var(--stc-card-hover);
+  border-color: var(--stc-line-strong);
+}
+
+#${ROOT_ID} .stc-skin-card:active {
+  transform: scale(0.97);
+}
+
+#${ROOT_ID} .stc-skin-card.is-active {
+  border-color: var(--stc-accent);
+  box-shadow: inset 0 0 0 1px var(--stc-accent);
+}
+
+#${ROOT_ID} .stc-skin-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--stc-line-strong);
+}
+
 #${ROOT_ID} .stc-code-row {
   display: flex;
   align-items: center;
@@ -2553,6 +2933,18 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'dark', label: '深色' },
   ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
 
+  const skinCards = themeEngine.list().map((t) => {
+    const active = (prefs.themeId || 'smart-default') === t.id;
+    const c1 = t.swatch?.[0] || '#3b82f6';
+    const c2 = t.swatch?.[1] || '#e4e4e7';
+    return `
+      <button type="button" class="stc-skin-card ${active ? 'is-active' : ''}" data-theme="${escapeHtml(t.id)}">
+        <span class="stc-skin-swatch" style="background:linear-gradient(135deg, ${c1} 50%, ${c2} 50%);"></span>
+        <span>${escapeHtml(t.name)}</span>
+      </button>
+    `;
+  }).join('');
+
   const switchRow = (key, label, checked) => `
     <div class="stc-setting-row">
       <span class="stc-setting-label">${escapeHtml(label)}</span>
@@ -2587,6 +2979,11 @@ function buildSettingsDrawerHtml(prefs) {
       <div class="stc-section">
         <div class="stc-section-title">工具楼层</div>
         <div class="stc-chip-group">${tcModes}</div>
+      </div>
+
+      <div class="stc-section" data-section="appearance">
+        <div class="stc-section-title">皮肤</div>
+        <div class="stc-skin-grid">${skinCards}</div>
       </div>
 
       <div class="stc-section">
@@ -2670,6 +3067,16 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       store.update({ density: densityBtn.dataset.density });
       drawerEl.querySelectorAll('button[data-density]').forEach((b) => {
         b.classList.toggle('is-active', b === densityBtn);
+      });
+      callbacks.onThemeChanged();
+      return;
+    }
+
+    const themeBtn = e.target.closest('button[data-theme]');
+    if (themeBtn) {
+      store.update({ themeId: themeBtn.dataset.theme });
+      drawerEl.querySelectorAll('button[data-theme]').forEach((b) => {
+        b.classList.toggle('is-active', b === themeBtn);
       });
       callbacks.onThemeChanged();
       return;
@@ -2786,6 +3193,9 @@ const catalogPanel = (() => {
               <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
                 <i class="fa-solid fa-arrow-down-short-wide"></i>
               </button>
+              <button type="button" class="stc-icon-btn" data-tool="theme" title="皮肤">
+                <i class="fa-solid fa-palette"></i>
+              </button>
               <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
                 <i class="fa-solid fa-sliders"></i>
               </button>
@@ -2879,11 +3289,15 @@ const catalogPanel = (() => {
     if (icon) icon.className = 'fa-solid fa-chevron-left';
   }
 
-  function openDrawer() {
+  function openDrawer(scrollToSection = '') {
     collapseToolbar();
     refs.drawer.innerHTML = buildSettingsDrawerHtml(store.get());
     refs.drawerMask.classList.add('is-open');
     refs.drawer.classList.add('is-open');
+    if (scrollToSection) {
+      const sec = refs.drawer.querySelector(`[data-section="${scrollToSection}"]`);
+      if (sec) sec.scrollIntoView({ block: 'start' });
+    }
   }
 
   function closeDrawer() {
@@ -3365,6 +3779,8 @@ const catalogPanel = (() => {
         store.update({ sortOrder: next });
         renderList();
         collapseToolbar();
+      } else if (tool === 'theme') {
+        openDrawer('appearance');
       } else if (tool === 'settings') {
         openDrawer();
       } else if (tool === 'refresh') {

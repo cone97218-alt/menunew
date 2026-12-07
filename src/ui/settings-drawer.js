@@ -43,6 +43,18 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'dark', label: '深色' },
   ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
 
+  const skinCards = themeEngine.list().map((t) => {
+    const active = (prefs.themeId || 'smart-default') === t.id;
+    const c1 = t.swatch?.[0] || '#3b82f6';
+    const c2 = t.swatch?.[1] || '#e4e4e7';
+    return `
+      <button type="button" class="stc-skin-card ${active ? 'is-active' : ''}" data-theme="${escapeHtml(t.id)}">
+        <span class="stc-skin-swatch" style="background:linear-gradient(135deg, ${c1} 50%, ${c2} 50%);"></span>
+        <span>${escapeHtml(t.name)}</span>
+      </button>
+    `;
+  }).join('');
+
   const switchRow = (key, label, checked) => `
     <div class="stc-setting-row">
       <span class="stc-setting-label">${escapeHtml(label)}</span>
@@ -77,6 +89,11 @@ function buildSettingsDrawerHtml(prefs) {
       <div class="stc-section">
         <div class="stc-section-title">工具楼层</div>
         <div class="stc-chip-group">${tcModes}</div>
+      </div>
+
+      <div class="stc-section" data-section="appearance">
+        <div class="stc-section-title">皮肤</div>
+        <div class="stc-skin-grid">${skinCards}</div>
       </div>
 
       <div class="stc-section">
@@ -160,6 +177,16 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       store.update({ density: densityBtn.dataset.density });
       drawerEl.querySelectorAll('button[data-density]').forEach((b) => {
         b.classList.toggle('is-active', b === densityBtn);
+      });
+      callbacks.onThemeChanged();
+      return;
+    }
+
+    const themeBtn = e.target.closest('button[data-theme]');
+    if (themeBtn) {
+      store.update({ themeId: themeBtn.dataset.theme });
+      drawerEl.querySelectorAll('button[data-theme]').forEach((b) => {
+        b.classList.toggle('is-active', b === themeBtn);
       });
       callbacks.onThemeChanged();
       return;
