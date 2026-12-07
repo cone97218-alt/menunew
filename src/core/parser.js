@@ -113,6 +113,48 @@ function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function toChineseNumber(num) {
+  const n = Math.floor(Number(num));
+  if (!Number.isFinite(n) || n <= 0) return String(num);
+  if (n >= 10000) return String(n);
+  const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const units = ['', '十', '百', '千'];
+  const str = String(n);
+  let out = '';
+  let zeroPending = false;
+  for (let i = 0; i < str.length; i++) {
+    const d = Number(str[i]);
+    const pos = str.length - 1 - i;
+    if (d === 0) {
+      zeroPending = true;
+    } else {
+      if (zeroPending) {
+        out += '零';
+        zeroPending = false;
+      }
+      if (!(d === 1 && pos === 1 && out === '')) {
+        out += digits[d];
+      }
+      out += units[pos];
+    }
+  }
+  return out || '零';
+}
+
+function formatChapterPrefix(style, chapterIndex, rawTitle) {
+  if (!style || style === 'none' || !chapterIndex || chapterIndex < 1) return '';
+  // Avoid duplicating if the title already begins with a chapter ordinal
+  if (/^\s*(第[零一二三四五六七八九十百千万0-9]+[章节回卷集篇]|chapter\s+\d+)/i.test(rawTitle || '')) {
+    return '';
+  }
+  if (style === 'zh-num') return `第${chapterIndex}章 `;
+  if (style === 'zh-cn') return `第${toChineseNumber(chapterIndex)}章 `;
+  if (style === 'en-num') return `Chapter ${chapterIndex} `;
+  if (style === 'num-dot') return `${String(chapterIndex).padStart(2, '0')}. `;
+  if (style === 'zh-dun') return `${toChineseNumber(chapterIndex)}、`;
+  return '';
+}
+
 function parseTagList(str) {
   return String(str || '')
     .split(/[,，\s;；]+/)
@@ -275,6 +317,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   }
 
   // Build catalog items (AI messages + optional tool calls)
+  let chapterSeq = 0;
   for (let i = 0; i < chat.length; i++) {
     const msg = chat[i];
     if (!msg || msg.is_user) continue;
@@ -366,8 +409,10 @@ function buildChatIndex(ctx, prefs, force = false) {
     }
 
     const name = msg.name || '角色';
+    chapterSeq += 1;
     catalogItems.push({
       kind: 'catalog',
+      chapterIndex: chapterSeq,
       mesId: i,
       endMesId: i,
       chapterStartId: i,

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 20a096bd | 2026-12-07T08:54:13.952Z
+// ST-Catalog Bundle | build 1f5cd775 | 2026-12-07T09:22:58.163Z
 (function () {
   'use strict';
-  const BUILD_HASH = '20a096bd';
+  const BUILD_HASH = '1f5cd775';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -37,6 +37,15 @@ const REGEX_PRESETS = [
   { id: 'bracket', label: '方括号标题', pattern: '^\\s*[【\\[]([^】\\]\\r\\n]{1,40})[】\\]]' },
 ];
 
+const CHAPTER_PREFIX_STYLES = [
+  { id: 'none', label: '关闭' },
+  { id: 'zh-num', label: '第1章' },
+  { id: 'zh-cn', label: '第一章' },
+  { id: 'en-num', label: 'Chapter 1' },
+  { id: 'num-dot', label: '01.' },
+  { id: 'zh-dun', label: '一、' },
+];
+
 const DEFAULT_PREFS = {
   viewMode: 'catalog',        // 'catalog' | 'floors'
   density: 'card',            // 'card' | 'compact'
@@ -45,6 +54,7 @@ const DEFAULT_PREFS = {
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
+  chapterPrefixStyle: 'none', // 'none' | 'zh-num' | 'zh-cn' | 'en-num' | 'num-dot' | 'zh-dun'
   toolCallMode: 'hide',       // 'hide' | 'merge' | 'show'
   wordCountMode: 'clean',     // 'clean' | 'raw'
   wordCountExcludeTags: 'think, details, status, tips, disclaimer',
@@ -4387,6 +4397,48 @@ function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function toChineseNumber(num) {
+  const n = Math.floor(Number(num));
+  if (!Number.isFinite(n) || n <= 0) return String(num);
+  if (n >= 10000) return String(n);
+  const digits = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const units = ['', '十', '百', '千'];
+  const str = String(n);
+  let out = '';
+  let zeroPending = false;
+  for (let i = 0; i < str.length; i++) {
+    const d = Number(str[i]);
+    const pos = str.length - 1 - i;
+    if (d === 0) {
+      zeroPending = true;
+    } else {
+      if (zeroPending) {
+        out += '零';
+        zeroPending = false;
+      }
+      if (!(d === 1 && pos === 1 && out === '')) {
+        out += digits[d];
+      }
+      out += units[pos];
+    }
+  }
+  return out || '零';
+}
+
+function formatChapterPrefix(style, chapterIndex, rawTitle) {
+  if (!style || style === 'none' || !chapterIndex || chapterIndex < 1) return '';
+  // Avoid duplicating if the title already begins with a chapter ordinal
+  if (/^\s*(第[零一二三四五六七八九十百千万0-9]+[章节回卷集篇]|chapter\s+\d+)/i.test(rawTitle || '')) {
+    return '';
+  }
+  if (style === 'zh-num') return `第${chapterIndex}章 `;
+  if (style === 'zh-cn') return `第${toChineseNumber(chapterIndex)}章 `;
+  if (style === 'en-num') return `Chapter ${chapterIndex} `;
+  if (style === 'num-dot') return `${String(chapterIndex).padStart(2, '0')}. `;
+  if (style === 'zh-dun') return `${toChineseNumber(chapterIndex)}、`;
+  return '';
+}
+
 function parseTagList(str) {
   return String(str || '')
     .split(/[,，\s;；]+/)
@@ -4549,6 +4601,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   }
 
   // Build catalog items (AI messages + optional tool calls)
+  let chapterSeq = 0;
   for (let i = 0; i < chat.length; i++) {
     const msg = chat[i];
     if (!msg || msg.is_user) continue;
@@ -4640,8 +4693,10 @@ function buildChatIndex(ctx, prefs, force = false) {
     }
 
     const name = msg.name || '角色';
+    chapterSeq += 1;
     catalogItems.push({
       kind: 'catalog',
+      chapterIndex: chapterSeq,
       mesId: i,
       endMesId: i,
       chapterStartId: i,
@@ -7093,6 +7148,11 @@ function buildSettingsDrawerHtml(prefs) {
     return `<button type="button" class="stc-btn stc-btn-xs ${active ? 'is-active' : ''}" data-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`;
   }).join('');
 
+  const prefixHtml = CHAPTER_PREFIX_STYLES.map((p) => {
+    const active = (prefs.chapterPrefixStyle || 'none') === p.id;
+    return `<button type="button" class="stc-btn stc-btn-xs ${active ? 'is-active' : ''}" data-ch-prefix="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`;
+  }).join('');
+
   const tcModes = [
     { id: 'hide', label: '隐藏' },
     { id: 'merge', label: '合并' },
@@ -7192,6 +7252,11 @@ function buildSettingsDrawerHtml(prefs) {
       </div>
 
       <div class="stc-section">
+        <div class="stc-section-title">章节序号</div>
+        <div class="stc-chip-group">${prefixHtml}</div>
+      </div>
+
+      <div class="stc-section">
         <div class="stc-section-title">字数统计</div>
         <div class="stc-setting-row">
           <span class="stc-setting-label">统计方式</span>
@@ -7255,6 +7320,16 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
         });
         callbacks.onDataChanged();
       }
+      return;
+    }
+
+    const prefixBtn = e.target.closest('button[data-ch-prefix]');
+    if (prefixBtn) {
+      store.update({ chapterPrefixStyle: prefixBtn.dataset.chPrefix });
+      drawerEl.querySelectorAll('button[data-ch-prefix]').forEach((b) => {
+        b.classList.toggle('is-active', b === prefixBtn);
+      });
+      callbacks.onDataChanged();
       return;
     }
 
@@ -7753,7 +7828,12 @@ const catalogPanel = (() => {
     row.dataset.mesId = String(item.mesId);
 
     const floorLabel = item.endMesId > item.mesId ? `#${item.mesId}-${item.endMesId}` : `#${item.mesId}`;
-    const titleHtml = q ? highlightQueryHtml(item.title, q) : escapeHtml(item.title);
+    const prefixStyle = store.get().chapterPrefixStyle || 'none';
+    const chPrefix = item.kind === 'catalog' && !item.isToolCall
+      ? formatChapterPrefix(prefixStyle, item.chapterIndex, item.title)
+      : '';
+    const displayTitleText = chPrefix ? `${chPrefix}${item.title}` : item.title;
+    const titleHtml = q ? highlightQueryHtml(displayTitleText, q) : escapeHtml(displayTitleText);
     const checkInner = selState === 'all'
       ? '<i class="fa-solid fa-check"></i>'
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');

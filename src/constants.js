@@ -31,6 +31,15 @@ const REGEX_PRESETS = [
   { id: 'bracket', label: '方括号标题', pattern: '^\\s*[【\\[]([^】\\]\\r\\n]{1,40})[】\\]]' },
 ];
 
+const CHAPTER_PREFIX_STYLES = [
+  { id: 'none', label: '关闭' },
+  { id: 'zh-num', label: '第1章' },
+  { id: 'zh-cn', label: '第一章' },
+  { id: 'en-num', label: 'Chapter 1' },
+  { id: 'num-dot', label: '01.' },
+  { id: 'zh-dun', label: '一、' },
+];
+
 const DEFAULT_PREFS = {
   viewMode: 'catalog',        // 'catalog' | 'floors'
   density: 'card',            // 'card' | 'compact'
@@ -39,6 +48,7 @@ const DEFAULT_PREFS = {
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
+  chapterPrefixStyle: 'none', // 'none' | 'zh-num' | 'zh-cn' | 'en-num' | 'num-dot' | 'zh-dun'
   toolCallMode: 'hide',       // 'hide' | 'merge' | 'show'
   wordCountMode: 'clean',     // 'clean' | 'raw'
   wordCountExcludeTags: 'think, details, status, tips, disclaimer',

@@ -26,6 +26,11 @@ function buildSettingsDrawerHtml(prefs) {
     return `<button type="button" class="stc-btn stc-btn-xs ${active ? 'is-active' : ''}" data-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`;
   }).join('');
 
+  const prefixHtml = CHAPTER_PREFIX_STYLES.map((p) => {
+    const active = (prefs.chapterPrefixStyle || 'none') === p.id;
+    return `<button type="button" class="stc-btn stc-btn-xs ${active ? 'is-active' : ''}" data-ch-prefix="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`;
+  }).join('');
+
   const tcModes = [
     { id: 'hide', label: '隐藏' },
     { id: 'merge', label: '合并' },
@@ -125,6 +130,11 @@ function buildSettingsDrawerHtml(prefs) {
       </div>
 
       <div class="stc-section">
+        <div class="stc-section-title">章节序号</div>
+        <div class="stc-chip-group">${prefixHtml}</div>
+      </div>
+
+      <div class="stc-section">
         <div class="stc-section-title">字数统计</div>
         <div class="stc-setting-row">
           <span class="stc-setting-label">统计方式</span>
@@ -188,6 +198,16 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
         });
         callbacks.onDataChanged();
       }
+      return;
+    }
+
+    const prefixBtn = e.target.closest('button[data-ch-prefix]');
+    if (prefixBtn) {
+      store.update({ chapterPrefixStyle: prefixBtn.dataset.chPrefix });
+      drawerEl.querySelectorAll('button[data-ch-prefix]').forEach((b) => {
+        b.classList.toggle('is-active', b === prefixBtn);
+      });
+      callbacks.onDataChanged();
       return;
     }
 

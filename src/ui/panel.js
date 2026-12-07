@@ -369,7 +369,12 @@ const catalogPanel = (() => {
     row.dataset.mesId = String(item.mesId);
 
     const floorLabel = item.endMesId > item.mesId ? `#${item.mesId}-${item.endMesId}` : `#${item.mesId}`;
-    const titleHtml = q ? highlightQueryHtml(item.title, q) : escapeHtml(item.title);
+    const prefixStyle = store.get().chapterPrefixStyle || 'none';
+    const chPrefix = item.kind === 'catalog' && !item.isToolCall
+      ? formatChapterPrefix(prefixStyle, item.chapterIndex, item.title)
+      : '';
+    const displayTitleText = chPrefix ? `${chPrefix}${item.title}` : item.title;
+    const titleHtml = q ? highlightQueryHtml(displayTitleText, q) : escapeHtml(displayTitleText);
     const checkInner = selState === 'all'
       ? '<i class="fa-solid fa-check"></i>'
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
