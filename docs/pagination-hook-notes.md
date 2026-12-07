@@ -36,3 +36,11 @@ window.STCatalog.setJumpHandler((mesId, opts) => {
 
 ### (3) 搜索命中页码徽章（可选增强）
 - 后续翻页插件暴露 `getMessagePageCount(mesId)` / `getPageForCharIndex(mesId, charIndex, totalLength)` 后，可在 `ST-Catalog` 的搜索片段行直接显示 `P.3` 页码徽章并精确翻到该页。
+
+### (4) 悬浮查找条（`find-bar.js`）横排自动翻页钩子
+- **现象记录**：在横排多栏翻页阅读下，悬浮查找条点击「上一处 / 下一处」时，当前可见页内的命中词会正常高亮（黄/橙 `<mark class="stc-find-hit">`），但后续位于下一页或跨楼层的命中词调用原生 `targetMark.scrollIntoView()` 无法触发横向翻页。
+- **后续重构对接方案**：在 `window.STCatalog` 暴露 `setMarkFocusHandler((mesEl, markEl) => boolean)`：
+  1. 翻页插件根据 `markEl.getBoundingClientRect()` 与 `colStep` 计算该高亮词所在的横向页码；
+  2. 直接更新 `chatContainer.scrollLeft` 并同步当前页码状态栏；
+  3. 跨楼层命中时先激活目标楼层窗口，再定位到目标高亮词所在页。
+

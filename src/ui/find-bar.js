@@ -46,6 +46,9 @@ const findBar = (() => {
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') {
           return host.NodeFilter.FILTER_REJECT;
         }
+        if (p.closest('[hidden], details:not([open]), [style*="display: none"], [style*="display:none"]')) {
+          return host.NodeFilter.FILTER_REJECT;
+        }
         if (!node.nodeValue || !node.nodeValue.toLowerCase().includes(qLower)) {
           return host.NodeFilter.FILTER_SKIP;
         }

@@ -46,6 +46,57 @@ function cleanMessageText(raw) {
     .trim();
 }
 
+function getVisibleDomTextMap() {
+  const map = new Map();
+  const nodes = doc.querySelectorAll('#chat .mes');
+  for (let i = 0; i < nodes.length; i++) {
+    const mesEl = nodes[i];
+    const id = parseInt(mesEl.getAttribute('mesid'), 10);
+    if (Number.isNaN(id)) continue;
+    const mesText = mesEl.querySelector('.mes_text');
+    if (!mesText) continue;
+    const parts = [];
+    const walker = doc.createTreeWalker(mesText, host.NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p) return host.NodeFilter.FILTER_REJECT;
+        const tag = p.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') {
+          return host.NodeFilter.FILTER_REJECT;
+        }
+        if (p.closest('[hidden], details:not([open]), [style*="display: none"], [style*="display:none"]')) {
+          return host.NodeFilter.FILTER_REJECT;
+        }
+        return host.NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let cur;
+    while ((cur = walker.nextNode())) {
+      if (cur.nodeValue) parts.push(cur.nodeValue);
+    }
+    map.set(id, parts.join(' ').replace(/\s+/g, ' ').trim());
+  }
+  return map;
+}
+
+function getSearchableText(raw, prefs, domTextMap, mesId) {
+  if (domTextMap && domTextMap.has(mesId)) {
+    return domTextMap.get(mesId);
+  }
+  if (!raw) return '';
+  let working = String(raw)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ');
+  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
+  for (const tag of excludeTags) {
+    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi');
+    const unclosedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi');
+    working = working.replace(pairedRe, ' ').replace(unclosedRe, ' ');
+  }
+  return cleanMessageText(working);
+}
+
 function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -163,6 +214,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const toolCallMode = prefs.toolCallMode || 'hide';
 
   const tabsSet = new Set(store.getChatTabs(chatId));
+  const domTextMap = getVisibleDomTextMap();
   const floorItems = [];
   const catalogItems = [];
 
@@ -173,12 +225,12 @@ function buildChatIndex(ctx, prefs, force = false) {
     const isUser = Boolean(msg.is_user);
     const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
     const isTool = isToolCallMessage(msg);
-    const tab = msg.extra?.twtMuluTab || '';
+    const tab = (ttMeta?.tabs?.[String(i)] ?? msg.extra?.twtMuluTab) || '';
     if (tab) tabsSet.add(tab);
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
-    const cleanText = cleanMessageText(rawText);
-    const flatText = singleLineText(cleanText);
+    const visibleText = getSearchableText(rawText, prefs, domTextMap, i);
+    const flatText = singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
@@ -194,7 +246,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       name,
       title: customTitle || (flatText ? flatText.slice(0, 72) : '空消息'),
       preview: flatText.slice(0, 120),
-      fullText: cleanText,
+      fullText: visibleText,
       searchText: `${i} ${name} ${customTitle} ${flatText}`.toLowerCase(),
       isHidden,
       isToolCall: isTool,
@@ -278,7 +330,8 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
-    const flatText = singleLineText(cleanText);
+    const visibleText = getSearchableText(rawText, prefs, domTextMap, i);
+    const flatVisible = singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
@@ -291,7 +344,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       if (!matched) continue;
       displayTitle = matched;
     } else {
-      displayTitle = flatText ? flatText.slice(0, 80) : '空消息';
+      displayTitle = flatVisible ? flatVisible.slice(0, 80) : '空消息';
     }
 
     const name = msg.name || '角色';
@@ -304,9 +357,9 @@ function buildChatIndex(ctx, prefs, force = false) {
       role: 'ai',
       name,
       title: displayTitle,
-      preview: flatText.slice(0, 120),
-      fullText: cleanText,
-      searchText: `${i} ${name} ${displayTitle} ${flatText}`.toLowerCase(),
+      preview: flatVisible.slice(0, 120),
+      fullText: visibleText,
+      searchText: `${i} ${name} ${displayTitle} ${flatVisible}`.toLowerCase(),
       isHidden,
       isToolCall: false,
       toolCount: 0,

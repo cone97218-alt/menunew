@@ -769,6 +769,28 @@ const STC_BASE_CSS = `
   color: var(--stc-solid-ink);
 }
 
+#${ROOT_ID} .stc-snippets-extra {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#${ROOT_ID} .stc-snippets.is-expanded .stc-snippets-extra {
+  display: flex;
+}
+
+#${ROOT_ID} .stc-snippets-toggle {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 0 0;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
 /* Empty State */
 #${ROOT_ID} .stc-empty {
   padding: 48px 20px;

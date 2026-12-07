@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 3f3b30f3 | 2026-12-07T05:32:48.411Z
+// ST-Catalog Bundle | build 8a2d2aa4 | 2026-12-07T05:39:12.256Z
 (function () {
   'use strict';
-  const BUILD_HASH = '3f3b30f3';
+  const BUILD_HASH = '8a2d2aa4';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -3879,6 +3879,57 @@ function cleanMessageText(raw) {
     .trim();
 }
 
+function getVisibleDomTextMap() {
+  const map = new Map();
+  const nodes = doc.querySelectorAll('#chat .mes');
+  for (let i = 0; i < nodes.length; i++) {
+    const mesEl = nodes[i];
+    const id = parseInt(mesEl.getAttribute('mesid'), 10);
+    if (Number.isNaN(id)) continue;
+    const mesText = mesEl.querySelector('.mes_text');
+    if (!mesText) continue;
+    const parts = [];
+    const walker = doc.createTreeWalker(mesText, host.NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p) return host.NodeFilter.FILTER_REJECT;
+        const tag = p.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') {
+          return host.NodeFilter.FILTER_REJECT;
+        }
+        if (p.closest('[hidden], details:not([open]), [style*="display: none"], [style*="display:none"]')) {
+          return host.NodeFilter.FILTER_REJECT;
+        }
+        return host.NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let cur;
+    while ((cur = walker.nextNode())) {
+      if (cur.nodeValue) parts.push(cur.nodeValue);
+    }
+    map.set(id, parts.join(' ').replace(/\s+/g, ' ').trim());
+  }
+  return map;
+}
+
+function getSearchableText(raw, prefs, domTextMap, mesId) {
+  if (domTextMap && domTextMap.has(mesId)) {
+    return domTextMap.get(mesId);
+  }
+  if (!raw) return '';
+  let working = String(raw)
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ');
+  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
+  for (const tag of excludeTags) {
+    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi');
+    const unclosedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi');
+    working = working.replace(pairedRe, ' ').replace(unclosedRe, ' ');
+  }
+  return cleanMessageText(working);
+}
+
 function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -3996,6 +4047,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const toolCallMode = prefs.toolCallMode || 'hide';
 
   const tabsSet = new Set(store.getChatTabs(chatId));
+  const domTextMap = getVisibleDomTextMap();
   const floorItems = [];
   const catalogItems = [];
 
@@ -4006,12 +4058,12 @@ function buildChatIndex(ctx, prefs, force = false) {
     const isUser = Boolean(msg.is_user);
     const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
     const isTool = isToolCallMessage(msg);
-    const tab = msg.extra?.twtMuluTab || '';
+    const tab = (ttMeta?.tabs?.[String(i)] ?? msg.extra?.twtMuluTab) || '';
     if (tab) tabsSet.add(tab);
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
-    const cleanText = cleanMessageText(rawText);
-    const flatText = singleLineText(cleanText);
+    const visibleText = getSearchableText(rawText, prefs, domTextMap, i);
+    const flatText = singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
@@ -4027,7 +4079,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       name,
       title: customTitle || (flatText ? flatText.slice(0, 72) : '空消息'),
       preview: flatText.slice(0, 120),
-      fullText: cleanText,
+      fullText: visibleText,
       searchText: `${i} ${name} ${customTitle} ${flatText}`.toLowerCase(),
       isHidden,
       isToolCall: isTool,
@@ -4111,7 +4163,8 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
-    const flatText = singleLineText(cleanText);
+    const visibleText = getSearchableText(rawText, prefs, domTextMap, i);
+    const flatVisible = singleLineText(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
@@ -4124,7 +4177,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       if (!matched) continue;
       displayTitle = matched;
     } else {
-      displayTitle = flatText ? flatText.slice(0, 80) : '空消息';
+      displayTitle = flatVisible ? flatVisible.slice(0, 80) : '空消息';
     }
 
     const name = msg.name || '角色';
@@ -4137,9 +4190,9 @@ function buildChatIndex(ctx, prefs, force = false) {
       role: 'ai',
       name,
       title: displayTitle,
-      preview: flatText.slice(0, 120),
-      fullText: cleanText,
-      searchText: `${i} ${name} ${displayTitle} ${flatText}`.toLowerCase(),
+      preview: flatVisible.slice(0, 120),
+      fullText: visibleText,
+      searchText: `${i} ${name} ${displayTitle} ${flatVisible}`.toLowerCase(),
       isHidden,
       isToolCall: false,
       toolCount: 0,
@@ -5445,6 +5498,28 @@ const STC_BASE_CSS = `
   color: var(--stc-solid-ink);
 }
 
+#${ROOT_ID} .stc-snippets-extra {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#${ROOT_ID} .stc-snippets.is-expanded .stc-snippets-extra {
+  display: flex;
+}
+
+#${ROOT_ID} .stc-snippets-toggle {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 0 0;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
 /* Empty State */
 #${ROOT_ID} .stc-empty {
   padding: 48px 20px;
@@ -6277,6 +6352,9 @@ const findBar = (() => {
         if (!p) return host.NodeFilter.FILTER_REJECT;
         const tag = p.tagName;
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') {
+          return host.NodeFilter.FILTER_REJECT;
+        }
+        if (p.closest('[hidden], details:not([open]), [style*="display: none"], [style*="display:none"]')) {
           return host.NodeFilter.FILTER_REJECT;
         }
         if (!node.nodeValue || !node.nodeValue.toLowerCase().includes(qLower)) {
@@ -7136,15 +7214,20 @@ const catalogPanel = (() => {
 
     let snippetsHtml = '';
     if (q) {
-      const hits = extractSnippets(item.fullText, q, 3);
+      const hits = extractSnippets(item.fullText, q, 30);
       if (hits.length > 0) {
-        const hitRows = hits.map((h) => `
+        const renderHit = (h) => `
           <div class="stc-snippet-item">
             <span class="stc-snippet-text">${highlightQueryHtml(h.snippet, q)}</span>
             <button type="button" class="stc-snippet-go" data-go-mes="${item.mesId}" data-go-char="${h.charIndex}" data-go-len="${item.fullText.length}">定位</button>
           </div>
-        `).join('');
-        snippetsHtml = `<div class="stc-snippets">${hitRows}</div>`;
+        `;
+        const primaryHtml = hits.slice(0, 3).map(renderHit).join('');
+        const extraHits = hits.slice(3);
+        const extraHtml = extraHits.length > 0
+          ? `<div class="stc-snippets-extra">${extraHits.map(renderHit).join('')}</div><button type="button" class="stc-snippets-toggle" data-act="toggle-snippets" data-extra-count="${extraHits.length}">展开其余 ${extraHits.length} 处</button>`
+          : '';
+        snippetsHtml = `<div class="stc-snippets">${primaryHtml}${extraHtml}</div>`;
       }
     }
 
@@ -7578,6 +7661,18 @@ const catalogPanel = (() => {
     });
 
     refs.list.addEventListener('click', async (e) => {
+      const toggleSnipBtn = e.target.closest('[data-act="toggle-snippets"]');
+      if (toggleSnipBtn) {
+        e.stopPropagation();
+        const box = toggleSnipBtn.closest('.stc-snippets');
+        if (box) {
+          const expanded = box.classList.toggle('is-expanded');
+          const n = toggleSnipBtn.dataset.extraCount || '';
+          toggleSnipBtn.textContent = expanded ? '收起' : `展开其余 ${n} 处`;
+        }
+        return;
+      }
+
       const goBtn = e.target.closest('[data-go-mes]');
       if (goBtn) {
         e.stopPropagation();

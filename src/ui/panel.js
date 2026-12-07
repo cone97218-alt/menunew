@@ -366,15 +366,20 @@ const catalogPanel = (() => {
 
     let snippetsHtml = '';
     if (q) {
-      const hits = extractSnippets(item.fullText, q, 3);
+      const hits = extractSnippets(item.fullText, q, 30);
       if (hits.length > 0) {
-        const hitRows = hits.map((h) => `
+        const renderHit = (h) => `
           <div class="stc-snippet-item">
             <span class="stc-snippet-text">${highlightQueryHtml(h.snippet, q)}</span>
             <button type="button" class="stc-snippet-go" data-go-mes="${item.mesId}" data-go-char="${h.charIndex}" data-go-len="${item.fullText.length}">定位</button>
           </div>
-        `).join('');
-        snippetsHtml = `<div class="stc-snippets">${hitRows}</div>`;
+        `;
+        const primaryHtml = hits.slice(0, 3).map(renderHit).join('');
+        const extraHits = hits.slice(3);
+        const extraHtml = extraHits.length > 0
+          ? `<div class="stc-snippets-extra">${extraHits.map(renderHit).join('')}</div><button type="button" class="stc-snippets-toggle" data-act="toggle-snippets" data-extra-count="${extraHits.length}">展开其余 ${extraHits.length} 处</button>`
+          : '';
+        snippetsHtml = `<div class="stc-snippets">${primaryHtml}${extraHtml}</div>`;
       }
     }
 
@@ -808,6 +813,18 @@ const catalogPanel = (() => {
     });
 
     refs.list.addEventListener('click', async (e) => {
+      const toggleSnipBtn = e.target.closest('[data-act="toggle-snippets"]');
+      if (toggleSnipBtn) {
+        e.stopPropagation();
+        const box = toggleSnipBtn.closest('.stc-snippets');
+        if (box) {
+          const expanded = box.classList.toggle('is-expanded');
+          const n = toggleSnipBtn.dataset.extraCount || '';
+          toggleSnipBtn.textContent = expanded ? '收起' : `展开其余 ${n} 处`;
+        }
+        return;
+      }
+
       const goBtn = e.target.closest('[data-go-mes]');
       if (goBtn) {
         e.stopPropagation();
