@@ -7,7 +7,6 @@ themeEngine.register({
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
       <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
-      <span class="stc-pb-rule" aria-hidden="true"></span>
       <div class="stc-pb-acts">
         <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
           <i class="fa-solid fa-sliders"></i>
@@ -98,7 +97,7 @@ themeEngine.register({
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-heading {
@@ -108,12 +107,6 @@ themeEngine.register({
   letter-spacing: 0.2em;
   color: var(--stc-ink);
   flex-shrink: 0;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-rule {
-  flex: 1;
-  height: 1px;
-  background: var(--stc-line);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-acts {

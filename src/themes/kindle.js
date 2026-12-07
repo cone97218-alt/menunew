@@ -1,35 +1,25 @@
-// Theme: Kindle 墨水屏 — Authentic Kindle Paperwhite Matte E-Ink UI, Aa Bar, Triangle Pointer & Slider Footer
+// Theme: Kindle 墨水屏 — Refined Kindle Oasis/Scribe Warm-Ivory E-Ink Aesthetic
 
 themeEngine.register({
   id: 'kindle',
   name: 'Kindle 墨水屏',
-  swatch: ['#1a1a1a', '#ecece6'],
-  renderHeader: ({ charMeta }) => `
+  swatch: ['#262624', '#f1f0ea'],
+  renderHeader: ({ prefs }) => `
     <div class="stc-kd-bar">
       <button type="button" class="stc-kd-btn" data-act="close" aria-label="关闭">
         <i class="fa-solid fa-chevron-left"></i>
       </button>
-      <span class="stc-kd-book">${escapeHtml(charMeta?.name || '目录')}</span>
+      <div class="stc-kd-tabs">
+        <button type="button" class="stc-kd-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
+        <button type="button" class="stc-kd-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+      </div>
       <button type="button" class="stc-kd-aa" data-tool="settings" aria-label="设置">Aa</button>
-    </div>
-  `,
-  renderSubbar: ({ prefs, isSearchOpen }) => `
-    <div class="stc-kd-subbar">
-      <div class="stc-kd-seg">
-        <button type="button" class="stc-kd-seg-btn ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-kd-seg-btn ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
-      </div>
-      <div class="stc-kd-sub-acts">
-        <button type="button" class="stc-kd-txt ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
-        <button type="button" class="stc-kd-txt" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
-        <button type="button" class="stc-kd-txt" data-act="toggle-batch">多选</button>
-      </div>
     </div>
   `,
   renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
     <div class="stc-row-main stc-kd-row">
       <span class="stc-check">${checkInner}</span>
-      <span class="stc-kd-ptr">${isCurrent ? '▸' : ''}</span>
+      <span class="stc-kd-dot ${isCurrent ? 'is-cur' : ''}"></span>
       <div class="stc-row-body">
         <div class="stc-row-title-line"><span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span></div>
         ${item.isHidden || item.tab ? `<div class="stc-kd-note">${[item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>` : ''}
@@ -39,74 +29,78 @@ themeEngine.register({
     </div>
     ${snippetsHtml}
   `,
-  renderFooter: ({ progressPct, totalFloors }) => `
+  renderFooter: ({ prefs, progressPct, isSearchOpen }) => `
     <div class="stc-kd-status">
       <div class="stc-kd-slider">
         <div class="stc-kd-slider-fill" style="width:${progressPct}%"></div>
         <span class="stc-kd-slider-dot" style="left:${progressPct}%"></span>
       </div>
-      <div class="stc-kd-status-text">
-        <span>共 ${totalFloors} 楼</span>
-        <span>${progressPct}%</span>
+      <div class="stc-kd-foot-row">
+        <div class="stc-kd-foot-acts">
+          <button type="button" class="stc-kd-txt ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
+          <button type="button" class="stc-kd-txt" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+          <button type="button" class="stc-kd-txt" data-act="toggle-batch">多选</button>
+        </div>
+        <span class="stc-kd-pct">${progressPct}%</span>
       </div>
     </div>
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="kindle"] {
-  --stc-radius-shell: 3px;
+  --stc-radius-shell: 12px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "Georgia", serif;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"][data-stc-mode="light"] {
-  --stc-ink: #1a1a1a;
-  --stc-muted: #595954;
-  --stc-faint: #8c8c85;
-  --stc-accent: #1a1a1a;
-  --stc-shell-bg: #ecece6;
-  --stc-drawer-bg: #ecece6;
-  --stc-card: #ecece6;
-  --stc-card-hover: #e1e1da;
-  --stc-recessed: #e3e3dc;
-  --stc-pill: rgba(26, 26, 26, 0.08);
-  --stc-pill-hover: rgba(26, 26, 26, 0.16);
-  --stc-line: #c9c9c0;
-  --stc-line-strong: #1a1a1a;
-  --stc-solid: #1a1a1a;
-  --stc-solid-ink: #ecece6;
-  --stc-mark-bg: #1a1a1a;
-  --stc-mark-ink: #ecece6;
+  --stc-ink: #222220;
+  --stc-muted: #6e6d68;
+  --stc-faint: #a3a29b;
+  --stc-accent: #222220;
+  --stc-shell-bg: #f1f0ea;
+  --stc-drawer-bg: #f3f2ec;
+  --stc-card: transparent;
+  --stc-card-hover: rgba(34, 34, 32, 0.04);
+  --stc-recessed: #e7e6df;
+  --stc-pill: rgba(34, 34, 32, 0.07);
+  --stc-pill-hover: rgba(34, 34, 32, 0.14);
+  --stc-line: #deddd5;
+  --stc-line-strong: #bdbcb3;
+  --stc-solid: #222220;
+  --stc-solid-ink: #f1f0ea;
+  --stc-mark-bg: rgba(34, 34, 32, 0.14);
+  --stc-mark-ink: #000000;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"][data-stc-mode="dark"] {
-  --stc-ink: #dcdcd6;
-  --stc-muted: #8f8f88;
-  --stc-faint: #5e5e58;
-  --stc-accent: #dcdcd6;
-  --stc-shell-bg: #171716;
-  --stc-drawer-bg: #171716;
-  --stc-card: #171716;
-  --stc-card-hover: #222220;
-  --stc-recessed: #20201e;
-  --stc-pill: rgba(220, 220, 214, 0.1);
-  --stc-pill-hover: rgba(220, 220, 214, 0.18);
-  --stc-line: #343430;
-  --stc-line-strong: #dcdcd6;
-  --stc-solid: #dcdcd6;
-  --stc-solid-ink: #171716;
-  --stc-mark-bg: #dcdcd6;
-  --stc-mark-ink: #171716;
+  --stc-ink: #dcdbd5;
+  --stc-muted: #8c8b85;
+  --stc-faint: #575651;
+  --stc-accent: #dcdbd5;
+  --stc-shell-bg: #181817;
+  --stc-drawer-bg: #1c1c1b;
+  --stc-card: transparent;
+  --stc-card-hover: rgba(220, 219, 213, 0.05);
+  --stc-recessed: #222220;
+  --stc-pill: rgba(220, 219, 213, 0.09);
+  --stc-pill-hover: rgba(220, 219, 213, 0.16);
+  --stc-line: #2d2d2a;
+  --stc-line-strong: #4a4a45;
+  --stc-solid: #dcdbd5;
+  --stc-solid-ink: #181817;
+  --stc-mark-bg: rgba(220, 219, 213, 0.2);
+  --stc-mark-ink: #ffffff;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
-  box-shadow: none;
-  border: 1.5px solid var(--stc-line-strong);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--stc-line-strong);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-header {
-  height: 40px;
-  padding: 0 12px;
-  border-bottom: 1px solid var(--stc-line-strong);
+  height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--stc-line);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-bar {
@@ -116,14 +110,30 @@ themeEngine.register({
   align-items: center;
 }
 
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-book {
-  text-align: center;
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
   font-family: var(--stc-serif);
-  font-size: 14.5px;
+  font-size: 15px;
+  height: 44px;
+  padding: 0 4px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tab.is-active {
+  color: var(--stc-ink);
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  border-bottom-color: var(--stc-ink);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-btn,
@@ -140,64 +150,12 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-aa {
   font-family: var(--stc-serif);
   font-weight: 700;
-  font-size: 16px;
+  font-size: 15.5px;
   justify-self: end;
 }
 
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-subbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 14px;
-  border-bottom: 1px solid var(--stc-line);
-}
-
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-seg {
-  display: inline-flex;
-  border: 1.5px solid var(--stc-line-strong);
-}
-
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-seg-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--stc-ink);
-  font-size: 12.5px;
-  font-weight: 600;
-  padding: 4px 12px;
-  cursor: pointer;
-}
-
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-seg-btn.is-active {
-  background: var(--stc-solid);
-  color: var(--stc-solid-ink);
-}
-
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-sub-acts {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-txt {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--stc-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 2px 0;
-}
-
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-txt.is-active {
-  color: var(--stc-ink);
-  text-decoration: underline;
-}
-
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-list {
-  padding: 0 14px;
+  padding: 6px 18px 12px;
   gap: 0;
 }
 
@@ -205,24 +163,30 @@ themeEngine.register({
   border: none;
   border-bottom: 1px solid var(--stc-line);
   border-radius: 0;
-  padding: 12px 2px;
+  padding: 13px 2px;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-row.is-current {
   box-shadow: none;
 }
 
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-ptr {
-  width: 12px;
-  font-size: 12px;
-  color: var(--stc-ink);
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: transparent;
   flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-dot.is-cur {
+  background: var(--stc-ink);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-row-title {
   font-family: var(--stc-serif);
   font-size: 15px;
   font-weight: 400;
+  line-height: 1.5;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-row-title.is-cur {
@@ -238,21 +202,21 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-loc {
   font-family: var(--stc-mono);
   font-size: 12px;
-  color: var(--stc-muted);
+  color: var(--stc-faint);
   flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status {
-  padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--stc-line);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-slider {
   position: relative;
-  height: 2px;
+  height: 1.5px;
   background: var(--stc-line);
   width: 100%;
 }
@@ -265,18 +229,45 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-slider-dot {
   position: absolute;
   top: 50%;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--stc-ink);
   transform: translate(-50%, -50%);
 }
 
-#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status-text {
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-foot-row {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-foot-acts {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-txt {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-family: var(--stc-serif);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-txt.is-active,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-txt:hover {
+  color: var(--stc-ink);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-pct {
   font-family: var(--stc-mono);
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--stc-muted);
 }
 `,

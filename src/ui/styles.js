@@ -1274,10 +1274,10 @@ const STC_BASE_CSS = `
     max-height: 86dvh !important;
   }
   #${ROOT_ID} .stc-header {
-    padding: 12px 14px 8px;
+    padding: 10px 14px;
   }
   #${ROOT_ID} .stc-controls {
-    padding: 0 14px 10px;
+    padding: 8px 14px;
   }
 }
 `;
