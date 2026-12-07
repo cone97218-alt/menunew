@@ -63,6 +63,22 @@ function getSTContext() {
   return null;
 }
 
+function getCurrentCharMeta() {
+  const ctx = getSTContext();
+  if (!ctx) return { name: '目录', avatarUrl: '' };
+  try {
+    const ch = ctx.characters && ctx.characterId != null ? ctx.characters[ctx.characterId] : null;
+    const name = ch?.name || ctx.name2 || '目录';
+    let avatarUrl = '';
+    if (ch?.avatar) {
+      avatarUrl = `/characters/${encodeURIComponent(ch.avatar)}`;
+    }
+    return { name, avatarUrl };
+  } catch {
+    return { name: '目录', avatarUrl: '' };
+  }
+}
+
 const _esmCache = new Map();
 async function importST(relPath) {
   if (_esmCache.has(relPath)) return _esmCache.get(relPath);

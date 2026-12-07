@@ -51,13 +51,9 @@ const themeEngine = (() => {
       rootEl.setAttribute('data-stc-density', prefs?.density || 'card');
       rootEl.setAttribute('data-stc-window', prefs?.windowMode || 'modal');
       rootEl.setAttribute('data-stc-scrollbar', prefs?.hideScrollbar === false ? 'visible' : 'hidden');
-      const brandBar = rootEl.querySelector('[data-ref="brandBar"]');
-      if (brandBar) {
-        brandBar.innerHTML = theme?.brandHtml || '';
-        brandBar.style.display = theme?.brandHtml ? '' : 'none';
-      }
     }
     trackStyle(STYLE_THEME_ID, theme?.css || '');
+    return theme;
   }
 
   return { register, list, get, resolveMode, apply };

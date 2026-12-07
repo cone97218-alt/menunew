@@ -1,14 +1,30 @@
-// Theme: Pica Comic — Iconic PicACG Pink-White Masthead, Manga Volume Spine Tabs & Cute Rounded Cards
+// Theme: Pica Comic — Vibrant Pink Header, Manga Volume Spine Tags & Chapter Number Plaques
 
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
   swatch: ['#f27aa9', '#e85c93'],
-  brandHtml: `
-    <div class="stc-pica-mast">
-      <span class="stc-pica-badge"><i class="fa-solid fa-heart"></i> PICA</span>
-      <span class="stc-pica-sub">COMIC INDEX</span>
+  renderBadge: () => `<span class="stc-pica-mark"><i class="fa-solid fa-heart"></i></span>`,
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-pica-row">
+      <span class="stc-check">${checkInner}</span>
+      <div class="stc-pica-plaque ${isCurrent ? 'is-cur' : ''}">
+        <span class="stc-pica-ch">CH</span>
+        <span class="stc-pica-no">${String(orderNum).padStart(2, '0')}</span>
+      </div>
+      <div class="stc-row-body">
+        <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
+        <div class="stc-row-meta">
+          <span class="stc-meta-chip stc-meta-floor">${floorLabel}</span>
+          ${item.charCount > 0 ? `<span class="stc-meta-chip">${item.charCount} 字</span>` : ''}
+          ${isCurrent ? '<span class="stc-meta-chip is-accent">阅读中</span>' : ''}
+          ${item.tab ? `<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>` : ''}
+          ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
+        </div>
+      </div>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
     </div>
+    ${snippetsHtml}
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="pica-comic"] {
@@ -26,8 +42,8 @@ themeEngine.register({
   --stc-card: #ffffff;
   --stc-card-hover: #fff7fb;
   --stc-recessed: #f0eaf3;
-  --stc-pill: rgba(237, 108, 158, 0.11);
-  --stc-pill-hover: rgba(237, 108, 158, 0.2);
+  --stc-pill: rgba(237, 108, 158, 0.12);
+  --stc-pill-hover: rgba(237, 108, 158, 0.22);
   --stc-line: rgba(38, 34, 40, 0.08);
   --stc-line-strong: rgba(237, 108, 158, 0.4);
   --stc-solid: #ed6c9e;
@@ -46,7 +62,7 @@ themeEngine.register({
   --stc-card: #211b27;
   --stc-card-hover: #2a2232;
   --stc-recessed: #241d2a;
-  --stc-pill: rgba(255, 126, 179, 0.13);
+  --stc-pill: rgba(255, 126, 179, 0.14);
   --stc-pill-hover: rgba(255, 126, 179, 0.24);
   --stc-line: rgba(255, 255, 255, 0.08);
   --stc-line-strong: rgba(255, 126, 179, 0.44);
@@ -56,44 +72,81 @@ themeEngine.register({
   --stc-mark-ink: #ffd1e5;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-brand-bar {
-  display: block;
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header {
   background: linear-gradient(90deg, #f27aa9 0%, #e85c93 100%);
   color: #ffffff;
-  padding: 8px 16px;
+  border-bottom: none;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-mast {
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-mark {
+  color: #ffffff;
+  font-size: 14px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-seg {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-seg-btn {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-seg-btn.is-active {
+  background: #ffffff;
+  color: #e85c93;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-count-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-header-right > .stc-icon-btn,
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-tool-group > .stc-icon-btn {
+  color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-header .stc-tool-group {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-plaque {
+  width: 34px;
+  height: 38px;
+  border-radius: 7px;
+  background: var(--stc-pill);
+  border-left: 3px solid var(--stc-accent);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 1.05;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-badge {
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-plaque.is-cur {
+  background: var(--stc-accent);
+  color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-ch {
+  font-family: var(--stc-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-no {
+  font-family: var(--stc-mono);
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-sub {
-  font-family: var(--stc-mono);
-  font-size: 10px;
-  font-weight: 700;
-  opacity: 0.85;
-}
-
-/* Manga Volume Spine Tabs */
 #${ROOT_ID}[data-stc-theme="pica-comic"] .stc-tab-pill {
   border-radius: 5px;
   border-left: 4px solid var(--stc-accent);
-  background: var(--stc-recessed);
-}
-
-#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-row {
-  border-color: color-mix(in srgb, var(--stc-accent) 22%, var(--stc-line));
 }
 `,
 });

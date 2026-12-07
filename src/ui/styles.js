@@ -102,13 +102,11 @@ const STC_BASE_CSS = `
   font-style: normal !important;
 }
 
-/* Backdrop */
+/* Backdrop — Pure alpha scrim (no delayed backdrop-filter pop-in on mobile WebView) */
 #${ROOT_ID} .stc-backdrop {
   position: fixed;
   inset: 0;
-  background: color-mix(in srgb, var(--SmartThemeShadowColor, #000) 44%, transparent);
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  background: rgba(0, 0, 0, 0.46);
 }
 
 /* Shell */
@@ -129,34 +127,52 @@ const STC_BASE_CSS = `
     inset 0 1px 0 color-mix(in srgb, #fff 24%, transparent);
   overflow: hidden;
   transform: translate3d(0, 10px, 0) scale(0.985);
-  transition: transform 0.24s var(--stc-ease);
+  transition: transform 0.2s var(--stc-ease);
 }
 
 #${ROOT_ID}.is-open .stc-shell {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Optional Theme Brand Masthead (Activated by APP skins) */
-#${ROOT_ID} .stc-brand-bar {
-  display: none;
+/* Optional Compact Hero Background (e.g. Veil Atelier masked character portrait) */
+#${ROOT_ID} .stc-hero-bg-slot {
+  position: relative;
   flex-shrink: 0;
 }
 
-/* Header */
+/* Slim Single-Row Header */
 #${ROOT_ID} .stc-header {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 14px 16px 10px;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--stc-line);
   flex-shrink: 0;
 }
 
 #${ROOT_ID} .stc-header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
+}
+
+#${ROOT_ID} .stc-theme-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID} .stc-header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 /* Segmented Mode Switcher */
@@ -282,20 +298,32 @@ const STC_BASE_CSS = `
   animation: stcSpin 0.8s linear infinite;
 }
 
-/* Search & Tabs Area */
+/* Collapsible Search & Optional Tabs Area (Zero wasted vertical space when collapsed!) */
 #${ROOT_ID} .stc-controls {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 16px 10px;
+  gap: 6px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--stc-line);
   flex-shrink: 0;
 }
 
+#${ROOT_ID} .stc-controls.is-empty {
+  display: none;
+}
+
 #${ROOT_ID} .stc-search-row {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
+}
+
+#${ROOT_ID} .stc-search-row.is-open {
+  display: flex;
+}
+
+#${ROOT_ID} .stc-tabs-row.is-hidden {
+  display: none;
 }
 
 #${ROOT_ID} .stc-search-box {

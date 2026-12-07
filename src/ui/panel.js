@@ -1,10 +1,11 @@
-// Main overlay panel: dual-mode catalog & floors view, contextual search snippets, high-speed batch dock
+// Main overlay panel: slim header, collapsible search, theme-slot cards, high-speed batch dock
 
 const catalogPanel = (() => {
   let rootEl = null;
   let refs = {};
   let isOpen = false;
   let isBatch = false;
+  let isSearchOpen = false;
   let rangeMode = false;
   let rangeStart = null;
   let activeTab = '__all__';
@@ -15,6 +16,7 @@ const catalogPanel = (() => {
   let renderedItems = [];
   let renderToken = 0;
   let searchTimer = null;
+  let currentChar = { name: '目录', avatarUrl: '' };
   const selectedIds = new Set();
 
   const CHUNK_SIZE = 120;
@@ -32,9 +34,10 @@ const catalogPanel = (() => {
     rootEl.innerHTML = `
       <div class="stc-backdrop" data-act="close"></div>
       <div class="stc-shell" role="dialog" aria-modal="true">
-        <div class="stc-brand-bar" data-ref="brandBar"></div>
+        <div class="stc-hero-bg-slot" data-ref="heroSlot"></div>
         <div class="stc-header">
           <div class="stc-header-left">
+            <div class="stc-theme-badge" data-ref="themeBadge"></div>
             <div class="stc-seg" role="tablist">
               <button type="button" class="stc-seg-btn" data-view="catalog">目录</button>
               <button type="button" class="stc-seg-btn" data-view="floors">楼层</button>
@@ -42,32 +45,40 @@ const catalogPanel = (() => {
             <span class="stc-count-badge" data-ref="count">0</span>
           </div>
 
-          <div class="stc-tool-group" data-ref="toolGroup">
-            <div class="stc-tool-extras" data-ref="toolExtras">
-              <button type="button" class="stc-icon-btn" data-tool="density" title="切换形态">
-                <i class="fa-solid fa-bars-staggered"></i>
+          <div class="stc-header-right">
+            <button type="button" class="stc-icon-btn" data-ref="searchToggle" title="搜索">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </button>
+            <button type="button" class="stc-icon-btn" data-ref="batchBtn" title="多选">
+              <i class="fa-solid fa-list-check"></i>
+            </button>
+            <div class="stc-tool-group" data-ref="toolGroup">
+              <div class="stc-tool-extras" data-ref="toolExtras">
+                <button type="button" class="stc-icon-btn" data-tool="density" title="切换形态">
+                  <i class="fa-solid fa-bars-staggered"></i>
+                </button>
+                <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
+                  <i class="fa-solid fa-arrow-down-short-wide"></i>
+                </button>
+                <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
+                  <i class="fa-solid fa-sliders"></i>
+                </button>
+                <button type="button" class="stc-icon-btn" data-tool="refresh" title="刷新并检查更新">
+                  <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+              </div>
+              <button type="button" class="stc-icon-btn" data-tool="toggle-extras" title="更多工具">
+                <i class="fa-solid fa-chevron-left"></i>
               </button>
-              <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
-                <i class="fa-solid fa-arrow-down-short-wide"></i>
-              </button>
-              <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
-                <i class="fa-solid fa-sliders"></i>
-              </button>
-              <button type="button" class="stc-icon-btn" data-tool="refresh" title="刷新并检查更新">
-                <i class="fa-solid fa-arrows-rotate"></i>
+              <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
+                <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
-            <button type="button" class="stc-icon-btn" data-tool="toggle-extras" title="更多工具">
-              <i class="fa-solid fa-chevron-left"></i>
-            </button>
-            <button type="button" class="stc-icon-btn" data-act="close" title="关闭">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
           </div>
         </div>
 
-        <div class="stc-controls">
-          <div class="stc-search-row">
+        <div class="stc-controls" data-ref="controls">
+          <div class="stc-search-row" data-ref="searchRow">
             <div class="stc-search-box">
               <i class="fa-solid fa-magnifying-glass"></i>
               <input type="text" class="stc-search-input" data-ref="search" placeholder="搜索标题、楼层或正文" />
@@ -75,10 +86,6 @@ const catalogPanel = (() => {
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
-            <button type="button" class="stc-quick-batch-btn" data-ref="batchBtn">
-              <i class="fa-solid fa-list-check"></i>
-              <span>多选</span>
-            </button>
           </div>
           <div class="stc-tabs-row" data-ref="tabsRow"></div>
         </div>
@@ -110,8 +117,13 @@ const catalogPanel = (() => {
     `;
 
     refs = {
+      heroSlot: rootEl.querySelector('[data-ref="heroSlot"]'),
+      themeBadge: rootEl.querySelector('[data-ref="themeBadge"]'),
       count: rootEl.querySelector('[data-ref="count"]'),
+      searchToggle: rootEl.querySelector('[data-ref="searchToggle"]'),
       toolGroup: rootEl.querySelector('[data-ref="toolGroup"]'),
+      controls: rootEl.querySelector('[data-ref="controls"]'),
+      searchRow: rootEl.querySelector('[data-ref="searchRow"]'),
       search: rootEl.querySelector('[data-ref="search"]'),
       searchClear: rootEl.querySelector('[data-ref="searchClear"]'),
       batchBtn: rootEl.querySelector('[data-ref="batchBtn"]'),
@@ -134,6 +146,24 @@ const catalogPanel = (() => {
     });
 
     return rootEl;
+  }
+
+  function applyThemeChrome() {
+    if (!rootEl) return;
+    const prefs = store.get();
+    const theme = themeEngine.apply(rootEl, prefs);
+    const charMeta = currentChar;
+
+    if (refs.heroSlot) {
+      const heroHtml = typeof theme?.renderHero === 'function' ? theme.renderHero(charMeta, prefs) : '';
+      refs.heroSlot.innerHTML = heroHtml || '';
+      refs.heroSlot.style.display = heroHtml ? '' : 'none';
+    }
+    if (refs.themeBadge) {
+      const badgeHtml = typeof theme?.renderBadge === 'function' ? theme.renderBadge(charMeta, prefs) : '';
+      refs.themeBadge.innerHTML = badgeHtml || '';
+      refs.themeBadge.style.display = badgeHtml ? '' : 'none';
+    }
   }
 
   function collapseToolbar() {
@@ -159,9 +189,7 @@ const catalogPanel = (() => {
     const prefs = store.get();
     if (prefs.viewMode === 'catalog' && prefs.chapterSelectScope === 'chapter' && !item.isToolCall) {
       const ids = [];
-      const start = item.chapterStartId;
-      const end = item.chapterEndId;
-      for (let k = start; k <= end; k++) ids.push(k);
+      for (let k = item.chapterStartId; k <= item.chapterEndId; k++) ids.push(k);
       return ids;
     }
     if (item.endMesId > item.mesId) {
@@ -183,7 +211,6 @@ const catalogPanel = (() => {
     return 'partial';
   }
 
-  // In-place selection state patching (zero DOM rebuild, zero scroll jump)
   function patchSelectionUI() {
     if (!rootEl) return;
     const prefs = store.get();
@@ -229,6 +256,9 @@ const catalogPanel = (() => {
     rootEl.querySelectorAll('.stc-seg-btn').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.view === prefs.viewMode);
     });
+    refs.searchToggle.classList.toggle('is-active', isSearchOpen || searchQuery.length > 0);
+    refs.searchRow.classList.toggle('is-open', isSearchOpen || searchQuery.length > 0);
+
     const sortIcon = rootEl.querySelector('[data-tool="sort"] i');
     if (sortIcon) {
       sortIcon.className = prefs.sortOrder === 'asc'
@@ -245,6 +275,8 @@ const catalogPanel = (() => {
 
   function renderTabsRow() {
     const prefs = store.get();
+    const searchVisible = isSearchOpen || searchQuery.length > 0;
+
     if (prefs.viewMode === 'floors') {
       const filters = [
         { id: 'all', label: '全部' },
@@ -252,11 +284,13 @@ const catalogPanel = (() => {
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
+      refs.tabsRow.classList.remove('is-hidden');
       refs.tabsRow.innerHTML = filters.map((f) => `
         <button type="button" class="stc-tab-pill ${floorFilter === f.id ? 'is-active' : ''}" data-floor-filter="${f.id}">
           ${f.label}
         </button>
       `).join('');
+      refs.controls.classList.remove('is-empty');
       return;
     }
 
@@ -265,16 +299,26 @@ const catalogPanel = (() => {
       activeTab = '__all__';
     }
 
+    // Hide tabs strip completely when there are no custom tabs (saves precious mobile height!)
+    if (tabs.length === 0) {
+      refs.tabsRow.innerHTML = '';
+      refs.tabsRow.classList.add('is-hidden');
+      refs.controls.classList.toggle('is-empty', !searchVisible);
+      return;
+    }
+
+    refs.tabsRow.classList.remove('is-hidden');
+    refs.controls.classList.remove('is-empty');
     const pills = [
       `<button type="button" class="stc-tab-pill ${activeTab === '__all__' ? 'is-active' : ''}" data-tab="__all__">全部</button>`,
       ...tabs.map((t) => `<button type="button" class="stc-tab-pill ${activeTab === t ? 'is-active' : ''}" data-tab="${escapeHtml(t)}">${escapeHtml(t)}</button>`),
-      ...(tabs.length > 0 ? [`<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>`] : []),
+      `<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>`,
       `<button type="button" class="stc-tab-pill stc-tab-add" data-tab-add title="新建分组"><i class="fa-solid fa-plus"></i></button>`,
     ];
     refs.tabsRow.innerHTML = pills.join('');
   }
 
-  function createRowElement(item, itemIdx, q) {
+  function createRowElement(item, itemIdx, q, theme, density) {
     const row = doc.createElement('div');
     const isCurrent = currentMesId != null && currentMesId >= item.chapterStartId && currentMesId <= item.chapterEndId;
     const selState = isBatch ? getRowSelectionState(item) : 'none';
@@ -297,18 +341,6 @@ const catalogPanel = (() => {
       ? '<i class="fa-solid fa-check"></i>'
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
 
-    const chips = [];
-    chips.push(`<span class="stc-meta-chip stc-meta-floor">${floorLabel}</span>`);
-    if (item.charCount > 0) chips.push(`<span class="stc-meta-chip">${item.charCount} 字</span>`);
-    if (isCurrent) chips.push('<span class="stc-meta-chip is-accent">当前</span>');
-    if (item.kind === 'floor') {
-      chips.push(`<span class="stc-meta-chip">${escapeHtml(item.name)}</span>`);
-    } else if (item.isToolCall) {
-      chips.push('<span class="stc-meta-chip"><i class="fa-solid fa-wrench"></i> 工具</span>');
-    }
-    if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
-    if (item.isHidden) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
-
     let snippetsHtml = '';
     if (q) {
       const hits = extractSnippets(item.fullText, q, 3);
@@ -322,6 +354,34 @@ const catalogPanel = (() => {
         snippetsHtml = `<div class="stc-snippets">${hitRows}</div>`;
       }
     }
+
+    // Use theme-specific structural row renderer in card density!
+    if (density !== 'compact' && typeof theme?.renderRow === 'function') {
+      row.innerHTML = theme.renderRow({
+        item,
+        itemIdx,
+        orderNum: itemIdx + 1,
+        floorLabel,
+        titleHtml,
+        checkInner,
+        isCurrent,
+        snippetsHtml,
+        charMeta: currentChar,
+      });
+      return row;
+    }
+
+    const chips = [];
+    chips.push(`<span class="stc-meta-chip stc-meta-floor">${floorLabel}</span>`);
+    if (item.charCount > 0) chips.push(`<span class="stc-meta-chip">${item.charCount} 字</span>`);
+    if (isCurrent) chips.push('<span class="stc-meta-chip is-accent">当前</span>');
+    if (item.kind === 'floor') {
+      chips.push(`<span class="stc-meta-chip">${escapeHtml(item.name)}</span>`);
+    } else if (item.isToolCall) {
+      chips.push('<span class="stc-meta-chip"><i class="fa-solid fa-wrench"></i> 工具</span>');
+    }
+    if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
+    if (item.isHidden) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
 
     row.innerHTML = `
       <div class="stc-row-main">
@@ -348,6 +408,7 @@ const catalogPanel = (() => {
     if (!rootEl) return;
     const ctx = getSTContext();
     const prefs = store.get();
+    const theme = themeEngine.get(prefs.themeId);
     cachedIndex = buildChatIndex(ctx, prefs);
 
     updateHeaderControls();
@@ -379,13 +440,14 @@ const catalogPanel = (() => {
 
     const q = searchQuery.trim();
     const total = renderedItems.length;
+    const density = prefs.density || 'card';
 
     const appendChunk = (startIdx) => {
       if (token !== renderToken || lifecycle.disposed) return;
       const frag = doc.createDocumentFragment();
       const endIdx = Math.min(total, startIdx + CHUNK_SIZE);
       for (let i = startIdx; i < endIdx; i++) {
-        frag.appendChild(createRowElement(renderedItems[i], i, q));
+        frag.appendChild(createRowElement(renderedItems[i], i, q, theme, density));
       }
       refs.list.appendChild(frag);
 
@@ -589,7 +651,6 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
-    // Collapse floating toolbar on any outside click inside panel
     rootEl.addEventListener('click', (e) => {
       if (!e.target.closest('[data-ref="toolGroup"]')) {
         collapseToolbar();
@@ -599,7 +660,6 @@ const catalogPanel = (() => {
       }
     });
 
-    // Segmented mode switch
     rootEl.querySelector('.stc-seg').addEventListener('click', (e) => {
       const btn = e.target.closest('.stc-seg-btn');
       if (!btn) return;
@@ -609,7 +669,22 @@ const catalogPanel = (() => {
       renderList({ scrollToCurrent: true });
     });
 
-    // Floating GPU toolbar
+    refs.searchToggle.addEventListener('click', () => {
+      isSearchOpen = !isSearchOpen;
+      if (!isSearchOpen && searchQuery) {
+        searchQuery = '';
+        refs.search.value = '';
+        refs.searchClear.classList.remove('is-visible');
+        renderList();
+      } else {
+        updateHeaderControls();
+        renderTabsRow();
+        if (isSearchOpen) {
+          host.setTimeout(() => { try { refs.search.focus(); } catch {} }, 30);
+        }
+      }
+    });
+
     refs.toolGroup.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-tool]');
       if (!btn) return;
@@ -622,8 +697,8 @@ const catalogPanel = (() => {
       } else if (tool === 'density') {
         const next = store.get().density === 'compact' ? 'card' : 'compact';
         store.update({ density: next });
-        themeEngine.apply(rootEl, store.get());
-        updateHeaderControls();
+        applyThemeChrome();
+        renderList({ preserveScroll: true });
         collapseToolbar();
       } else if (tool === 'sort') {
         const next = store.get().sortOrder === 'asc' ? 'desc' : 'asc';
@@ -646,7 +721,6 @@ const catalogPanel = (() => {
       }
     });
 
-    // Search input
     refs.search.addEventListener('input', () => {
       const val = refs.search.value;
       refs.searchClear.classList.toggle('is-visible', val.length > 0);
@@ -665,7 +739,6 @@ const catalogPanel = (() => {
       refs.search.focus();
     });
 
-    // Batch toggle button
     refs.batchBtn.addEventListener('click', () => {
       isBatch = !isBatch;
       if (!isBatch) {
@@ -675,7 +748,6 @@ const catalogPanel = (() => {
       patchSelectionUI();
     });
 
-    // Tabs / floor filter row
     refs.tabsRow.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
@@ -695,7 +767,6 @@ const catalogPanel = (() => {
       }
     });
 
-    // Delegated list clicks & desktop contextmenu
     refs.list.addEventListener('click', async (e) => {
       const goBtn = e.target.closest('[data-go-mes]');
       if (goBtn) {
@@ -739,7 +810,6 @@ const catalogPanel = (() => {
       openRowSheet(item);
     });
 
-    // Batch Dock helpers & actions
     rootEl.querySelector('[data-ref="batchDock"]').addEventListener('click', async (e) => {
       const helper = e.target.closest('[data-batch]');
       if (helper) {
@@ -809,21 +879,19 @@ const catalogPanel = (() => {
       }
     });
 
-    // Settings drawer
     refs.drawerMask.addEventListener('click', closeDrawer);
     bindSettingsDrawerEvents(refs.drawer, {
       closeDrawer,
       onDataChanged: () => renderList({ preserveScroll: true }),
       onThemeChanged: () => {
-        themeEngine.apply(rootEl, store.get());
-        updateHeaderControls();
+        applyThemeChrome();
+        renderList({ preserveScroll: true });
       },
       onEntryChanged: () => syncHostEntries(),
       onCreateTab: handleCreateTab,
       onPruneEmptyTabs: handlePruneEmptyTabs,
     });
 
-    // Escape closes drawer first, then panel
     onHostEvent(doc, 'keydown', (e) => {
       if (!isOpen || e.key !== 'Escape') return;
       if (rootEl.querySelector('.stc-sub-overlay')) return;
@@ -845,7 +913,7 @@ const catalogPanel = (() => {
     }
 
     ensureMounted();
-    themeEngine.apply(rootEl, store.get());
+    currentChar = getCurrentCharMeta();
 
     if (opts.viewMode === 'catalog' || opts.viewMode === 'floors') {
       store.update({ viewMode: opts.viewMode });
@@ -860,6 +928,7 @@ const catalogPanel = (() => {
       isBatch = false;
     }
 
+    applyThemeChrome();
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
     invalidateParseCache();
     renderList({ scrollToCurrent: true });

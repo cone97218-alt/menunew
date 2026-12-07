@@ -1,15 +1,38 @@
-// Theme: X Timeline — Authentic Twitter/X Flat Underline Tabs, Blue Trend Pills & Edge-to-Edge Timeline Feed
+// Theme: X Timeline — Authentic Twitter/X Tweet Feed Cards w/ Avatar, Handle & Engagement Strip
 
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
   swatch: ['#0f1419', '#1d9bf0'],
-  brandHtml: `
-    <div class="stc-x-mast">
-      <span class="stc-x-mark">X</span>
-      <span class="stc-x-sub">TIMELINE</span>
-    </div>
-  `,
+  renderBadge: () => `<span class="stc-x-logo">X</span>`,
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+    const isUser = item.role === 'user';
+    const av = !isUser && charMeta?.avatarUrl
+      ? `<img class="stc-x-av-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      : `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-feather'}"></i>`;
+    const author = escapeHtml(item.name || charMeta?.name || '角色');
+    return `
+      <div class="stc-row-main stc-x-tweet">
+        <span class="stc-check">${checkInner}</span>
+        <div class="stc-x-av">${av}</div>
+        <div class="stc-row-body">
+          <div class="stc-x-head">
+            <span class="stc-x-name">${author}</span>
+            <span class="stc-x-handle">@${floorLabel}</span>
+            ${isCurrent ? '<span class="stc-x-cur"><i class="fa-solid fa-circle-check"></i></span>' : ''}
+            ${item.isHidden ? '<span class="stc-meta-chip is-hidden-tag">已隐藏</span>' : ''}
+          </div>
+          <div class="stc-x-text">${titleHtml}</div>
+          <div class="stc-x-actions">
+            <span><i class="fa-regular fa-comment"></i> ${item.charCount} 字</span>
+            ${item.tab ? `<span><i class="fa-solid fa-hashtag"></i> ${escapeHtml(item.tab)}</span>` : ''}
+          </div>
+        </div>
+        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
+      </div>
+      ${snippetsHtml}
+    `;
+  },
   css: `
 #${ROOT_ID}[data-stc-theme="x-timeline"] {
   --stc-accent: #1d9bf0;
@@ -53,32 +76,12 @@ themeEngine.register({
   --stc-mark-ink: #8fd0ff;
 }
 
-#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-brand-bar {
-  display: block;
-  padding: 8px 16px 2px;
-}
-
-#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-mast {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-mark {
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-logo {
   font-size: 16px;
   font-weight: 900;
-  color: var(--stc-ink);
+  margin-right: 4px;
 }
 
-#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-sub {
-  font-family: var(--stc-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--stc-muted);
-}
-
-/* Native X Flat Underline Switcher */
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg {
   background: transparent;
   border: none;
@@ -90,7 +93,7 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn {
   position: relative;
   border-radius: 0;
-  padding: 6px 4px;
+  padding: 5px 2px;
   background: transparent !important;
   color: var(--stc-muted);
   box-shadow: none !important;
@@ -106,7 +109,7 @@ themeEngine.register({
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -2px;
   height: 3px;
   border-radius: 99px;
   background: #1d9bf0;
@@ -121,19 +124,76 @@ themeEngine.register({
   border: none;
   border-bottom: 1px solid var(--stc-line);
   border-radius: 0;
-  padding: 12px 16px;
+  padding: 11px 14px;
 }
 
-#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-tab-pill {
-  color: #1d9bf0;
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tweet {
+  align-items: flex-start;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-av {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
   background: var(--stc-recessed);
-  font-weight: 700;
+  color: var(--stc-muted);
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 13px;
 }
 
-#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-tab-pill.is-active {
-  background: #1d9bf0;
-  color: #ffffff;
-  border-color: #1d9bf0;
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-av-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-name {
+  font-weight: 700;
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-handle {
+  font-family: var(--stc-mono);
+  font-size: 12px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-cur {
+  color: #1d9bf0;
+  font-size: 12px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-text {
+  font-size: 14px;
+  color: var(--stc-ink);
+  line-height: 1.45;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--stc-muted);
 }
 `,
 });
