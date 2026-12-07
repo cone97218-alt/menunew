@@ -2,8 +2,8 @@
 
 themeEngine.register({
   id: 'paper-journal',
-  name: '信笺手账',
-  swatch: ['#9e3a32', '#f3ead8'],
+  name: 'Paper Journal',
+  swatch: ['#9e3a32', '#d4b483'],
   css: `
 #${ROOT_ID}[data-stc-theme="paper-journal"] {
   --stc-radius-shell: 20px;
