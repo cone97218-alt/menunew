@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 2e9bcf3a | 2026-12-07T05:21:00.755Z
+// ST-Catalog Bundle | build ee799ea1 | 2026-12-07T05:29:02.108Z
 (function () {
   'use strict';
-  const BUILD_HASH = '2e9bcf3a';
+  const BUILD_HASH = 'ee799ea1';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -1248,7 +1248,7 @@ themeEngine.register({
 });
 
 // === src/themes/kindle.js ===
-// Theme: Kindle 墨水屏 — Skeuomorphic Kindle Hardware Chassis (Matte Black Bezel + Bottom Chin w/ Wordmark + Recessed E-Ink Display)
+// Theme: Kindle 墨水屏 — Seamless Skeuomorphic Kindle Chassis (Zero-Seam Matte Black Shell + Tall Chin w/ Wordmark)
 
 themeEngine.register({
   id: 'kindle',
@@ -1302,7 +1302,7 @@ themeEngine.register({
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="kindle"] {
-  --stc-radius-shell: 14px;
+  --stc-radius-shell: 18px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "Georgia", serif;
 }
@@ -1321,9 +1321,9 @@ themeEngine.register({
   --stc-pill-hover: rgba(30, 30, 28, 0.14);
   --stc-line: #d9d8cf;
   --stc-line-strong: #1c1c1a;
-  --stc-kd-bezel: #1b1b1a;
-  --stc-kd-bezel-edge: #2f2f2d;
-  --stc-kd-logo: rgba(255, 255, 255, 0.34);
+  --stc-kd-bezel: #1a1a19;
+  --stc-kd-bezel-edge: #323230;
+  --stc-kd-logo: rgba(255, 255, 255, 0.36);
   --stc-solid: #1e1e1c;
   --stc-solid-ink: #efeee8;
   --stc-mark-bg: rgba(30, 30, 28, 0.16);
@@ -1345,29 +1345,39 @@ themeEngine.register({
   --stc-line: #2d2d2a;
   --stc-line-strong: #4a4a45;
   --stc-kd-bezel: #0d0d0c;
-  --stc-kd-bezel-edge: #242422;
-  --stc-kd-logo: rgba(255, 255, 255, 0.24);
+  --stc-kd-bezel-edge: #272725;
+  --stc-kd-logo: rgba(255, 255, 255, 0.25);
   --stc-solid: #dcdbd5;
   --stc-solid-ink: #161615;
   --stc-mark-bg: rgba(220, 219, 213, 0.2);
   --stc-mark-ink: #ffffff;
 }
 
+/* Entire shell is the matte black Kindle chassis so zero white hairline seam can appear at any DPR */
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
-  border-top: 10px solid var(--stc-kd-bezel);
-  border-left: 9px solid var(--stc-kd-bezel);
-  border-right: 9px solid var(--stc-kd-bezel);
-  border-bottom: 0 solid var(--stc-kd-bezel);
+  background: var(--stc-kd-bezel);
+  padding: 12px 11px 0 11px;
+  border: 1px solid var(--stc-kd-bezel-edge);
   box-shadow:
-    0 20px 44px -12px rgba(0, 0, 0, 0.52),
-    0 0 0 1px var(--stc-kd-bezel-edge),
-    inset 0 1px 4px rgba(0, 0, 0, 0.16);
+    0 22px 48px -12px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-header,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-controls,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-tabs-row,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-list,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-batch-dock {
+  background: var(--stc-shell-bg);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-header {
   height: 42px;
   padding: 0 12px;
   border-bottom: 1px solid var(--stc-line);
+  border-radius: 4px 4px 0 0;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.09);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-bar {
@@ -1481,9 +1491,11 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status {
   padding: 9px 16px 10px;
   border-top: 1px solid var(--stc-line);
+  border-radius: 0 0 4px 4px;
   display: flex;
   flex-direction: column;
   gap: 7px;
+  box-shadow: inset 0 -1px 3px rgba(0, 0, 0, 0.08);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-slider {
@@ -1544,8 +1556,8 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-chin {
-  background: var(--stc-kd-bezel);
-  height: calc(34px + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+  height: calc(48px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   align-items: center;
@@ -1555,11 +1567,16 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-wordmark {
   font-family: "Helvetica Neue", "Arial", sans-serif;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--stc-kd-logo);
   text-transform: lowercase;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"].is-batch .stc-batch-dock {
+  border-radius: 0 0 4px 4px;
+  margin-bottom: 12px;
 }
 `,
 });
@@ -3675,6 +3692,144 @@ themeEngine.register({
 `,
 });
 
+// === src/core/tt-bridge.js ===
+// Optional TauriTavern (TT) bridge: native Store persistence & Rust full-text search
+// Silently degrades to standard SillyTavern when __TAURITAVERN__ is absent.
+
+const TT_MULU_NS = 'twt-mulu';
+const TT_MULU_KEY = 'mulu-meta';
+
+const _ttCache = {
+  chatId: null,
+  meta: null,
+  version: 0,
+  inflight: null,
+};
+
+async function getTTHandle() {
+  try {
+    const tt = host.__TAURITAVERN__ || window.__TAURITAVERN__ || host.top?.__TAURITAVERN__;
+    if (!tt) return null;
+    if (tt.ready) await tt.ready;
+    else if (tt.__TAURITAVERN_MAIN_READY__) await tt.__TAURITAVERN_MAIN_READY__;
+    return tt.api?.chat?.current?.handle?.() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function getCachedTTMeta(chatId) {
+  if (!chatId || _ttCache.chatId !== chatId) return null;
+  return _ttCache.meta;
+}
+
+function getTTMetaVersion() {
+  return _ttCache.version;
+}
+
+function invalidateTTCache() {
+  _ttCache.chatId = null;
+  _ttCache.meta = null;
+  _ttCache.inflight = null;
+  _ttCache.version += 1;
+}
+
+async function syncTTMeta(chatId) {
+  if (!chatId) return null;
+  if (_ttCache.chatId === chatId && _ttCache.meta) return _ttCache.meta;
+  if (_ttCache.inflight && _ttCache.chatId === chatId) return _ttCache.inflight;
+
+  _ttCache.chatId = chatId;
+  _ttCache.inflight = (async () => {
+    const handle = await getTTHandle();
+    if (!handle || !handle.store) return null;
+    try {
+      const keys = await handle.store.listKeys({ namespace: TT_MULU_NS });
+      let data = { tabs: {}, titles: {} };
+      if (Array.isArray(keys) && keys.includes(TT_MULU_KEY)) {
+        const loaded = await handle.store.getJson({ namespace: TT_MULU_NS, key: TT_MULU_KEY });
+        if (loaded && typeof loaded === 'object') {
+          data = {
+            tabs: loaded.tabs && typeof loaded.tabs === 'object' ? loaded.tabs : {},
+            titles: loaded.titles && typeof loaded.titles === 'object' ? loaded.titles : {},
+          };
+        }
+      }
+      if (_ttCache.chatId === chatId) {
+        _ttCache.meta = data;
+        _ttCache.version += 1;
+      }
+      return data;
+    } catch (e) {
+      console.warn('[ST-Catalog] TT store read failed:', e);
+      return null;
+    } finally {
+      _ttCache.inflight = null;
+    }
+  })();
+
+  return _ttCache.inflight;
+}
+
+async function saveTTMeta(chatId, data) {
+  const handle = await getTTHandle();
+  if (!handle || !handle.store) return false;
+  try {
+    await handle.store.setJson({ namespace: TT_MULU_NS, key: TT_MULU_KEY, value: data });
+    _ttCache.chatId = chatId;
+    _ttCache.meta = data;
+    _ttCache.version += 1;
+    return true;
+  } catch (e) {
+    console.warn('[ST-Catalog] TT store write failed:', e);
+    return false;
+  }
+}
+
+async function setTTTabs(chatId, mesIds, tabName) {
+  const handle = await getTTHandle();
+  if (!handle || !handle.store) return false;
+  const meta = (await syncTTMeta(chatId)) || { tabs: {}, titles: {} };
+  meta.tabs = meta.tabs || {};
+  for (const id of mesIds) {
+    if (!tabName) delete meta.tabs[String(id)];
+    else meta.tabs[String(id)] = tabName;
+  }
+  return saveTTMeta(chatId, meta);
+}
+
+async function setTTTitle(chatId, mesId, title) {
+  const handle = await getTTHandle();
+  if (!handle || !handle.store) return false;
+  const meta = (await syncTTMeta(chatId)) || { tabs: {}, titles: {} };
+  meta.titles = meta.titles || {};
+  if (!title) delete meta.titles[String(mesId)];
+  else meta.titles[String(mesId)] = title;
+  return saveTTMeta(chatId, meta);
+}
+
+async function searchTTMessages(query, roleFilter = null) {
+  if (!query || !query.trim()) return null;
+  const handle = await getTTHandle();
+  if (!handle || typeof handle.searchMessages !== 'function') return null;
+  try {
+    const req = { query: query.trim(), limit: 300 };
+    if (roleFilter === 'assistant' || roleFilter === 'user') {
+      req.filters = { role: roleFilter };
+    }
+    const hits = await handle.searchMessages(req);
+    if (!Array.isArray(hits)) return null;
+    const map = new Map();
+    for (const h of hits) {
+      if (typeof h?.index === 'number') map.set(h.index, h);
+    }
+    return map;
+  } catch (e) {
+    console.warn('[ST-Catalog] TT Rust search failed, using JS fallback:', e);
+    return null;
+  }
+}
+
 // === src/core/parser.js ===
 // Cached chat parser: builds catalog chapters & full floor indices with chapter-range mapping
 
@@ -3823,6 +3978,7 @@ function computeChatSignature(ctx, prefs) {
     prefs.wordCountMode || 'clean',
     prefs.wordCountExcludeTags || '',
     prefs.wordCountIncludeTags || '',
+    getTTMetaVersion(),
   ].join('|');
 }
 
@@ -3834,6 +3990,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   }
 
   const chatId = String(ctx?.chatId || 'default');
+  const ttMeta = getCachedTTMeta(chatId);
   const regex = compileUserRegex(prefs.customRegex);
   const hasRegex = Boolean(prefs.customRegex && prefs.customRegex.trim());
   const toolCallMode = prefs.toolCallMode || 'hide';
@@ -3855,7 +4012,8 @@ function buildChatIndex(ctx, prefs, force = false) {
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
     const flatText = singleLineText(cleanText);
-    const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
+    const ttTitle = ttMeta?.titles?.[String(i)];
+    const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
     const charCount = countEffectiveChars(rawText, prefs);
 
@@ -3887,7 +4045,7 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const isTool = isToolCallMessage(msg);
     const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
-    const tab = msg.extra?.twtMuluTab || '';
+    const tab = (ttMeta?.tabs?.[String(i)] ?? msg.extra?.twtMuluTab) || '';
 
     if (isTool) {
       if (toolCallMode === 'hide') continue;
@@ -3954,7 +4112,8 @@ function buildChatIndex(ctx, prefs, force = false) {
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
     const flatText = singleLineText(cleanText);
-    const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
+    const ttTitle = ttMeta?.titles?.[String(i)];
+    const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
     let displayTitle = '';
     if (customTitle) {
@@ -4336,8 +4495,18 @@ async function setMessagesTabBatch(targetIds, tabName) {
   const chat = ctx?.chat;
   if (!chat) return 0;
 
+  const chatId = String(ctx?.chatId || 'default');
+  const validIds = Array.from(new Set(targetIds.map(Number))).filter((id) => !Number.isNaN(id) && id >= 0 && id < chat.length);
+  if (validIds.length === 0) return 0;
+
+  const savedToTT = await setTTTabs(chatId, validIds, tabName);
+  if (savedToTT) {
+    invalidateParseCache();
+    return validIds.length;
+  }
+
   let changed = 0;
-  for (const id of targetIds) {
+  for (const id of validIds) {
     const msg = chat[id];
     if (!msg) continue;
     msg.extra = msg.extra || {};
@@ -4364,7 +4533,14 @@ async function renameMessageTitle(mesId, newTitle) {
   const msg = ctx?.chat?.[mesId];
   if (!msg) return false;
 
+  const chatId = String(ctx?.chatId || 'default');
   const trimmed = String(newTitle || '').trim();
+  const savedToTT = await setTTTitle(chatId, mesId, trimmed);
+  if (savedToTT) {
+    invalidateParseCache();
+    return true;
+  }
+
   msg.extra = msg.extra || {};
   if (!trimmed) {
     delete msg.extra.twtMuluTitle;
@@ -5780,6 +5956,102 @@ const STC_BASE_CSS = `
     padding: 8px 14px;
   }
 }
+
+/* Floating In-Chat Find Bar (Word / Browser Ctrl+F Style) */
+#st-cat-findbar {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translate3d(-50%, -12px, 0);
+  z-index: 2147483005;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 20px);
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: rgb(from var(--SmartThemeBlurTintColor, #1e2026) r g b / 0.96);
+  color: var(--SmartThemeBodyColor, #f1f3f5);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+#st-cat-findbar.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0);
+}
+
+#st-cat-findbar .stc-fb-icon {
+  font-size: 12px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+#st-cat-findbar .stc-fb-query {
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+#st-cat-findbar .stc-fb-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  opacity: 0.78;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#st-cat-findbar .stc-fb-sep {
+  width: 1px;
+  height: 16px;
+  background: currentColor;
+  opacity: 0.18;
+  flex-shrink: 0;
+}
+
+#st-cat-findbar .stc-fb-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12.5px;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease;
+}
+
+#st-cat-findbar .stc-fb-btn:hover,
+#st-cat-findbar .stc-fb-btn:active {
+  background: rgba(128, 128, 128, 0.24);
+}
+
+/* Exact In-Chat Highlighted Match */
+mark.stc-find-hit {
+  background: rgba(250, 204, 21, 0.36);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+mark.stc-find-hit.is-active {
+  background: #f59e0b;
+  color: #111111;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.42);
+}
 `;
 
 // === src/ui/modals.js ===
@@ -5957,6 +6229,230 @@ function openActionSheet({ title, items }) {
     overlay.classList.add('is-open');
   });
 }
+
+// === src/ui/find-bar.js ===
+// Floating Word/Browser-style in-chat Find Bar with exact DOM text highlighting & prev/next navigation
+
+const FINDBAR_ID = 'st-cat-findbar';
+
+const findBar = (() => {
+  let barEl = null;
+  let activeQuery = '';
+  // entries: [{ mesId, occInMes }]
+  let entries = [];
+  let cursor = -1;
+  let markedMarks = [];
+  let onReopenCatalog = null;
+
+  function clearDomHighlights() {
+    if (markedMarks.length === 0) return;
+    const touchedParents = new Set();
+    for (const mark of markedMarks) {
+      try {
+        const parent = mark.parentNode;
+        if (!parent) continue;
+        const textNode = doc.createTextNode(mark.textContent || '');
+        parent.replaceChild(textNode, mark);
+        touchedParents.add(parent);
+      } catch {}
+    }
+    for (const p of touchedParents) {
+      try { p.normalize(); } catch {}
+    }
+    markedMarks = [];
+  }
+
+  function highlightMatchesInMessage(mesEl, query) {
+    clearDomHighlights();
+    if (!mesEl || !query) return [];
+    const container = mesEl.querySelector('.mes_text') || mesEl;
+    const qLower = query.toLowerCase();
+    const qLen = query.length;
+    if (!qLen) return [];
+
+    const textNodes = [];
+    const walker = doc.createTreeWalker(container, host.NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p) return host.NodeFilter.FILTER_REJECT;
+        const tag = p.tagName;
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA' || tag === 'INPUT') {
+          return host.NodeFilter.FILTER_REJECT;
+        }
+        if (!node.nodeValue || !node.nodeValue.toLowerCase().includes(qLower)) {
+          return host.NodeFilter.FILTER_SKIP;
+        }
+        return host.NodeFilter.FILTER_ACCEPT;
+      },
+    });
+
+    let cur;
+    while ((cur = walker.nextNode())) textNodes.push(cur);
+
+    const marks = [];
+    for (const node of textNodes) {
+      const val = node.nodeValue || '';
+      const lower = val.toLowerCase();
+      let idx = 0;
+      let pos;
+      const frag = doc.createDocumentFragment();
+      while ((pos = lower.indexOf(qLower, idx)) !== -1) {
+        if (pos > idx) frag.appendChild(doc.createTextNode(val.slice(idx, pos)));
+        const mark = doc.createElement('mark');
+        mark.className = 'stc-find-hit';
+        mark.textContent = val.slice(pos, pos + qLen);
+        frag.appendChild(mark);
+        marks.push(mark);
+        idx = pos + qLen;
+      }
+      if (idx < val.length) frag.appendChild(doc.createTextNode(val.slice(idx)));
+      if (node.parentNode) node.parentNode.replaceChild(frag, node);
+    }
+
+    markedMarks = marks;
+    return marks;
+  }
+
+  function buildEntriesFromItems(items, query) {
+    const qLower = String(query || '').trim().toLowerCase();
+    if (!qLower || !Array.isArray(items)) return [];
+    const out = [];
+    const seenMes = new Set();
+
+    for (const item of items) {
+      if (!item || seenMes.has(item.mesId)) continue;
+      seenMes.add(item.mesId);
+      const text = String(item.fullText || '').toLowerCase();
+      let pos = 0;
+      let occ = 0;
+      while ((pos = text.indexOf(qLower, pos)) !== -1) {
+        out.push({ mesId: item.mesId, occInMes: occ, charIndex: pos, totalLength: text.length });
+        occ++;
+        pos += qLower.length;
+        if (occ >= 25) break;
+      }
+      if (occ === 0) {
+        out.push({ mesId: item.mesId, occInMes: 0, charIndex: 0, totalLength: text.length });
+      }
+    }
+    return out;
+  }
+
+  function updateBarUI() {
+    if (!barEl) return;
+    const qEl = barEl.querySelector('[data-fb="query"]');
+    const cntEl = barEl.querySelector('[data-fb="count"]');
+    if (qEl) qEl.textContent = activeQuery;
+    if (cntEl) cntEl.textContent = entries.length > 0 ? `${cursor + 1}/${entries.length}` : '0/0';
+  }
+
+  async function focusCurrent() {
+    if (cursor < 0 || cursor >= entries.length) return;
+    const entry = entries[cursor];
+    updateBarUI();
+
+    const targetMes = await ensureMessageLoaded(entry.mesId);
+    if (!targetMes) {
+      await jumpToMessage(entry.mesId, { charIndex: entry.charIndex, totalLength: entry.totalLength });
+      return;
+    }
+
+    // Highlight exact text occurrences in DOM and center the exact occurrence
+    const marks = highlightMatchesInMessage(targetMes, activeQuery);
+    if (marks.length > 0) {
+      const targetMark = marks[Math.min(entry.occInMes, marks.length - 1)];
+      for (const m of marks) m.classList.remove('is-active');
+      targetMark.classList.add('is-active');
+      targetMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      await jumpToMessage(entry.mesId, { charIndex: entry.charIndex, totalLength: entry.totalLength });
+    }
+  }
+
+  function ensureBar() {
+    if (barEl && doc.body.contains(barEl)) return barEl;
+    barEl = doc.createElement('div');
+    barEl.id = FINDBAR_ID;
+    barEl.innerHTML = `
+      <span class="stc-fb-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+      <span class="stc-fb-query" data-fb="query"></span>
+      <span class="stc-fb-count" data-fb="count">0/0</span>
+      <span class="stc-fb-sep"></span>
+      <button type="button" class="stc-fb-btn" data-fb-act="prev" title="上一处"><i class="fa-solid fa-chevron-up"></i></button>
+      <button type="button" class="stc-fb-btn" data-fb-act="next" title="下一处"><i class="fa-solid fa-chevron-down"></i></button>
+      <button type="button" class="stc-fb-btn stc-fb-toc" data-fb-act="toc" title="返回目录"><i class="fa-solid fa-bars"></i></button>
+      <button type="button" class="stc-fb-btn" data-fb-act="close" title="关闭查找"><i class="fa-solid fa-xmark"></i></button>
+    `;
+
+    ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evt) => {
+      barEl.addEventListener(evt, (e) => e.stopPropagation(), { signal: lifecycle.signal });
+    });
+
+    barEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-fb-act]');
+      if (!btn) return;
+      const act = btn.dataset.fbAct;
+      if (act === 'prev' && entries.length > 0) {
+        cursor = (cursor - 1 + entries.length) % entries.length;
+        focusCurrent();
+      } else if (act === 'next' && entries.length > 0) {
+        cursor = (cursor + 1) % entries.length;
+        focusCurrent();
+      } else if (act === 'toc') {
+        const reopen = onReopenCatalog;
+        if (typeof reopen === 'function') reopen();
+      } else if (act === 'close') {
+        close();
+      }
+    }, { signal: lifecycle.signal });
+
+    doc.body.appendChild(barEl);
+    return barEl;
+  }
+
+  async function open({ query, items, targetMesId, targetCharIndex = 0, reopenCatalog }) {
+    const q = String(query || '').trim();
+    if (!q) return;
+    onReopenCatalog = reopenCatalog || null;
+    activeQuery = q;
+    entries = buildEntriesFromItems(items, q);
+    if (entries.length === 0) {
+      entries = [{ mesId: Number(targetMesId), occInMes: 0, charIndex: targetCharIndex, totalLength: 0 }];
+    }
+
+    // Find closest entry matching targetMesId & targetCharIndex
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < entries.length; i++) {
+      if (entries[i].mesId !== Number(targetMesId)) continue;
+      const dist = Math.abs((entries[i].charIndex || 0) - Number(targetCharIndex || 0));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    cursor = bestIdx;
+
+    ensureBar();
+    barEl.classList.add('is-open');
+    await focusCurrent();
+  }
+
+  function close() {
+    clearDomHighlights();
+    activeQuery = '';
+    entries = [];
+    cursor = -1;
+    if (barEl) {
+      barEl.remove();
+      barEl = null;
+    }
+  }
+
+  lifecycle.onDispose(close);
+
+  return { open, close };
+})();
 
 // === src/ui/settings-drawer.js ===
 // Slide-over settings drawer inside the catalog shell
@@ -7088,8 +7584,20 @@ const catalogPanel = (() => {
         const mesId = Number(goBtn.dataset.goMes);
         const charIndex = Number(goBtn.dataset.goChar || 0);
         const totalLength = Number(goBtn.dataset.goLen || 0);
+        const q = searchQuery.trim();
+        const itemsSnap = renderedItems.slice();
         close();
-        await jumpToMessage(mesId, { charIndex, totalLength });
+        if (q) {
+          await findBar.open({
+            query: q,
+            items: itemsSnap,
+            targetMesId: mesId,
+            targetCharIndex: charIndex,
+            reopenCatalog: () => open(),
+          });
+        } else {
+          await jumpToMessage(mesId, { charIndex, totalLength });
+        }
         return;
       }
 
@@ -7243,6 +7751,13 @@ const catalogPanel = (() => {
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
     invalidateParseCache();
     renderList({ scrollToCurrent: true });
+
+    const chatId = String(ctx?.chatId || 'default');
+    syncTTMeta(chatId).then((meta) => {
+      if (!meta || !isOpen || lifecycle.disposed) return;
+      invalidateParseCache();
+      renderList({ preserveScroll: true });
+    });
 
     isOpen = true;
     void rootEl.offsetWidth;
@@ -7433,7 +7948,11 @@ function bindSTEvents() {
   const et = ctx?.eventTypes;
   if (!es || !et) return;
 
-  const onChatChange = () => invalidateParseCache();
+  const onChatChange = () => {
+    invalidateParseCache();
+    invalidateTTCache();
+    findBar.close();
+  };
   const events = [
     et.CHAT_CHANGED,
     et.MESSAGE_RECEIVED,

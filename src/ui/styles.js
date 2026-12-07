@@ -1280,4 +1280,100 @@ const STC_BASE_CSS = `
     padding: 8px 14px;
   }
 }
+
+/* Floating In-Chat Find Bar (Word / Browser Ctrl+F Style) */
+#st-cat-findbar {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translate3d(-50%, -12px, 0);
+  z-index: 2147483005;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 20px);
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: rgb(from var(--SmartThemeBlurTintColor, #1e2026) r g b / 0.96);
+  color: var(--SmartThemeBodyColor, #f1f3f5);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+#st-cat-findbar.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(-50%, 0, 0);
+}
+
+#st-cat-findbar .stc-fb-icon {
+  font-size: 12px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+#st-cat-findbar .stc-fb-query {
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+#st-cat-findbar .stc-fb-count {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  opacity: 0.78;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#st-cat-findbar .stc-fb-sep {
+  width: 1px;
+  height: 16px;
+  background: currentColor;
+  opacity: 0.18;
+  flex-shrink: 0;
+}
+
+#st-cat-findbar .stc-fb-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12.5px;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease;
+}
+
+#st-cat-findbar .stc-fb-btn:hover,
+#st-cat-findbar .stc-fb-btn:active {
+  background: rgba(128, 128, 128, 0.24);
+}
+
+/* Exact In-Chat Highlighted Match */
+mark.stc-find-hit {
+  background: rgba(250, 204, 21, 0.36);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+mark.stc-find-hit.is-active {
+  background: #f59e0b;
+  color: #111111;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.42);
+}
 `;

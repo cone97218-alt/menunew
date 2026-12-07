@@ -76,8 +76,18 @@ async function setMessagesTabBatch(targetIds, tabName) {
   const chat = ctx?.chat;
   if (!chat) return 0;
 
+  const chatId = String(ctx?.chatId || 'default');
+  const validIds = Array.from(new Set(targetIds.map(Number))).filter((id) => !Number.isNaN(id) && id >= 0 && id < chat.length);
+  if (validIds.length === 0) return 0;
+
+  const savedToTT = await setTTTabs(chatId, validIds, tabName);
+  if (savedToTT) {
+    invalidateParseCache();
+    return validIds.length;
+  }
+
   let changed = 0;
-  for (const id of targetIds) {
+  for (const id of validIds) {
     const msg = chat[id];
     if (!msg) continue;
     msg.extra = msg.extra || {};
@@ -104,7 +114,14 @@ async function renameMessageTitle(mesId, newTitle) {
   const msg = ctx?.chat?.[mesId];
   if (!msg) return false;
 
+  const chatId = String(ctx?.chatId || 'default');
   const trimmed = String(newTitle || '').trim();
+  const savedToTT = await setTTTitle(chatId, mesId, trimmed);
+  if (savedToTT) {
+    invalidateParseCache();
+    return true;
+  }
+
   msg.extra = msg.extra || {};
   if (!trimmed) {
     delete msg.extra.twtMuluTitle;

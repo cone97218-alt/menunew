@@ -6,7 +6,11 @@ function bindSTEvents() {
   const et = ctx?.eventTypes;
   if (!es || !et) return;
 
-  const onChatChange = () => invalidateParseCache();
+  const onChatChange = () => {
+    invalidateParseCache();
+    invalidateTTCache();
+    findBar.close();
+  };
   const events = [
     et.CHAT_CHANGED,
     et.MESSAGE_RECEIVED,

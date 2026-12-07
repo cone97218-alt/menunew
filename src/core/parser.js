@@ -145,6 +145,7 @@ function computeChatSignature(ctx, prefs) {
     prefs.wordCountMode || 'clean',
     prefs.wordCountExcludeTags || '',
     prefs.wordCountIncludeTags || '',
+    getTTMetaVersion(),
   ].join('|');
 }
 
@@ -156,6 +157,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   }
 
   const chatId = String(ctx?.chatId || 'default');
+  const ttMeta = getCachedTTMeta(chatId);
   const regex = compileUserRegex(prefs.customRegex);
   const hasRegex = Boolean(prefs.customRegex && prefs.customRegex.trim());
   const toolCallMode = prefs.toolCallMode || 'hide';
@@ -177,7 +179,8 @@ function buildChatIndex(ctx, prefs, force = false) {
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
     const flatText = singleLineText(cleanText);
-    const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
+    const ttTitle = ttMeta?.titles?.[String(i)];
+    const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
     const charCount = countEffectiveChars(rawText, prefs);
 
@@ -209,7 +212,7 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const isTool = isToolCallMessage(msg);
     const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
-    const tab = msg.extra?.twtMuluTab || '';
+    const tab = (ttMeta?.tabs?.[String(i)] ?? msg.extra?.twtMuluTab) || '';
 
     if (isTool) {
       if (toolCallMode === 'hide') continue;
@@ -276,7 +279,8 @@ function buildChatIndex(ctx, prefs, force = false) {
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cleanText = cleanMessageText(rawText);
     const flatText = singleLineText(cleanText);
-    const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
+    const ttTitle = ttMeta?.titles?.[String(i)];
+    const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
     let displayTitle = '';
     if (customTitle) {

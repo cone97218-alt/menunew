@@ -1,4 +1,4 @@
-// Theme: Kindle 墨水屏 — Skeuomorphic Kindle Hardware Chassis (Matte Black Bezel + Bottom Chin w/ Wordmark + Recessed E-Ink Display)
+// Theme: Kindle 墨水屏 — Seamless Skeuomorphic Kindle Chassis (Zero-Seam Matte Black Shell + Tall Chin w/ Wordmark)
 
 themeEngine.register({
   id: 'kindle',
@@ -52,7 +52,7 @@ themeEngine.register({
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="kindle"] {
-  --stc-radius-shell: 14px;
+  --stc-radius-shell: 18px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "Georgia", serif;
 }
@@ -71,9 +71,9 @@ themeEngine.register({
   --stc-pill-hover: rgba(30, 30, 28, 0.14);
   --stc-line: #d9d8cf;
   --stc-line-strong: #1c1c1a;
-  --stc-kd-bezel: #1b1b1a;
-  --stc-kd-bezel-edge: #2f2f2d;
-  --stc-kd-logo: rgba(255, 255, 255, 0.34);
+  --stc-kd-bezel: #1a1a19;
+  --stc-kd-bezel-edge: #323230;
+  --stc-kd-logo: rgba(255, 255, 255, 0.36);
   --stc-solid: #1e1e1c;
   --stc-solid-ink: #efeee8;
   --stc-mark-bg: rgba(30, 30, 28, 0.16);
@@ -95,29 +95,39 @@ themeEngine.register({
   --stc-line: #2d2d2a;
   --stc-line-strong: #4a4a45;
   --stc-kd-bezel: #0d0d0c;
-  --stc-kd-bezel-edge: #242422;
-  --stc-kd-logo: rgba(255, 255, 255, 0.24);
+  --stc-kd-bezel-edge: #272725;
+  --stc-kd-logo: rgba(255, 255, 255, 0.25);
   --stc-solid: #dcdbd5;
   --stc-solid-ink: #161615;
   --stc-mark-bg: rgba(220, 219, 213, 0.2);
   --stc-mark-ink: #ffffff;
 }
 
+/* Entire shell is the matte black Kindle chassis so zero white hairline seam can appear at any DPR */
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
-  border-top: 10px solid var(--stc-kd-bezel);
-  border-left: 9px solid var(--stc-kd-bezel);
-  border-right: 9px solid var(--stc-kd-bezel);
-  border-bottom: 0 solid var(--stc-kd-bezel);
+  background: var(--stc-kd-bezel);
+  padding: 12px 11px 0 11px;
+  border: 1px solid var(--stc-kd-bezel-edge);
   box-shadow:
-    0 20px 44px -12px rgba(0, 0, 0, 0.52),
-    0 0 0 1px var(--stc-kd-bezel-edge),
-    inset 0 1px 4px rgba(0, 0, 0, 0.16);
+    0 22px 48px -12px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-header,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-controls,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-tabs-row,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-list,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-batch-dock {
+  background: var(--stc-shell-bg);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-header {
   height: 42px;
   padding: 0 12px;
   border-bottom: 1px solid var(--stc-line);
+  border-radius: 4px 4px 0 0;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.09);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-bar {
@@ -231,9 +241,11 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status {
   padding: 9px 16px 10px;
   border-top: 1px solid var(--stc-line);
+  border-radius: 0 0 4px 4px;
   display: flex;
   flex-direction: column;
   gap: 7px;
+  box-shadow: inset 0 -1px 3px rgba(0, 0, 0, 0.08);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-slider {
@@ -294,8 +306,8 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-chin {
-  background: var(--stc-kd-bezel);
-  height: calc(34px + env(safe-area-inset-bottom, 0px));
+  background: transparent;
+  height: calc(48px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   align-items: center;
@@ -305,11 +317,16 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-wordmark {
   font-family: "Helvetica Neue", "Arial", sans-serif;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   color: var(--stc-kd-logo);
   text-transform: lowercase;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"].is-batch .stc-batch-dock {
+  border-radius: 0 0 4px 4px;
+  margin-bottom: 12px;
 }
 `,
 });

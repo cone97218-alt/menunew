@@ -814,8 +814,20 @@ const catalogPanel = (() => {
         const mesId = Number(goBtn.dataset.goMes);
         const charIndex = Number(goBtn.dataset.goChar || 0);
         const totalLength = Number(goBtn.dataset.goLen || 0);
+        const q = searchQuery.trim();
+        const itemsSnap = renderedItems.slice();
         close();
-        await jumpToMessage(mesId, { charIndex, totalLength });
+        if (q) {
+          await findBar.open({
+            query: q,
+            items: itemsSnap,
+            targetMesId: mesId,
+            targetCharIndex: charIndex,
+            reopenCatalog: () => open(),
+          });
+        } else {
+          await jumpToMessage(mesId, { charIndex, totalLength });
+        }
         return;
       }
 
@@ -969,6 +981,13 @@ const catalogPanel = (() => {
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
     invalidateParseCache();
     renderList({ scrollToCurrent: true });
+
+    const chatId = String(ctx?.chatId || 'default');
+    syncTTMeta(chatId).then((meta) => {
+      if (!meta || !isOpen || lifecycle.disposed) return;
+      invalidateParseCache();
+      renderList({ preserveScroll: true });
+    });
 
     isOpen = true;
     void rootEl.offsetWidth;
