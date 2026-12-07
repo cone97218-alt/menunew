@@ -1,13 +1,19 @@
-// Theme: Veil Atelier — Editorial warm-stone / charcoal, serif + mono, subtle dashed dividers
+// Theme: Veil Atelier — Editorial Fashion Magazine Masthead, Dashed Dividers & Serif + Mono Pairing
 
 themeEngine.register({
   id: 'veil-atelier',
   name: 'Veil Atelier',
   swatch: ['#27272a', '#a1a1aa'],
+  brandHtml: `
+    <div class="stc-va-mast">
+      <span class="stc-va-kicker">ATELIER · ARCHIVE</span>
+      <span class="stc-va-name">Veil</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="veil-atelier"] {
   --stc-radius-shell: 22px;
-  --stc-radius-card: 12px;
+  --stc-radius-card: 10px;
   --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
 }
 
@@ -49,6 +55,33 @@ themeEngine.register({
   --stc-solid-ink: #141417;
   --stc-mark-bg: rgba(241, 240, 238, 0.2);
   --stc-mark-ink: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-brand-bar {
+  display: block;
+  padding: 10px 16px 6px;
+  border-bottom: 1px dashed var(--stc-line-strong);
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-mast {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-kicker {
+  font-family: var(--stc-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-name {
+  font-family: var(--stc-serif);
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 600;
 }
 
 #${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-controls {

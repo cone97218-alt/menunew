@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 1117e967 | 2026-12-07T03:58:29.719Z
+// ST-Catalog Bundle | build b029aced | 2026-12-07T04:09:14.350Z
 (function () {
   'use strict';
-  const BUILD_HASH = '1117e967';
+  const BUILD_HASH = 'b029aced';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -39,11 +39,15 @@ const REGEX_PRESETS = [
 const DEFAULT_PREFS = {
   viewMode: 'catalog',        // 'catalog' | 'floors'
   density: 'card',            // 'card' | 'compact'
+  windowMode: 'modal',        // 'modal' | 'fullscreen'
   sortOrder: 'asc',           // 'asc' | 'desc'
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
   toolCallMode: 'hide',       // 'hide' | 'merge' | 'show'
+  wordCountMode: 'clean',     // 'clean' | 'raw'
+  wordCountExcludeTags: 'think, details, status, tips, disclaimer',
+  wordCountIncludeTags: '',
   chapterSelectScope: 'chapter', // 'chapter' | 'single'
   showExtMenuEntry: true,
   showQrToc: false,
@@ -385,7 +389,13 @@ const themeEngine = (() => {
       rootEl.setAttribute('data-stc-theme', theme ? theme.id : 'smart-default');
       rootEl.setAttribute('data-stc-mode', mode);
       rootEl.setAttribute('data-stc-density', prefs?.density || 'card');
+      rootEl.setAttribute('data-stc-window', prefs?.windowMode || 'modal');
       rootEl.setAttribute('data-stc-scrollbar', prefs?.hideScrollbar === false ? 'visible' : 'hidden');
+      const brandBar = rootEl.querySelector('[data-ref="brandBar"]');
+      if (brandBar) {
+        brandBar.innerHTML = theme?.brandHtml || '';
+        brandBar.style.display = theme?.brandHtml ? '' : 'none';
+      }
     }
     trackStyle(STYLE_THEME_ID, theme?.css || '');
   }
@@ -418,16 +428,22 @@ themeEngine.register({
 });
 
 // === src/themes/veil-atelier.js ===
-// Theme: Veil Atelier — Editorial warm-stone / charcoal, serif + mono, subtle dashed dividers
+// Theme: Veil Atelier — Editorial Fashion Magazine Masthead, Dashed Dividers & Serif + Mono Pairing
 
 themeEngine.register({
   id: 'veil-atelier',
   name: 'Veil Atelier',
   swatch: ['#27272a', '#a1a1aa'],
+  brandHtml: `
+    <div class="stc-va-mast">
+      <span class="stc-va-kicker">ATELIER · ARCHIVE</span>
+      <span class="stc-va-name">Veil</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="veil-atelier"] {
   --stc-radius-shell: 22px;
-  --stc-radius-card: 12px;
+  --stc-radius-card: 10px;
   --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
 }
 
@@ -471,6 +487,33 @@ themeEngine.register({
   --stc-mark-ink: #ffffff;
 }
 
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-brand-bar {
+  display: block;
+  padding: 10px 16px 6px;
+  border-bottom: 1px dashed var(--stc-line-strong);
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-mast {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-kicker {
+  font-family: var(--stc-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-name {
+  font-family: var(--stc-serif);
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 600;
+}
+
 #${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-controls {
   border-bottom: 1px dashed var(--stc-line-strong);
 }
@@ -483,12 +526,18 @@ themeEngine.register({
 });
 
 // === src/themes/ins-lux.js ===
-// Theme: Ins-Lux — Sleek Instagram-Couture Monochrome + Gradient Accent Highlights
+// Theme: Ins-Lux — Sleek Instagram-Couture Gradient Emblem Ring & Luxury Monochrome Surface
 
 themeEngine.register({
   id: 'ins-lux',
   name: 'Ins-Lux',
   swatch: ['#fa7e1e', '#d62976'],
+  brandHtml: `
+    <div class="stc-ins-mast">
+      <span class="stc-ins-ring"><i class="fa-regular fa-gem"></i></span>
+      <span class="stc-ins-title">Ins-Lux</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="ins-lux"] {
   --stc-radius-shell: 26px;
@@ -536,9 +585,33 @@ themeEngine.register({
   --stc-mark-ink: #ffc1d6;
 }
 
-#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-row.is-current {
-  border-color: #d62976;
-  box-shadow: inset 3px 0 0 #d62976;
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-brand-bar {
+  display: block;
+  padding: 10px 16px 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-ins-mast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-ins-ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--stc-ins-grad);
+  color: #ffffff;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-ins-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 #${ROOT_ID}[data-stc-theme="ins-lux"] .stc-tab-pill.is-active {
@@ -546,22 +619,33 @@ themeEngine.register({
   border-color: transparent;
   color: #ffffff;
 }
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-row.is-current {
+  border-color: #d62976;
+  box-shadow: inset 3px 0 0 #d62976;
+}
 `,
 });
 
 // === src/themes/x-timeline.js ===
-// Theme: X Timeline — Authentic Twitter/X Clean Feed & Signature Blue (#1d9bf0)
+// Theme: X Timeline — Authentic Twitter/X Flat Underline Tabs, Blue Trend Pills & Edge-to-Edge Timeline Feed
 
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
   swatch: ['#0f1419', '#1d9bf0'],
+  brandHtml: `
+    <div class="stc-x-mast">
+      <span class="stc-x-mark">X</span>
+      <span class="stc-x-sub">TIMELINE</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="x-timeline"] {
   --stc-accent: #1d9bf0;
   --stc-solid: #1d9bf0;
   --stc-solid-ink: #ffffff;
-  --stc-radius-shell: 18px;
+  --stc-radius-shell: 16px;
   --stc-radius-card: 0px;
 }
 
@@ -599,6 +683,65 @@ themeEngine.register({
   --stc-mark-ink: #8fd0ff;
 }
 
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-brand-bar {
+  display: block;
+  padding: 8px 16px 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-mast {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-mark {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-sub {
+  font-family: var(--stc-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--stc-muted);
+}
+
+/* Native X Flat Underline Switcher */
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 14px;
+  border-radius: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn {
+  position: relative;
+  border-radius: 0;
+  padding: 6px 4px;
+  background: transparent !important;
+  color: var(--stc-muted);
+  box-shadow: none !important;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn.is-active {
+  color: var(--stc-ink);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: #1d9bf0;
+}
+
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-list {
   padding: 0 0 14px;
   gap: 0;
@@ -614,6 +757,7 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-tab-pill {
   color: #1d9bf0;
   background: var(--stc-recessed);
+  font-weight: 700;
 }
 
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-tab-pill.is-active {
@@ -625,16 +769,22 @@ themeEngine.register({
 });
 
 // === src/themes/ao3-archive.js ===
-// Theme: AO3 Archive — Iconic Brick-Red Header (#990000) & Official Reversi Dark Mode
+// Theme: AO3 Archive — Iconic Brick-Red Masthead (#990000), Inset Controls, Serif Work Blurbs & Official Reversi Dark
 
 themeEngine.register({
   id: 'ao3-archive',
   name: 'AO3 Archive',
   swatch: ['#990000', '#5a0000'],
+  brandHtml: `
+    <div class="stc-ao3-mast">
+      <i class="fa-solid fa-feather-pointed"></i>
+      <span class="stc-ao3-wordmark">Archive of Our Own</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="ao3-archive"] {
   --stc-radius-shell: 4px;
-  --stc-radius-card: 3px;
+  --stc-radius-card: 2px;
   --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
 }
 
@@ -644,104 +794,126 @@ themeEngine.register({
   --stc-faint: #777777;
   --stc-accent: #990000;
   --stc-ao3-bar: #990000;
+  --stc-ao3-head: #f0f0f0;
   --stc-shell-bg: #ffffff;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #fcfafa;
-  --stc-recessed: #f2f2f2;
-  --stc-pill: rgba(153, 0, 0, 0.08);
+  --stc-card-hover: #fcf8f8;
+  --stc-recessed: #f4f4f4;
+  --stc-pill: rgba(153, 0, 0, 0.07);
   --stc-pill-hover: rgba(153, 0, 0, 0.14);
-  --stc-line: #d4d4d4;
+  --stc-line: #cccccc;
   --stc-line-strong: #990000;
   --stc-solid: #990000;
   --stc-solid-ink: #ffffff;
-  --stc-mark-bg: rgba(153, 0, 0, 0.16);
+  --stc-mark-bg: rgba(153, 0, 0, 0.15);
   --stc-mark-ink: #7a0000;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"][data-stc-mode="dark"] {
-  --stc-ink: #e0e0e0;
+  --stc-ink: #e2e2e2;
   --stc-muted: #b0b0b0;
-  --stc-faint: #888888;
-  --stc-accent: #c84b4b;
-  --stc-ao3-bar: #6b1515;
+  --stc-faint: #848484;
+  --stc-accent: #d45555;
+  --stc-ao3-bar: #6e1414;
+  --stc-ao3-head: #2a2a2a;
   --stc-shell-bg: #222222;
-  --stc-drawer-bg: #252525;
+  --stc-drawer-bg: #262626;
   --stc-card: #2c2c2c;
-  --stc-card-hover: #333333;
+  --stc-card-hover: #343434;
   --stc-recessed: #303030;
   --stc-pill: rgba(255, 255, 255, 0.08);
-  --stc-pill-hover: rgba(200, 75, 75, 0.2);
+  --stc-pill-hover: rgba(212, 85, 85, 0.2);
   --stc-line: #444444;
   --stc-line-strong: #c84b4b;
   --stc-solid: #990000;
   --stc-solid-ink: #ffffff;
-  --stc-mark-bg: rgba(200, 75, 75, 0.26);
-  --stc-mark-ink: #ffb3b3;
+  --stc-mark-bg: rgba(212, 85, 85, 0.26);
+  --stc-mark-ink: #ffc2c2;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-brand-bar {
+  display: block;
+  background: var(--stc-ao3-bar);
+  color: #ffffff;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-mast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--stc-serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header {
-  background: var(--stc-ao3-bar);
-  color: #ffffff;
-  padding: 12px 16px;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-seg {
-  background: rgba(0, 0, 0, 0.22);
-  border-color: rgba(255, 255, 255, 0.24);
-  border-radius: 3px;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-seg-btn {
-  color: rgba(255, 255, 255, 0.8);
-  border-radius: 2px;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-seg-btn.is-active {
-  background: #ffffff;
-  color: #990000;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-count-badge {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  border-radius: 3px;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header > .stc-tool-group > .stc-icon-btn {
-  color: #ffffff;
+  background: var(--stc-ao3-head);
+  border-bottom: 1px solid var(--stc-line);
+  padding: 8px 14px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-controls {
-  padding-top: 10px;
+  background: var(--stc-ao3-head);
+  padding: 8px 14px 10px;
 }
 
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-seg,
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-seg-btn,
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-search-box,
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-quick-batch-btn,
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-tab-pill,
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-btn {
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-btn,
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-count-badge,
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-tool-group {
   border-radius: 3px;
   font-family: var(--stc-serif);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-search-box {
+  background: var(--stc-shell-bg);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row {
+  border-radius: 2px;
+  border: 1px solid var(--stc-line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row-title {
   font-family: var(--stc-serif);
+  color: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row:hover .stc-row-title {
+  text-decoration: underline;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-meta-chip {
+  border-radius: 2px;
+  border: 1px solid var(--stc-line);
+  background: var(--stc-recessed);
 }
 `,
 });
 
 // === src/themes/jjwxc.js ===
-// Theme: 晋江文学城 (JJWXC) — Signature Emerald Top Bar (#269f7d) & Plum-Blossom Red Accents
+// Theme: 晋江文学城 (JJWXC) — Emerald Masthead (#269f7d), Plum-Blossom Red Accent & Mint-Cloud Reader Cards
 
 themeEngine.register({
   id: 'jjwxc',
   name: '晋江文学城',
   swatch: ['#269f7d', '#e55656'],
+  brandHtml: `
+    <div class="stc-jj-mast">
+      <span class="stc-jj-logo"><i class="fa-solid fa-book-bookmark"></i> 晋江文学城</span>
+      <span class="stc-jj-flower"><i class="fa-solid fa-fan"></i></span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="jjwxc"] {
   --stc-jj-green: #269f7d;
@@ -755,99 +927,114 @@ themeEngine.register({
   --stc-muted: #66706d;
   --stc-faint: #949e9b;
   --stc-accent: #269f7d;
-  --stc-shell-bg: #f6f8f7;
+  --stc-shell-bg: #f4f8f6;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #f3fbf8;
-  --stc-recessed: #edf4f1;
+  --stc-card-hover: #f2fbf8;
+  --stc-recessed: #eaf3ef;
   --stc-pill: rgba(38, 159, 125, 0.09);
   --stc-pill-hover: rgba(38, 159, 125, 0.16);
-  --stc-line: #e4ece9;
-  --stc-line-strong: rgba(38, 159, 125, 0.35);
+  --stc-line: #dfebe6;
+  --stc-line-strong: rgba(38, 159, 125, 0.38);
   --stc-solid: #269f7d;
   --stc-solid-ink: #ffffff;
-  --stc-mark-bg: rgba(229, 86, 86, 0.18);
+  --stc-mark-bg: rgba(229, 86, 86, 0.16);
   --stc-mark-ink: #c93838;
 }
 
 #${ROOT_ID}[data-stc-theme="jjwxc"][data-stc-mode="dark"] {
-  --stc-jj-green: #182320;
-  --stc-jj-flower: #d9382e;
-  --stc-ink: #b8bab9;
-  --stc-muted: #808482;
-  --stc-faint: #585c5a;
+  --stc-jj-green: #162420;
+  --stc-jj-flower: #d9463e;
+  --stc-ink: #c4c9c7;
+  --stc-muted: #828c88;
+  --stc-faint: #58615d;
   --stc-accent: #3a9b82;
-  --stc-shell-bg: #141414;
-  --stc-drawer-bg: #181918;
-  --stc-card: #1b1c1b;
-  --stc-card-hover: #222423;
-  --stc-recessed: #171817;
+  --stc-shell-bg: #131514;
+  --stc-drawer-bg: #181b1a;
+  --stc-card: #1b1f1e;
+  --stc-card-hover: #232927;
+  --stc-recessed: #171a19;
   --stc-pill: rgba(58, 155, 130, 0.14);
   --stc-pill-hover: rgba(58, 155, 130, 0.24);
   --stc-line: rgba(255, 255, 255, 0.08);
   --stc-line-strong: #276d5b;
   --stc-solid: #3a9b82;
-  --stc-solid-ink: #101413;
-  --stc-mark-bg: rgba(217, 56, 46, 0.24);
-  --stc-mark-ink: #ff9c96;
+  --stc-solid-ink: #0f1412;
+  --stc-mark-bg: rgba(217, 70, 62, 0.24);
+  --stc-mark-ink: #ffa6a1;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-brand-bar {
+  display: block;
+  background: var(--stc-jj-green);
+  color: #ffffff;
+  padding: 9px 16px;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-flower {
+  color: var(--stc-jj-flower);
+  background: rgba(255, 255, 255, 0.92);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
 }
 
 #${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header {
-  background: var(--stc-jj-green);
-  color: #ffffff;
-  padding: 12px 16px;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-seg {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-seg-btn {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-seg-btn.is-active {
-  background: #ffffff;
-  color: #1b8869;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-count-badge {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-header > .stc-tool-group > .stc-icon-btn {
-  color: #ffffff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--stc-accent) 12%, var(--stc-card)) 0%, var(--stc-card) 100%);
+  padding: 10px 14px 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="jjwxc"] .stc-controls {
-  padding-top: 10px;
+  background: var(--stc-card);
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-row {
+  border-left: 3px solid color-mix(in srgb, var(--stc-accent) 45%, transparent);
+}
+
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-row.is-current {
+  border-left-color: var(--stc-jj-flower);
+  border-color: color-mix(in srgb, var(--stc-jj-flower) 50%, var(--stc-line));
+  box-shadow: none;
 }
 
 #${ROOT_ID}[data-stc-theme="jjwxc"] .stc-meta-chip.is-accent {
-  background: color-mix(in srgb, var(--stc-jj-flower) 15%, transparent);
+  background: color-mix(in srgb, var(--stc-jj-flower) 14%, transparent);
   color: var(--stc-jj-flower);
 }
 `,
 });
 
 // === src/themes/paper-journal.js ===
-// Theme 2: Paper Journal — Warm Cream Parchment, Dot Grid, Serif Headings & Crimson Wax Seal
+// Theme: Paper Journal — Warm Cream Dot-Grid Parchment, Double-Rule Header, Wax-Seal Postage-Stamp Tabs
 
 themeEngine.register({
   id: 'paper-journal',
   name: 'Paper Journal',
   swatch: ['#9e3a32', '#d4b483'],
+  brandHtml: `
+    <div class="stc-pj-mast">
+      <span class="stc-pj-title"><i class="fa-solid fa-book-open"></i> Paper Journal</span>
+      <span class="stc-pj-seal">印</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="paper-journal"] {
-  --stc-radius-shell: 20px;
-  --stc-radius-card: 10px;
+  --stc-radius-shell: 18px;
+  --stc-radius-card: 6px;
   --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
 }
 
@@ -862,9 +1049,9 @@ themeEngine.register({
   --stc-card-hover: #fffdf8;
   --stc-recessed: #efe8da;
   --stc-pill: rgba(44, 34, 27, 0.06);
-  --stc-pill-hover: rgba(44, 34, 27, 0.12);
-  --stc-line: rgba(44, 34, 27, 0.12);
-  --stc-line-strong: rgba(44, 34, 27, 0.24);
+  --stc-pill-hover: rgba(158, 58, 50, 0.12);
+  --stc-line: rgba(44, 34, 27, 0.14);
+  --stc-line-strong: rgba(44, 34, 27, 0.28);
   --stc-solid: #9e3a32;
   --stc-solid-ink: #fdf9f3;
   --stc-mark-bg: rgba(158, 58, 50, 0.16);
@@ -882,9 +1069,9 @@ themeEngine.register({
   --stc-card-hover: #2c2520;
   --stc-recessed: #211c18;
   --stc-pill: rgba(235, 225, 209, 0.07);
-  --stc-pill-hover: rgba(235, 225, 209, 0.13);
-  --stc-line: rgba(235, 225, 209, 0.11);
-  --stc-line-strong: rgba(217, 98, 86, 0.36);
+  --stc-pill-hover: rgba(217, 98, 86, 0.18);
+  --stc-line: rgba(235, 225, 209, 0.12);
+  --stc-line-strong: rgba(217, 98, 86, 0.4);
   --stc-solid: #d96256;
   --stc-solid-ink: #1a1613;
   --stc-mark-bg: rgba(217, 98, 86, 0.24);
@@ -893,9 +1080,49 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="paper-journal"] .stc-shell {
   background:
-    radial-gradient(color-mix(in srgb, var(--stc-ink) 6%, transparent) 1px, transparent 0),
+    radial-gradient(color-mix(in srgb, var(--stc-ink) 7%, transparent) 1px, transparent 0),
     var(--stc-shell-bg);
   background-size: 18px 18px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-brand-bar {
+  display: block;
+  padding: 10px 16px 6px;
+  border-bottom: 3px double var(--stc-line-strong);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--stc-serif);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--stc-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-pj-seal {
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--stc-accent);
+  border-radius: 3px;
+  color: var(--stc-accent);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-6deg);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-journal"] .stc-controls {
+  border-bottom: 1px dashed var(--stc-line-strong);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-journal"] .stc-row-title {
@@ -903,29 +1130,40 @@ themeEngine.register({
   letter-spacing: 0.01em;
 }
 
+/* Postage-Stamp Tabs */
 #${ROOT_ID}[data-stc-theme="paper-journal"] .stc-tab-pill {
-  border-radius: 4px;
-  border-style: dashed;
+  border-radius: 2px;
+  border: 1px dashed var(--stc-line-strong);
+  background: var(--stc-card);
   font-family: var(--stc-serif);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-journal"] .stc-tab-pill.is-active {
-  border-style: solid;
+  border: 1.5px solid var(--stc-accent);
+  background: color-mix(in srgb, var(--stc-accent) 12%, var(--stc-card));
+  color: var(--stc-accent);
+  transform: rotate(-2deg);
 }
 `,
 });
 
 // === src/themes/nature-journal.js ===
-// Theme: Nature — Academic Top-Journal Aesthetic (4px Crimson Top Rule, Sharp Geometry, Serif Masthead)
+// Theme: Nature — Top Academic Journal Aesthetic (4px Crimson Bar, Serif Masthead, Sharp Rectangular Controls)
 
 themeEngine.register({
   id: 'nature-journal',
   name: 'Nature',
   swatch: ['#1a1a1a', '#c41230'],
+  brandHtml: `
+    <div class="stc-nat-mast">
+      <span class="stc-nat-logo">nature</span>
+      <span class="stc-nat-vol">INDEX</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="nature-journal"] {
-  --stc-radius-shell: 4px;
-  --stc-radius-card: 2px;
+  --stc-radius-shell: 2px;
+  --stc-radius-card: 0px;
   --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
 }
 
@@ -934,6 +1172,7 @@ themeEngine.register({
   --stc-muted: #555555;
   --stc-faint: #767676;
   --stc-accent: #c41230;
+  --stc-nat-link: #006699;
   --stc-shell-bg: #ffffff;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
@@ -941,11 +1180,11 @@ themeEngine.register({
   --stc-recessed: #f3f3f3;
   --stc-pill: rgba(26, 26, 26, 0.06);
   --stc-pill-hover: rgba(26, 26, 26, 0.12);
-  --stc-line: #e2e2e2;
+  --stc-line: #e0e0e0;
   --stc-line-strong: #1a1a1a;
   --stc-solid: #1a1a1a;
   --stc-solid-ink: #ffffff;
-  --stc-mark-bg: rgba(196, 18, 48, 0.15);
+  --stc-mark-bg: rgba(196, 18, 48, 0.14);
   --stc-mark-ink: #9c0d25;
 }
 
@@ -954,6 +1193,7 @@ themeEngine.register({
   --stc-muted: #9aa0a6;
   --stc-faint: #737980;
   --stc-accent: #ff4d6d;
+  --stc-nat-link: #66b2ff;
   --stc-shell-bg: #111317;
   --stc-drawer-bg: #14171c;
   --stc-card: #16191f;
@@ -973,8 +1213,39 @@ themeEngine.register({
   border-top: 4px solid var(--stc-accent);
 }
 
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-brand-bar {
+  display: block;
+  padding: 10px 16px 6px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-mast {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-logo {
+  font-family: var(--stc-serif);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--stc-ink);
+  line-height: 1;
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-nat-vol {
+  font-family: var(--stc-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--stc-accent);
+}
+
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-controls {
   border-bottom: 2px solid var(--stc-line-strong);
+  background: var(--stc-recessed);
+  padding-top: 8px;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-search-box,
@@ -982,24 +1253,53 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-seg-btn,
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-quick-batch-btn,
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-tab-pill,
-#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-btn {
-  border-radius: 2px;
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-btn,
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-tool-group {
+  border-radius: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-search-box {
+  background: var(--stc-shell-bg);
+  border-color: var(--stc-line-strong);
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-list {
+  padding: 0 16px 14px;
+  gap: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-row {
+  border: none;
+  border-bottom: 1px solid var(--stc-line);
+  border-radius: 0;
+  padding: 12px 4px;
 }
 
 #${ROOT_ID}[data-stc-theme="nature-journal"] .stc-row-title {
   font-family: var(--stc-serif);
   font-weight: 700;
 }
+
+#${ROOT_ID}[data-stc-theme="nature-journal"] .stc-row:hover .stc-row-title {
+  color: var(--stc-nat-link);
+  text-decoration: underline;
+}
 `,
 });
 
 // === src/themes/pica-comic.js ===
-// Theme: Pica Comic — Iconic PicACG Pink & White Manga Reader Aesthetic
+// Theme: Pica Comic — Iconic PicACG Pink-White Masthead, Manga Volume Spine Tabs & Cute Rounded Cards
 
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
   swatch: ['#f27aa9', '#e85c93'],
+  brandHtml: `
+    <div class="stc-pica-mast">
+      <span class="stc-pica-badge"><i class="fa-solid fa-heart"></i> PICA</span>
+      <span class="stc-pica-sub">COMIC INDEX</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="pica-comic"] {
   --stc-radius-shell: 22px;
@@ -1011,15 +1311,15 @@ themeEngine.register({
   --stc-muted: #6e6472;
   --stc-faint: #9d92a3;
   --stc-accent: #ed6c9e;
-  --stc-shell-bg: #f6f4f7;
+  --stc-shell-bg: #f6f3f8;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #fff8fb;
-  --stc-recessed: #f0ebf2;
-  --stc-pill: rgba(237, 108, 158, 0.1);
-  --stc-pill-hover: rgba(237, 108, 158, 0.18);
+  --stc-card-hover: #fff7fb;
+  --stc-recessed: #f0eaf3;
+  --stc-pill: rgba(237, 108, 158, 0.11);
+  --stc-pill-hover: rgba(237, 108, 158, 0.2);
   --stc-line: rgba(38, 34, 40, 0.08);
-  --stc-line-strong: rgba(237, 108, 158, 0.36);
+  --stc-line-strong: rgba(237, 108, 158, 0.4);
   --stc-solid: #ed6c9e;
   --stc-solid-ink: #ffffff;
   --stc-mark-bg: rgba(237, 108, 158, 0.2);
@@ -1036,37 +1336,77 @@ themeEngine.register({
   --stc-card: #211b27;
   --stc-card-hover: #2a2232;
   --stc-recessed: #241d2a;
-  --stc-pill: rgba(255, 126, 179, 0.12);
-  --stc-pill-hover: rgba(255, 126, 179, 0.22);
+  --stc-pill: rgba(255, 126, 179, 0.13);
+  --stc-pill-hover: rgba(255, 126, 179, 0.24);
   --stc-line: rgba(255, 255, 255, 0.08);
-  --stc-line-strong: rgba(255, 126, 179, 0.42);
+  --stc-line-strong: rgba(255, 126, 179, 0.44);
   --stc-solid: #ff7eb3;
   --stc-solid-ink: #1a1118;
   --stc-mark-bg: rgba(255, 126, 179, 0.24);
   --stc-mark-ink: #ffd1e5;
 }
 
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-brand-bar {
+  display: block;
+  background: linear-gradient(90deg, #f27aa9 0%, #e85c93 100%);
+  color: #ffffff;
+  padding: 8px 16px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-badge {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-sub {
+  font-family: var(--stc-mono);
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* Manga Volume Spine Tabs */
 #${ROOT_ID}[data-stc-theme="pica-comic"] .stc-tab-pill {
-  border-radius: 6px;
-  border-left: 3px solid var(--stc-accent);
+  border-radius: 5px;
+  border-left: 4px solid var(--stc-accent);
+  background: var(--stc-recessed);
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-row {
+  border-color: color-mix(in srgb, var(--stc-accent) 22%, var(--stc-line));
 }
 `,
 });
 
 // === src/themes/ph-hub.js ===
-// Theme: ChatHub (PH) — Iconic Pitch-Black & Amber-Orange (#ff9000) High-Contrast Platform Aesthetic
+// Theme: ChatHub (PH) — Iconic Pitch-Black & Amber-Orange (#ff9000) Video Platform Masthead & Progress Bar
 
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
   swatch: ['#111111', '#ff9000'],
+  brandHtml: `
+    <div class="stc-ph-mast">
+      <span class="stc-ph-logo">Chat<span class="stc-ph-hub">Hub</span></span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="ph-hub"] {
   --stc-accent: #ff9000;
   --stc-solid: #ff9000;
   --stc-solid-ink: #000000;
   --stc-radius-shell: 12px;
-  --stc-radius-card: 8px;
+  --stc-radius-card: 6px;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"][data-stc-mode="dark"] {
@@ -1081,7 +1421,7 @@ themeEngine.register({
   --stc-pill: rgba(255, 255, 255, 0.08);
   --stc-pill-hover: rgba(255, 144, 0, 0.2);
   --stc-line: rgba(255, 255, 255, 0.09);
-  --stc-line-strong: rgba(255, 144, 0, 0.42);
+  --stc-line-strong: rgba(255, 144, 0, 0.45);
   --stc-mark-bg: rgba(255, 144, 0, 0.28);
   --stc-mark-ink: #ffd08a;
 }
@@ -1090,33 +1430,57 @@ themeEngine.register({
   --stc-ink: #141414;
   --stc-muted: #555555;
   --stc-faint: #7a7a7a;
-  --stc-shell-bg: #f6f5f2;
+  --stc-shell-bg: #f5f4f0;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
-  --stc-card-hover: #fffbf4;
-  --stc-recessed: #eceae5;
+  --stc-card-hover: #fffaf2;
+  --stc-recessed: #ebe9e4;
   --stc-pill: rgba(20, 20, 20, 0.06);
   --stc-pill-hover: rgba(255, 144, 0, 0.16);
-  --stc-line: rgba(20, 20, 20, 0.09);
+  --stc-line: rgba(20, 20, 20, 0.1);
   --stc-line-strong: rgba(255, 144, 0, 0.55);
   --stc-mark-bg: rgba(255, 144, 0, 0.24);
   --stc-mark-ink: #9e5600;
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"][data-stc-mode="dark"] .stc-header {
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-brand-bar {
+  display: block;
   background: #000000;
-  border-bottom: 1px solid rgba(255, 144, 0, 0.26);
+  padding: 9px 16px;
+  border-bottom: 1px solid rgba(255, 144, 0, 0.35);
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-logo {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-hub {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ff9000;
+  color: #000000;
+  font-weight: 900;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-search-box,
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-tab-pill,
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-count-badge {
+  border-radius: 5px;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-count-badge {
   background: #ff9000;
   color: #000000;
-  border-radius: 4px;
   font-weight: 800;
 }
 
-#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-tab-pill {
-  border-radius: 6px;
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-row.is-current {
+  box-shadow: inset 0 -3px 0 #ff9000;
 }
 `,
 });
@@ -1174,6 +1538,59 @@ function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function parseTagList(str) {
+  return String(str || '')
+    .split(/[,，\s;；]+/)
+    .map((s) => s.replace(/[<>\/]/g, '').trim())
+    .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s));
+}
+
+function countEffectiveChars(raw, prefs) {
+  if (!raw) return 0;
+  const source = String(raw);
+  if (prefs?.wordCountMode === 'raw') {
+    return source.replace(/\s+/g, '').length;
+  }
+
+  let working = source;
+
+  // Optional include-only tags: extract only content inside specified tags
+  const includeTags = parseTagList(prefs?.wordCountIncludeTags);
+  if (includeTags.length > 0) {
+    const chunks = [];
+    for (const tag of includeTags) {
+      const re = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi');
+      let m;
+      while ((m = re.exec(source)) !== null) {
+        if (m[1]) chunks.push(m[1]);
+      }
+    }
+    working = chunks.join('\n');
+  }
+
+  // Strip comments, style, script
+  working = working
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ');
+
+  // Strip excluded paired tags (and unclosed trailing blocks)
+  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
+  for (const tag of excludeTags) {
+    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi');
+    const unclosedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi');
+    working = working.replace(pairedRe, ' ').replace(unclosedRe, ' ');
+  }
+
+  // Strip remaining HTML tags, markdown syntax, and whitespace
+  working = working
+    .replace(/<\/?[^>]+(>|$)/g, ' ')
+    .replace(/[#*_`~>\[\]]/g, '')
+    .replace(/\s+/g, '');
+
+  return working.length;
+}
+
 function compileUserRegex(pattern) {
   if (!pattern || !pattern.trim()) return null;
   try {
@@ -1213,6 +1630,9 @@ function computeChatSignature(ctx, prefs) {
     lastTag,
     prefs.customRegex || '',
     prefs.toolCallMode || 'hide',
+    prefs.wordCountMode || 'clean',
+    prefs.wordCountExcludeTags || '',
+    prefs.wordCountIncludeTags || '',
   ].join('|');
 }
 
@@ -1246,8 +1666,8 @@ function buildChatIndex(ctx, prefs, force = false) {
     const cleanText = cleanMessageText(rawText);
     const flatText = singleLineText(cleanText);
     const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
-    const name = msg.name || (isUser ? '用户' : 'AI');
-    const charCount = flatText.length;
+    const name = msg.name || (isUser ? '用户' : '角色');
+    const charCount = countEffectiveChars(rawText, prefs);
 
     floorItems.push({
       kind: 'floor',
@@ -1357,7 +1777,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       displayTitle = flatText ? flatText.slice(0, 80) : '空消息';
     }
 
-    const name = msg.name || 'AI';
+    const name = msg.name || '角色';
     catalogItems.push({
       kind: 'catalog',
       mesId: i,
@@ -1375,7 +1795,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: flatText.length,
+      charCount: countEffectiveChars(rawText, prefs),
     });
   }
 
@@ -2013,6 +2433,12 @@ const STC_BASE_CSS = `
   transform: translate3d(0, 0, 0) scale(1);
 }
 
+/* Optional Theme Brand Masthead (Activated by APP skins) */
+#${ROOT_ID} .stc-brand-bar {
+  display: none;
+  flex-shrink: 0;
+}
+
 /* Header */
 #${ROOT_ID} .stc-header {
   display: flex;
@@ -2461,7 +2887,8 @@ const STC_BASE_CSS = `
   flex-shrink: 0;
 }
 
-#${ROOT_ID} .stc-floor-num {
+#${ROOT_ID} .stc-floor-num-compact {
+  display: none;
   font-family: var(--stc-mono);
   font-size: 12px;
   font-weight: 600;
@@ -2469,7 +2896,18 @@ const STC_BASE_CSS = `
   white-space: nowrap;
 }
 
-#${ROOT_ID} .stc-row.is-current .stc-floor-num {
+#${ROOT_ID}[data-stc-density="compact"] .stc-floor-num-compact {
+  display: inline-block;
+}
+
+#${ROOT_ID} .stc-meta-floor {
+  font-family: var(--stc-mono);
+  font-weight: 600;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID} .stc-row.is-current .stc-meta-floor,
+#${ROOT_ID} .stc-row.is-current .stc-floor-num-compact {
   color: var(--stc-accent);
 }
 
@@ -3058,12 +3496,12 @@ const STC_BASE_CSS = `
   opacity: 0.82;
 }
 
-/* Mobile Full-Viewport Adaptation */
+/* Mobile Viewport Adaptation: Modal vs Fullscreen */
 @media (max-width: 720px) {
-  #${ROOT_ID} {
+  #${ROOT_ID}[data-stc-window="fullscreen"] {
     padding: 0;
   }
-  #${ROOT_ID} .stc-shell {
+  #${ROOT_ID}[data-stc-window="fullscreen"] .stc-shell {
     width: 100vw !important;
     height: 100vh !important;
     height: 100dvh !important;
@@ -3071,6 +3509,14 @@ const STC_BASE_CSS = `
     border-radius: 0;
     border: none;
     padding-top: env(safe-area-inset-top, 0px);
+  }
+  #${ROOT_ID}[data-stc-window="modal"] {
+    padding: 12px;
+  }
+  #${ROOT_ID}[data-stc-window="modal"] .stc-shell {
+    width: calc(100vw - 24px) !important;
+    height: min(82dvh, 700px) !important;
+    max-height: 86dvh !important;
   }
   #${ROOT_ID} .stc-header {
     padding: 12px 14px 8px;
@@ -3292,10 +3738,20 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'show', label: '显示' },
   ].map((m) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.toolCallMode === m.id ? 'is-active' : ''}" data-tc="${m.id}">${m.label}</button>`).join('');
 
+  const wcModes = [
+    { id: 'clean', label: '纯正文' },
+    { id: 'raw', label: '原文' },
+  ].map((m) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.wordCountMode || 'clean') === m.id ? 'is-active' : ''}" data-wc-mode="${m.id}">${m.label}</button>`).join('');
+
   const densityBtns = [
     { id: 'card', label: '精致' },
     { id: 'compact', label: '极简' },
   ].map((d) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.density === d.id ? 'is-active' : ''}" data-density="${d.id}">${d.label}</button>`).join('');
+
+  const windowBtns = [
+    { id: 'modal', label: '弹窗' },
+    { id: 'fullscreen', label: '全屏' },
+  ].map((w) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.windowMode || 'modal') === w.id ? 'is-active' : ''}" data-window="${w.id}">${w.label}</button>`).join('');
 
   const colorBtns = [
     { id: 'auto', label: '跟随' },
@@ -3334,6 +3790,28 @@ function buildSettingsDrawerHtml(prefs) {
     </div>
     <div class="stc-drawer-body">
       <div class="stc-section">
+        <div class="stc-section-title">皮肤</div>
+        <div class="stc-skin-grid">${skinCards}</div>
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">外观</div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">窗口形态</span>
+          <div class="stc-chip-group">${windowBtns}</div>
+        </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">列表形态</span>
+          <div class="stc-chip-group">${densityBtns}</div>
+        </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">明暗色彩</span>
+          <div class="stc-chip-group">${colorBtns}</div>
+        </div>
+        ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+      </div>
+
+      <div class="stc-section">
         <div class="stc-section-title">入口</div>
         ${switchRow('showExtMenuEntry', '魔法棒菜单', prefs.showExtMenuEntry)}
         ${switchRow('showQrToc', 'QR 目录按钮', prefs.showQrToc)}
@@ -3347,26 +3825,18 @@ function buildSettingsDrawerHtml(prefs) {
       </div>
 
       <div class="stc-section">
-        <div class="stc-section-title">工具楼层</div>
-        <div class="stc-chip-group">${tcModes}</div>
-      </div>
-
-      <div class="stc-section" data-section="appearance">
-        <div class="stc-section-title">皮肤</div>
-        <div class="stc-skin-grid">${skinCards}</div>
+        <div class="stc-section-title">字数统计</div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">统计方式</span>
+          <div class="stc-chip-group">${wcModes}</div>
+        </div>
+        <input type="text" class="stc-input" data-wc-exclude placeholder="排除标签，逗号分隔，如 think, details" value="${escapeHtml(prefs.wordCountExcludeTags || '')}" />
+        <input type="text" class="stc-input" data-wc-include placeholder="仅统计指定标签，留空则统计全文" value="${escapeHtml(prefs.wordCountIncludeTags || '')}" />
       </div>
 
       <div class="stc-section">
-        <div class="stc-section-title">外观</div>
-        <div class="stc-setting-row">
-          <span class="stc-setting-label">列表形态</span>
-          <div class="stc-chip-group">${densityBtns}</div>
-        </div>
-        <div class="stc-setting-row">
-          <span class="stc-setting-label">明暗色彩</span>
-          <div class="stc-chip-group">${colorBtns}</div>
-        </div>
-        ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+        <div class="stc-section-title">工具楼层</div>
+        <div class="stc-chip-group">${tcModes}</div>
       </div>
 
       <div class="stc-section">
@@ -3397,7 +3867,7 @@ function buildSettingsDrawerHtml(prefs) {
 }
 
 function bindSettingsDrawerEvents(drawerEl, callbacks) {
-  let regexTimer = null;
+  let inputTimer = null;
 
   drawerEl.addEventListener('click', async (e) => {
     if (e.target.closest('[data-drawer-close]')) {
@@ -3429,6 +3899,27 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
         b.classList.toggle('is-active', b === tcBtn);
       });
       callbacks.onDataChanged();
+      return;
+    }
+
+    const wcBtn = e.target.closest('button[data-wc-mode]');
+    if (wcBtn) {
+      store.update({ wordCountMode: wcBtn.dataset.wcMode });
+      invalidateParseCache();
+      drawerEl.querySelectorAll('button[data-wc-mode]').forEach((b) => {
+        b.classList.toggle('is-active', b === wcBtn);
+      });
+      callbacks.onDataChanged();
+      return;
+    }
+
+    const windowBtn = e.target.closest('button[data-window]');
+    if (windowBtn) {
+      store.update({ windowMode: windowBtn.dataset.window });
+      drawerEl.querySelectorAll('button[data-window]').forEach((b) => {
+        b.classList.toggle('is-active', b === windowBtn);
+      });
+      callbacks.onThemeChanged();
       return;
     }
 
@@ -3495,17 +3986,26 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
   });
 
   drawerEl.addEventListener('input', (e) => {
-    const input = e.target.closest('[data-regex-input]');
-    if (!input) return;
-    host.clearTimeout(regexTimer);
-    regexTimer = host.setTimeout(() => {
-      const val = input.value;
-      store.update({ customRegex: val });
+    const regexInput = e.target.closest('[data-regex-input]');
+    const wcExInput = e.target.closest('[data-wc-exclude]');
+    const wcInInput = e.target.closest('[data-wc-include]');
+    if (!regexInput && !wcExInput && !wcInInput) return;
+
+    host.clearTimeout(inputTimer);
+    inputTimer = host.setTimeout(() => {
+      if (regexInput) {
+        const val = regexInput.value;
+        store.update({ customRegex: val });
+        drawerEl.querySelectorAll('button[data-preset]').forEach((b) => {
+          const preset = REGEX_PRESETS.find((p) => p.id === b.dataset.preset);
+          b.classList.toggle('is-active', Boolean(preset && preset.pattern === val));
+        });
+      } else if (wcExInput) {
+        store.update({ wordCountExcludeTags: wcExInput.value });
+      } else if (wcInInput) {
+        store.update({ wordCountIncludeTags: wcInInput.value });
+      }
       invalidateParseCache();
-      drawerEl.querySelectorAll('button[data-preset]').forEach((b) => {
-        const preset = REGEX_PRESETS.find((p) => p.id === b.dataset.preset);
-        b.classList.toggle('is-active', Boolean(preset && preset.pattern === val));
-      });
       callbacks.onDataChanged();
     }, 220);
   });
@@ -3546,6 +4046,7 @@ const catalogPanel = (() => {
     rootEl.innerHTML = `
       <div class="stc-backdrop" data-act="close"></div>
       <div class="stc-shell" role="dialog" aria-modal="true">
+        <div class="stc-brand-bar" data-ref="brandBar"></div>
         <div class="stc-header">
           <div class="stc-header-left">
             <div class="stc-seg" role="tablist">
@@ -3562,9 +4063,6 @@ const catalogPanel = (() => {
               </button>
               <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
                 <i class="fa-solid fa-arrow-down-short-wide"></i>
-              </button>
-              <button type="button" class="stc-icon-btn" data-tool="theme" title="皮肤">
-                <i class="fa-solid fa-palette"></i>
               </button>
               <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
                 <i class="fa-solid fa-sliders"></i>
@@ -3659,15 +4157,11 @@ const catalogPanel = (() => {
     if (icon) icon.className = 'fa-solid fa-chevron-left';
   }
 
-  function openDrawer(scrollToSection = '') {
+  function openDrawer() {
     collapseToolbar();
     refs.drawer.innerHTML = buildSettingsDrawerHtml(store.get());
     refs.drawerMask.classList.add('is-open');
     refs.drawer.classList.add('is-open');
-    if (scrollToSection) {
-      const sec = refs.drawer.querySelector(`[data-section="${scrollToSection}"]`);
-      if (sec) sec.scrollIntoView({ block: 'start' });
-    }
   }
 
   function closeDrawer() {
@@ -3768,7 +4262,7 @@ const catalogPanel = (() => {
     if (prefs.viewMode === 'floors') {
       const filters = [
         { id: 'all', label: '全部' },
-        { id: 'ai', label: 'AI' },
+        { id: 'ai', label: '角色' },
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
@@ -3818,6 +4312,8 @@ const catalogPanel = (() => {
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
 
     const chips = [];
+    chips.push(`<span class="stc-meta-chip stc-meta-floor">${floorLabel}</span>`);
+    if (item.charCount > 0) chips.push(`<span class="stc-meta-chip">${item.charCount} 字</span>`);
     if (isCurrent) chips.push('<span class="stc-meta-chip is-accent">当前</span>');
     if (item.kind === 'floor') {
       chips.push(`<span class="stc-meta-chip">${escapeHtml(item.name)}</span>`);
@@ -3826,7 +4322,6 @@ const catalogPanel = (() => {
     }
     if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
     if (item.isHidden) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
-    if (item.charCount > 0) chips.push(`<span class="stc-meta-chip">${item.charCount} 字</span>`);
 
     let snippetsHtml = '';
     if (q) {
@@ -3852,7 +4347,7 @@ const catalogPanel = (() => {
           <div class="stc-row-meta">${chips.join('')}</div>
         </div>
         <div class="stc-row-right">
-          <span class="stc-floor-num">${floorLabel}</span>
+          <span class="stc-floor-num-compact">${floorLabel}</span>
           <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
             <i class="fa-solid fa-ellipsis"></i>
           </button>
@@ -4149,8 +4644,6 @@ const catalogPanel = (() => {
         store.update({ sortOrder: next });
         renderList();
         collapseToolbar();
-      } else if (tool === 'theme') {
-        openDrawer('appearance');
       } else if (tool === 'settings') {
         openDrawer();
       } else if (tool === 'refresh') {
@@ -4491,29 +4984,21 @@ function syncQrBarEntries(showToc, showJump) {
   }
   if (!showToc && !showJump) return;
 
-  const qrBar = doc.getElementById('qr--bar');
-  if (!qrBar) return;
+  // Mount inside `#qr--bar .qr--buttons` so buttons stay on the same row as native QR buttons
+  const btnContainer = doc.querySelector('#qr--bar .qr--buttons') || doc.getElementById('qr--bar');
+  if (!btnContainer) return;
 
-  if (showJump && !doc.getElementById(QR_BTN_START_ID)) {
-    const btnStart = createQrButton(
-      QR_BTN_START_ID,
-      '回到本楼顶部',
-      'fa-angles-up',
-      () => scrollToCurrentMessageEdge('start'),
-      () => scrollToChatEdge('start')
-    );
-    qrBar.appendChild(btnStart);
-  }
-
+  // Desired left-to-right order: [ < ] [ 目录 ] [ > ]
+  // Prepend in reverse order (end -> toc -> start) if missing
   if (showJump && !doc.getElementById(QR_BTN_END_ID)) {
     const btnEnd = createQrButton(
       QR_BTN_END_ID,
       '前往本楼底部',
-      'fa-angles-down',
+      'fa-angle-right',
       () => scrollToCurrentMessageEdge('end'),
       () => scrollToChatEdge('end')
     );
-    qrBar.appendChild(btnEnd);
+    btnContainer.prepend(btnEnd);
   }
 
   if (showToc && !doc.getElementById(QR_BTN_TOC_ID)) {
@@ -4523,7 +5008,18 @@ function syncQrBarEntries(showToc, showJump) {
       'fa-book-open',
       () => catalogPanel.toggle()
     );
-    qrBar.appendChild(btnToc);
+    btnContainer.prepend(btnToc);
+  }
+
+  if (showJump && !doc.getElementById(QR_BTN_START_ID)) {
+    const btnStart = createQrButton(
+      QR_BTN_START_ID,
+      '回到本楼顶部',
+      'fa-angle-left',
+      () => scrollToCurrentMessageEdge('start'),
+      () => scrollToChatEdge('start')
+    );
+    btnContainer.prepend(btnStart);
   }
 }
 

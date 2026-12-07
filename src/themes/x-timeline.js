@@ -1,15 +1,21 @@
-// Theme: X Timeline — Authentic Twitter/X Clean Feed & Signature Blue (#1d9bf0)
+// Theme: X Timeline — Authentic Twitter/X Flat Underline Tabs, Blue Trend Pills & Edge-to-Edge Timeline Feed
 
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
   swatch: ['#0f1419', '#1d9bf0'],
+  brandHtml: `
+    <div class="stc-x-mast">
+      <span class="stc-x-mark">X</span>
+      <span class="stc-x-sub">TIMELINE</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="x-timeline"] {
   --stc-accent: #1d9bf0;
   --stc-solid: #1d9bf0;
   --stc-solid-ink: #ffffff;
-  --stc-radius-shell: 18px;
+  --stc-radius-shell: 16px;
   --stc-radius-card: 0px;
 }
 
@@ -47,6 +53,65 @@ themeEngine.register({
   --stc-mark-ink: #8fd0ff;
 }
 
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-brand-bar {
+  display: block;
+  padding: 8px 16px 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-mast {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-mark {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-sub {
+  font-family: var(--stc-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--stc-muted);
+}
+
+/* Native X Flat Underline Switcher */
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 14px;
+  border-radius: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn {
+  position: relative;
+  border-radius: 0;
+  padding: 6px 4px;
+  background: transparent !important;
+  color: var(--stc-muted);
+  box-shadow: none !important;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn.is-active {
+  color: var(--stc-ink);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg-btn.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: #1d9bf0;
+}
+
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-list {
   padding: 0 0 14px;
   gap: 0;
@@ -62,6 +127,7 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-tab-pill {
   color: #1d9bf0;
   background: var(--stc-recessed);
+  font-weight: 700;
 }
 
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-tab-pill.is-active {

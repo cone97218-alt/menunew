@@ -50,6 +50,59 @@ function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function parseTagList(str) {
+  return String(str || '')
+    .split(/[,，\s;；]+/)
+    .map((s) => s.replace(/[<>\/]/g, '').trim())
+    .filter((s) => /^[a-zA-Z0-9_-]+$/.test(s));
+}
+
+function countEffectiveChars(raw, prefs) {
+  if (!raw) return 0;
+  const source = String(raw);
+  if (prefs?.wordCountMode === 'raw') {
+    return source.replace(/\s+/g, '').length;
+  }
+
+  let working = source;
+
+  // Optional include-only tags: extract only content inside specified tags
+  const includeTags = parseTagList(prefs?.wordCountIncludeTags);
+  if (includeTags.length > 0) {
+    const chunks = [];
+    for (const tag of includeTags) {
+      const re = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, 'gi');
+      let m;
+      while ((m = re.exec(source)) !== null) {
+        if (m[1]) chunks.push(m[1]);
+      }
+    }
+    working = chunks.join('\n');
+  }
+
+  // Strip comments, style, script
+  working = working
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ');
+
+  // Strip excluded paired tags (and unclosed trailing blocks)
+  const excludeTags = parseTagList(prefs?.wordCountExcludeTags);
+  for (const tag of excludeTags) {
+    const pairedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}>`, 'gi');
+    const unclosedRe = new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*$`, 'gi');
+    working = working.replace(pairedRe, ' ').replace(unclosedRe, ' ');
+  }
+
+  // Strip remaining HTML tags, markdown syntax, and whitespace
+  working = working
+    .replace(/<\/?[^>]+(>|$)/g, ' ')
+    .replace(/[#*_`~>\[\]]/g, '')
+    .replace(/\s+/g, '');
+
+  return working.length;
+}
+
 function compileUserRegex(pattern) {
   if (!pattern || !pattern.trim()) return null;
   try {
@@ -89,6 +142,9 @@ function computeChatSignature(ctx, prefs) {
     lastTag,
     prefs.customRegex || '',
     prefs.toolCallMode || 'hide',
+    prefs.wordCountMode || 'clean',
+    prefs.wordCountExcludeTags || '',
+    prefs.wordCountIncludeTags || '',
   ].join('|');
 }
 
@@ -122,8 +178,8 @@ function buildChatIndex(ctx, prefs, force = false) {
     const cleanText = cleanMessageText(rawText);
     const flatText = singleLineText(cleanText);
     const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
-    const name = msg.name || (isUser ? '用户' : 'AI');
-    const charCount = flatText.length;
+    const name = msg.name || (isUser ? '用户' : '角色');
+    const charCount = countEffectiveChars(rawText, prefs);
 
     floorItems.push({
       kind: 'floor',
@@ -233,7 +289,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       displayTitle = flatText ? flatText.slice(0, 80) : '空消息';
     }
 
-    const name = msg.name || 'AI';
+    const name = msg.name || '角色';
     catalogItems.push({
       kind: 'catalog',
       mesId: i,
@@ -251,7 +307,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: flatText.length,
+      charCount: countEffectiveChars(rawText, prefs),
     });
   }
 

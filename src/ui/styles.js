@@ -136,6 +136,12 @@ const STC_BASE_CSS = `
   transform: translate3d(0, 0, 0) scale(1);
 }
 
+/* Optional Theme Brand Masthead (Activated by APP skins) */
+#${ROOT_ID} .stc-brand-bar {
+  display: none;
+  flex-shrink: 0;
+}
+
 /* Header */
 #${ROOT_ID} .stc-header {
   display: flex;
@@ -584,7 +590,8 @@ const STC_BASE_CSS = `
   flex-shrink: 0;
 }
 
-#${ROOT_ID} .stc-floor-num {
+#${ROOT_ID} .stc-floor-num-compact {
+  display: none;
   font-family: var(--stc-mono);
   font-size: 12px;
   font-weight: 600;
@@ -592,7 +599,18 @@ const STC_BASE_CSS = `
   white-space: nowrap;
 }
 
-#${ROOT_ID} .stc-row.is-current .stc-floor-num {
+#${ROOT_ID}[data-stc-density="compact"] .stc-floor-num-compact {
+  display: inline-block;
+}
+
+#${ROOT_ID} .stc-meta-floor {
+  font-family: var(--stc-mono);
+  font-weight: 600;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID} .stc-row.is-current .stc-meta-floor,
+#${ROOT_ID} .stc-row.is-current .stc-floor-num-compact {
   color: var(--stc-accent);
 }
 
@@ -1181,12 +1199,12 @@ const STC_BASE_CSS = `
   opacity: 0.82;
 }
 
-/* Mobile Full-Viewport Adaptation */
+/* Mobile Viewport Adaptation: Modal vs Fullscreen */
 @media (max-width: 720px) {
-  #${ROOT_ID} {
+  #${ROOT_ID}[data-stc-window="fullscreen"] {
     padding: 0;
   }
-  #${ROOT_ID} .stc-shell {
+  #${ROOT_ID}[data-stc-window="fullscreen"] .stc-shell {
     width: 100vw !important;
     height: 100vh !important;
     height: 100dvh !important;
@@ -1194,6 +1212,14 @@ const STC_BASE_CSS = `
     border-radius: 0;
     border: none;
     padding-top: env(safe-area-inset-top, 0px);
+  }
+  #${ROOT_ID}[data-stc-window="modal"] {
+    padding: 12px;
+  }
+  #${ROOT_ID}[data-stc-window="modal"] .stc-shell {
+    width: calc(100vw - 24px) !important;
+    height: min(82dvh, 700px) !important;
+    max-height: 86dvh !important;
   }
   #${ROOT_ID} .stc-header {
     padding: 12px 14px 8px;

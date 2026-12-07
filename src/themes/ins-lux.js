@@ -1,9 +1,15 @@
-// Theme: Ins-Lux — Sleek Instagram-Couture Monochrome + Gradient Accent Highlights
+// Theme: Ins-Lux — Sleek Instagram-Couture Gradient Emblem Ring & Luxury Monochrome Surface
 
 themeEngine.register({
   id: 'ins-lux',
   name: 'Ins-Lux',
   swatch: ['#fa7e1e', '#d62976'],
+  brandHtml: `
+    <div class="stc-ins-mast">
+      <span class="stc-ins-ring"><i class="fa-regular fa-gem"></i></span>
+      <span class="stc-ins-title">Ins-Lux</span>
+    </div>
+  `,
   css: `
 #${ROOT_ID}[data-stc-theme="ins-lux"] {
   --stc-radius-shell: 26px;
@@ -51,15 +57,44 @@ themeEngine.register({
   --stc-mark-ink: #ffc1d6;
 }
 
-#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-row.is-current {
-  border-color: #d62976;
-  box-shadow: inset 3px 0 0 #d62976;
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-brand-bar {
+  display: block;
+  padding: 10px 16px 2px;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-ins-mast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-ins-ring {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--stc-ins-grad);
+  color: #ffffff;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-ins-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 #${ROOT_ID}[data-stc-theme="ins-lux"] .stc-tab-pill.is-active {
   background: var(--stc-ins-grad);
   border-color: transparent;
   color: #ffffff;
+}
+
+#${ROOT_ID}[data-stc-theme="ins-lux"] .stc-row.is-current {
+  border-color: #d62976;
+  box-shadow: inset 3px 0 0 #d62976;
 }
 `,
 });

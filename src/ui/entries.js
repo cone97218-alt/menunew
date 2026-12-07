@@ -74,29 +74,21 @@ function syncQrBarEntries(showToc, showJump) {
   }
   if (!showToc && !showJump) return;
 
-  const qrBar = doc.getElementById('qr--bar');
-  if (!qrBar) return;
+  // Mount inside `#qr--bar .qr--buttons` so buttons stay on the same row as native QR buttons
+  const btnContainer = doc.querySelector('#qr--bar .qr--buttons') || doc.getElementById('qr--bar');
+  if (!btnContainer) return;
 
-  if (showJump && !doc.getElementById(QR_BTN_START_ID)) {
-    const btnStart = createQrButton(
-      QR_BTN_START_ID,
-      '回到本楼顶部',
-      'fa-angles-up',
-      () => scrollToCurrentMessageEdge('start'),
-      () => scrollToChatEdge('start')
-    );
-    qrBar.appendChild(btnStart);
-  }
-
+  // Desired left-to-right order: [ < ] [ 目录 ] [ > ]
+  // Prepend in reverse order (end -> toc -> start) if missing
   if (showJump && !doc.getElementById(QR_BTN_END_ID)) {
     const btnEnd = createQrButton(
       QR_BTN_END_ID,
       '前往本楼底部',
-      'fa-angles-down',
+      'fa-angle-right',
       () => scrollToCurrentMessageEdge('end'),
       () => scrollToChatEdge('end')
     );
-    qrBar.appendChild(btnEnd);
+    btnContainer.prepend(btnEnd);
   }
 
   if (showToc && !doc.getElementById(QR_BTN_TOC_ID)) {
@@ -106,7 +98,18 @@ function syncQrBarEntries(showToc, showJump) {
       'fa-book-open',
       () => catalogPanel.toggle()
     );
-    qrBar.appendChild(btnToc);
+    btnContainer.prepend(btnToc);
+  }
+
+  if (showJump && !doc.getElementById(QR_BTN_START_ID)) {
+    const btnStart = createQrButton(
+      QR_BTN_START_ID,
+      '回到本楼顶部',
+      'fa-angle-left',
+      () => scrollToCurrentMessageEdge('start'),
+      () => scrollToChatEdge('start')
+    );
+    btnContainer.prepend(btnStart);
   }
 }
 

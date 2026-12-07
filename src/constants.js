@@ -33,11 +33,15 @@ const REGEX_PRESETS = [
 const DEFAULT_PREFS = {
   viewMode: 'catalog',        // 'catalog' | 'floors'
   density: 'card',            // 'card' | 'compact'
+  windowMode: 'modal',        // 'modal' | 'fullscreen'
   sortOrder: 'asc',           // 'asc' | 'desc'
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
   toolCallMode: 'hide',       // 'hide' | 'merge' | 'show'
+  wordCountMode: 'clean',     // 'clean' | 'raw'
+  wordCountExcludeTags: 'think, details, status, tips, disclaimer',
+  wordCountIncludeTags: '',
   chapterSelectScope: 'chapter', // 'chapter' | 'single'
   showExtMenuEntry: true,
   showQrToc: false,

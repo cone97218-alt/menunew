@@ -32,6 +32,7 @@ const catalogPanel = (() => {
     rootEl.innerHTML = `
       <div class="stc-backdrop" data-act="close"></div>
       <div class="stc-shell" role="dialog" aria-modal="true">
+        <div class="stc-brand-bar" data-ref="brandBar"></div>
         <div class="stc-header">
           <div class="stc-header-left">
             <div class="stc-seg" role="tablist">
@@ -48,9 +49,6 @@ const catalogPanel = (() => {
               </button>
               <button type="button" class="stc-icon-btn" data-tool="sort" title="切换排序">
                 <i class="fa-solid fa-arrow-down-short-wide"></i>
-              </button>
-              <button type="button" class="stc-icon-btn" data-tool="theme" title="皮肤">
-                <i class="fa-solid fa-palette"></i>
               </button>
               <button type="button" class="stc-icon-btn" data-tool="settings" title="设置">
                 <i class="fa-solid fa-sliders"></i>
@@ -145,15 +143,11 @@ const catalogPanel = (() => {
     if (icon) icon.className = 'fa-solid fa-chevron-left';
   }
 
-  function openDrawer(scrollToSection = '') {
+  function openDrawer() {
     collapseToolbar();
     refs.drawer.innerHTML = buildSettingsDrawerHtml(store.get());
     refs.drawerMask.classList.add('is-open');
     refs.drawer.classList.add('is-open');
-    if (scrollToSection) {
-      const sec = refs.drawer.querySelector(`[data-section="${scrollToSection}"]`);
-      if (sec) sec.scrollIntoView({ block: 'start' });
-    }
   }
 
   function closeDrawer() {
@@ -254,7 +248,7 @@ const catalogPanel = (() => {
     if (prefs.viewMode === 'floors') {
       const filters = [
         { id: 'all', label: '全部' },
-        { id: 'ai', label: 'AI' },
+        { id: 'ai', label: '角色' },
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
@@ -304,6 +298,8 @@ const catalogPanel = (() => {
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
 
     const chips = [];
+    chips.push(`<span class="stc-meta-chip stc-meta-floor">${floorLabel}</span>`);
+    if (item.charCount > 0) chips.push(`<span class="stc-meta-chip">${item.charCount} 字</span>`);
     if (isCurrent) chips.push('<span class="stc-meta-chip is-accent">当前</span>');
     if (item.kind === 'floor') {
       chips.push(`<span class="stc-meta-chip">${escapeHtml(item.name)}</span>`);
@@ -312,7 +308,6 @@ const catalogPanel = (() => {
     }
     if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
     if (item.isHidden) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
-    if (item.charCount > 0) chips.push(`<span class="stc-meta-chip">${item.charCount} 字</span>`);
 
     let snippetsHtml = '';
     if (q) {
@@ -338,7 +333,7 @@ const catalogPanel = (() => {
           <div class="stc-row-meta">${chips.join('')}</div>
         </div>
         <div class="stc-row-right">
-          <span class="stc-floor-num">${floorLabel}</span>
+          <span class="stc-floor-num-compact">${floorLabel}</span>
           <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
             <i class="fa-solid fa-ellipsis"></i>
           </button>
@@ -635,8 +630,6 @@ const catalogPanel = (() => {
         store.update({ sortOrder: next });
         renderList();
         collapseToolbar();
-      } else if (tool === 'theme') {
-        openDrawer('appearance');
       } else if (tool === 'settings') {
         openDrawer();
       } else if (tool === 'refresh') {

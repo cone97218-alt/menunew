@@ -32,10 +32,20 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'show', label: '显示' },
   ].map((m) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.toolCallMode === m.id ? 'is-active' : ''}" data-tc="${m.id}">${m.label}</button>`).join('');
 
+  const wcModes = [
+    { id: 'clean', label: '纯正文' },
+    { id: 'raw', label: '原文' },
+  ].map((m) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.wordCountMode || 'clean') === m.id ? 'is-active' : ''}" data-wc-mode="${m.id}">${m.label}</button>`).join('');
+
   const densityBtns = [
     { id: 'card', label: '精致' },
     { id: 'compact', label: '极简' },
   ].map((d) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.density === d.id ? 'is-active' : ''}" data-density="${d.id}">${d.label}</button>`).join('');
+
+  const windowBtns = [
+    { id: 'modal', label: '弹窗' },
+    { id: 'fullscreen', label: '全屏' },
+  ].map((w) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.windowMode || 'modal') === w.id ? 'is-active' : ''}" data-window="${w.id}">${w.label}</button>`).join('');
 
   const colorBtns = [
     { id: 'auto', label: '跟随' },
@@ -74,6 +84,28 @@ function buildSettingsDrawerHtml(prefs) {
     </div>
     <div class="stc-drawer-body">
       <div class="stc-section">
+        <div class="stc-section-title">皮肤</div>
+        <div class="stc-skin-grid">${skinCards}</div>
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">外观</div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">窗口形态</span>
+          <div class="stc-chip-group">${windowBtns}</div>
+        </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">列表形态</span>
+          <div class="stc-chip-group">${densityBtns}</div>
+        </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">明暗色彩</span>
+          <div class="stc-chip-group">${colorBtns}</div>
+        </div>
+        ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+      </div>
+
+      <div class="stc-section">
         <div class="stc-section-title">入口</div>
         ${switchRow('showExtMenuEntry', '魔法棒菜单', prefs.showExtMenuEntry)}
         ${switchRow('showQrToc', 'QR 目录按钮', prefs.showQrToc)}
@@ -87,26 +119,18 @@ function buildSettingsDrawerHtml(prefs) {
       </div>
 
       <div class="stc-section">
-        <div class="stc-section-title">工具楼层</div>
-        <div class="stc-chip-group">${tcModes}</div>
-      </div>
-
-      <div class="stc-section" data-section="appearance">
-        <div class="stc-section-title">皮肤</div>
-        <div class="stc-skin-grid">${skinCards}</div>
+        <div class="stc-section-title">字数统计</div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">统计方式</span>
+          <div class="stc-chip-group">${wcModes}</div>
+        </div>
+        <input type="text" class="stc-input" data-wc-exclude placeholder="排除标签，逗号分隔，如 think, details" value="${escapeHtml(prefs.wordCountExcludeTags || '')}" />
+        <input type="text" class="stc-input" data-wc-include placeholder="仅统计指定标签，留空则统计全文" value="${escapeHtml(prefs.wordCountIncludeTags || '')}" />
       </div>
 
       <div class="stc-section">
-        <div class="stc-section-title">外观</div>
-        <div class="stc-setting-row">
-          <span class="stc-setting-label">列表形态</span>
-          <div class="stc-chip-group">${densityBtns}</div>
-        </div>
-        <div class="stc-setting-row">
-          <span class="stc-setting-label">明暗色彩</span>
-          <div class="stc-chip-group">${colorBtns}</div>
-        </div>
-        ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+        <div class="stc-section-title">工具楼层</div>
+        <div class="stc-chip-group">${tcModes}</div>
       </div>
 
       <div class="stc-section">
@@ -137,7 +161,7 @@ function buildSettingsDrawerHtml(prefs) {
 }
 
 function bindSettingsDrawerEvents(drawerEl, callbacks) {
-  let regexTimer = null;
+  let inputTimer = null;
 
   drawerEl.addEventListener('click', async (e) => {
     if (e.target.closest('[data-drawer-close]')) {
@@ -169,6 +193,27 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
         b.classList.toggle('is-active', b === tcBtn);
       });
       callbacks.onDataChanged();
+      return;
+    }
+
+    const wcBtn = e.target.closest('button[data-wc-mode]');
+    if (wcBtn) {
+      store.update({ wordCountMode: wcBtn.dataset.wcMode });
+      invalidateParseCache();
+      drawerEl.querySelectorAll('button[data-wc-mode]').forEach((b) => {
+        b.classList.toggle('is-active', b === wcBtn);
+      });
+      callbacks.onDataChanged();
+      return;
+    }
+
+    const windowBtn = e.target.closest('button[data-window]');
+    if (windowBtn) {
+      store.update({ windowMode: windowBtn.dataset.window });
+      drawerEl.querySelectorAll('button[data-window]').forEach((b) => {
+        b.classList.toggle('is-active', b === windowBtn);
+      });
+      callbacks.onThemeChanged();
       return;
     }
 
@@ -235,17 +280,26 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
   });
 
   drawerEl.addEventListener('input', (e) => {
-    const input = e.target.closest('[data-regex-input]');
-    if (!input) return;
-    host.clearTimeout(regexTimer);
-    regexTimer = host.setTimeout(() => {
-      const val = input.value;
-      store.update({ customRegex: val });
+    const regexInput = e.target.closest('[data-regex-input]');
+    const wcExInput = e.target.closest('[data-wc-exclude]');
+    const wcInInput = e.target.closest('[data-wc-include]');
+    if (!regexInput && !wcExInput && !wcInInput) return;
+
+    host.clearTimeout(inputTimer);
+    inputTimer = host.setTimeout(() => {
+      if (regexInput) {
+        const val = regexInput.value;
+        store.update({ customRegex: val });
+        drawerEl.querySelectorAll('button[data-preset]').forEach((b) => {
+          const preset = REGEX_PRESETS.find((p) => p.id === b.dataset.preset);
+          b.classList.toggle('is-active', Boolean(preset && preset.pattern === val));
+        });
+      } else if (wcExInput) {
+        store.update({ wordCountExcludeTags: wcExInput.value });
+      } else if (wcInInput) {
+        store.update({ wordCountIncludeTags: wcInInput.value });
+      }
       invalidateParseCache();
-      drawerEl.querySelectorAll('button[data-preset]').forEach((b) => {
-        const preset = REGEX_PRESETS.find((p) => p.id === b.dataset.preset);
-        b.classList.toggle('is-active', Boolean(preset && preset.pattern === val));
-      });
       callbacks.onDataChanged();
     }, 220);
   });
