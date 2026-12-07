@@ -51,7 +51,10 @@ async function jumpToMessage(mesId, opts = {}) {
   const targetId = Number(mesId);
   if (Number.isNaN(targetId) || targetId < 0) return false;
 
-  // Allow future companion scripts (e.g. a refactored pagination reader) to intercept jumps cleanly
+  const targetMes = await ensureMessageLoaded(targetId);
+
+  // Allow companion reader scripts (e.g. ST-PageRed) to intercept jumps cleanly,
+  // even if ST-Catalog was hot-reloaded after ST-PageRed initialized.
   if (_customJumpHandler) {
     try {
       const handled = await _customJumpHandler(targetId, opts);
@@ -59,12 +62,18 @@ async function jumpToMessage(mesId, opts = {}) {
     } catch (e) {
       console.warn('[ST-Catalog] Custom jump handler error:', e);
     }
+  } else if (host.STReader?.isEnabled?.() && typeof host.STReader.jumpToMessage === 'function') {
+    try {
+      const handled = await host.STReader.jumpToMessage(targetId, opts);
+      if (handled !== false) return true;
+    } catch (e) {
+      console.warn('[ST-Catalog] STReader.jumpToMessage error:', e);
+    }
   }
 
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return false;
 
-  const targetMes = await ensureMessageLoaded(targetId);
   if (targetMes && targetMes.getBoundingClientRect().height > 0) {
     targetMes.scrollIntoView({ behavior: 'auto', block: 'start' });
     const charIndex = Number(opts?.charIndex || 0);
