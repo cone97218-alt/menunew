@@ -1,10 +1,32 @@
-// Theme: AO3 Archive — Single-Row Brick-Red Bar, Iconic 2x2 Rating Matrix Blurb & Reversi Dark
+// Theme: AO3 Archive — Authentic Brick-Red Header, Classic Beveled Gray Toolbar & 2x2 Matrix Work Blurbs
 
 themeEngine.register({
   id: 'ao3-archive',
   name: 'AO3 Archive',
   swatch: ['#990000', '#5a0000'],
-  renderBadge: () => `<span class="stc-ao3-icon"><i class="fa-solid fa-feather-pointed"></i></span>`,
+  renderHeader: ({ prefs }) => `
+    <div class="stc-ao3-bar">
+      <span class="stc-ao3-brand"><i class="fa-solid fa-feather-pointed"></i> AO3</span>
+      <div class="stc-ao3-nav">
+        <button type="button" class="stc-ao3-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
+        <button type="button" class="stc-ao3-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+      </div>
+      <div class="stc-ao3-acts">
+        <button type="button" class="stc-ao3-ico" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-ao3-ico" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
+  renderSubbar: ({ totalItems, prefs, isSearchOpen }) => `
+    <div class="stc-ao3-sub">
+      <span class="stc-ao3-stat-head">共 ${totalItems} 条作品索引</span>
+      <div class="stc-ao3-bevels">
+        <button type="button" class="stc-ao3-bevel ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
+        <button type="button" class="stc-ao3-bevel" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+        <button type="button" class="stc-ao3-bevel" data-act="toggle-batch">多选</button>
+      </div>
+    </div>
+  `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
     const q1 = isCurrent ? 'is-red' : 'is-green';
     const q2 = item.hasCustomTitle ? 'is-amber' : 'is-blue';
@@ -19,11 +41,14 @@ themeEngine.register({
         </div>
         <div class="stc-row-body">
           <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
+          <div class="stc-ao3-tags">
+            ${isCurrent ? '<span class="stc-ao3-tag is-cur">当前阅读</span>' : ''}
+            ${item.tab ? `<span class="stc-ao3-tag">${escapeHtml(item.tab)}</span>` : ''}
+            ${item.isHidden ? '<span class="stc-ao3-tag is-warn">已隐藏</span>' : ''}
+          </div>
           <div class="stc-ao3-stats">
             <span>楼层: <b>${floorLabel}</b></span>
             <span>字数: <b>${item.charCount}</b></span>
-            ${item.tab ? `<span class="stc-ao3-tag">${escapeHtml(item.tab)}</span>` : ''}
-            ${item.isHidden ? '<span class="stc-ao3-tag is-warn">已隐藏</span>' : ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
@@ -33,7 +58,7 @@ themeEngine.register({
   },
   css: `
 #${ROOT_ID}[data-stc-theme="ao3-archive"] {
-  --stc-radius-shell: 4px;
+  --stc-radius-shell: 3px;
   --stc-radius-card: 2px;
   --stc-serif: "Georgia", "Noto Serif SC", "Songti SC", "STSong", serif;
 }
@@ -44,6 +69,7 @@ themeEngine.register({
   --stc-faint: #777777;
   --stc-accent: #990000;
   --stc-ao3-bar: #990000;
+  --stc-ao3-sub: #eeeeee;
   --stc-shell-bg: #ffffff;
   --stc-drawer-bg: #ffffff;
   --stc-card: #ffffff;
@@ -65,6 +91,7 @@ themeEngine.register({
   --stc-faint: #848484;
   --stc-accent: #e06c6c;
   --stc-ao3-bar: #6e1414;
+  --stc-ao3-sub: #2b2b2b;
   --stc-shell-bg: #222222;
   --stc-drawer-bg: #262626;
   --stc-card: #2c2c2c;
@@ -81,62 +108,125 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header {
+  height: 44px;
+  padding: 0 14px;
   background: var(--stc-ao3-bar);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   color: #ffffff;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.28);
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-icon {
-  color: #ffffff;
-  font-size: 14px;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-seg {
-  background: rgba(0, 0, 0, 0.22);
-  border-color: rgba(255, 255, 255, 0.25);
-  border-radius: 3px;
-}
-
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-seg-btn {
-  color: rgba(255, 255, 255, 0.85);
-  border-radius: 2px;
   font-family: var(--stc-serif);
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-seg-btn.is-active {
-  background: #ffffff;
-  color: #990000;
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-brand {
+  font-size: 16px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-count-badge {
-  background: rgba(255, 255, 255, 0.2);
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--stc-serif);
+  font-size: 13.5px;
+  cursor: pointer;
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-link.is-active {
   color: #ffffff;
-  border-radius: 2px;
+  font-weight: 700;
+  border-bottom-color: #ffffff;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-header-right > .stc-icon-btn,
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-tool-group > .stc-icon-btn {
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-ico {
+  appearance: none;
+  border: none;
+  background: transparent;
   color: #ffffff;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-header .stc-tool-group {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.26);
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  background: var(--stc-ao3-sub);
+  border-bottom: 1px solid var(--stc-line);
+  font-family: var(--stc-serif);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-stat-head {
+  font-size: 12px;
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-bevels {
+  display: flex;
+  gap: 5px;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-bevel {
+  appearance: none;
+  border: 1px solid var(--stc-line);
   border-radius: 3px;
+  background: linear-gradient(180deg, var(--stc-card) 0%, var(--stc-recessed) 100%);
+  color: var(--stc-ink);
+  font-family: var(--stc-serif);
+  font-size: 11.5px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-bevel.is-active {
+  background: var(--stc-solid);
+  color: var(--stc-solid-ink);
+  border-color: var(--stc-solid);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-blurb {
+  align-items: flex-start;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 2px;
   flex-shrink: 0;
+  margin-top: 2px;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix span {
-  border-radius: 1px;
-}
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix span { border-radius: 1px; }
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-green { background: #659e2e; }
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-red { background: #990000; }
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-matrix .is-amber { background: #e0911f; }
@@ -153,25 +243,42 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-row-title {
   font-family: var(--stc-serif);
   color: var(--stc-accent);
+  font-size: 14.5px;
 }
 
-#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-stats {
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  font-family: var(--stc-serif);
-  font-size: 11.5px;
-  color: var(--stc-muted);
+  gap: 6px;
   margin-top: 3px;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tag {
+  font-family: var(--stc-serif);
+  font-size: 11px;
+  color: var(--stc-muted);
   border-bottom: 1px dotted var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tag.is-cur {
+  color: var(--stc-accent);
+  border-bottom-color: var(--stc-accent);
+  font-weight: 700;
 }
 
 #${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-tag.is-warn {
   color: var(--stc-danger);
   border-bottom-color: var(--stc-danger);
+}
+
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-stats {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  font-family: var(--stc-serif);
+  font-size: 11.5px;
+  color: var(--stc-muted);
+  margin-top: 4px;
 }
 `,
 });

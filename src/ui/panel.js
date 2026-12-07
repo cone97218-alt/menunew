@@ -108,6 +108,7 @@ const catalogPanel = (() => {
               <button type="button" class="stc-btn stc-btn-xs" data-batch="invert">反选</button>
               <button type="button" class="stc-btn stc-btn-xs" data-batch="range" data-ref="rangeBtn">连选</button>
               <button type="button" class="stc-btn stc-btn-xs" data-batch="clear">清空</button>
+              <button type="button" class="stc-btn stc-btn-xs stc-btn-primary" data-act="exit-batch">完成</button>
             </div>
           </div>
           <div class="stc-dock-ops">
@@ -704,6 +705,13 @@ const catalogPanel = (() => {
             rangeMode = false;
             rangeStart = null;
           }
+          patchSelectionUI();
+          return;
+        }
+        if (act === 'exit-batch') {
+          isBatch = false;
+          rangeMode = false;
+          rangeStart = null;
           patchSelectionUI();
           return;
         }

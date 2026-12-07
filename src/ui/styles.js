@@ -352,6 +352,9 @@ const STC_BASE_CSS = `
 #${ROOT_ID} .stc-search-input {
   flex: 1;
   min-width: 0;
+  height: 100% !important;
+  min-height: 0 !important;
+  line-height: 1.2 !important;
   border: none !important;
   background: transparent !important;
   color: var(--stc-ink) !important;
@@ -360,6 +363,7 @@ const STC_BASE_CSS = `
   padding: 0 !important;
   margin: 0 !important;
   box-shadow: none !important;
+  vertical-align: middle !important;
 }
 
 #${ROOT_ID} .stc-search-input::placeholder {
@@ -1031,8 +1035,11 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-input {
   width: 100%;
-  height: 36px;
-  padding: 0 11px;
+  height: 36px !important;
+  min-height: 36px !important;
+  line-height: 36px !important;
+  padding: 0 11px !important;
+  margin: 0 !important;
   border-radius: 10px;
   border: 1px solid var(--stc-line-strong) !important;
   background: var(--stc-recessed) !important;

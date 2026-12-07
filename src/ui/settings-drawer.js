@@ -78,9 +78,14 @@ function buildSettingsDrawerHtml(prefs) {
   return `
     <div class="stc-drawer-head">
       <span class="stc-drawer-title">设置</span>
-      <button type="button" class="stc-icon-btn" data-drawer-close aria-label="关闭">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
+      <div style="display:flex;align-items:center;gap:4px;">
+        <button type="button" class="stc-icon-btn" data-tool="refresh" title="检查更新">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+        <button type="button" class="stc-icon-btn" data-drawer-close aria-label="关闭">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
     </div>
     <div class="stc-drawer-body">
       <div class="stc-section">

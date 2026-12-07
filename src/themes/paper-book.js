@@ -1,24 +1,24 @@
-// Theme: 纸书目录 (Paper Book) — Classic Printed Novel Table of Contents w/ Dotted Leaders & Page Numbers
+// Theme: 纸书目录 (Paper Book) — Ultra-Slim Running Header, Printed Dotted Leaders & Crimson Bookmark
 
 themeEngine.register({
   id: 'paper-book',
   name: '纸书目录',
   swatch: ['#9e3a32', '#f7f2e8'],
-  renderHeader: ({ prefs, charMeta }) => `
+  renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
-      <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
-        <i class="fa-solid fa-sliders"></i>
-      </button>
-      <div class="stc-pb-title-wrap">
-        <span class="stc-pb-bookname">${escapeHtml(charMeta?.name || '')}</span>
-        <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
+      <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
+      <span class="stc-pb-rule" aria-hidden="true"></span>
+      <div class="stc-pb-acts">
+        <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
+        <button type="button" class="stc-pb-icon" data-act="close" aria-label="关闭">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
-      <button type="button" class="stc-pb-icon" data-act="close" aria-label="关闭">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
     <div class="stc-row-main stc-pb-entry">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
@@ -53,15 +53,15 @@ themeEngine.register({
   --stc-muted: #7b6f62;
   --stc-faint: #b8ac9e;
   --stc-accent: #9e3a32;
-  --stc-shell-bg: #f8f4ec;
-  --stc-drawer-bg: #f9f6ef;
+  --stc-shell-bg: #f9f5ec;
+  --stc-drawer-bg: #faf7f0;
   --stc-card: transparent;
-  --stc-card-hover: rgba(42, 36, 30, 0.04);
-  --stc-recessed: #efe9dc;
+  --stc-card-hover: rgba(42, 36, 30, 0.035);
+  --stc-recessed: #f0eadc;
   --stc-pill: rgba(42, 36, 30, 0.06);
   --stc-pill-hover: rgba(158, 58, 50, 0.12);
-  --stc-line: rgba(42, 36, 30, 0.14);
-  --stc-line-strong: rgba(42, 36, 30, 0.28);
+  --stc-line: rgba(42, 36, 30, 0.13);
+  --stc-line-strong: rgba(42, 36, 30, 0.26);
   --stc-solid: #9e3a32;
   --stc-solid-ink: #fcf9f2;
   --stc-mark-bg: rgba(158, 58, 50, 0.16);
@@ -71,17 +71,17 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="paper-book"][data-stc-mode="dark"] {
   --stc-ink: #e8e0d2;
   --stc-muted: #9c907e;
-  --stc-faint: #5e5549;
+  --stc-faint: #645a4d;
   --stc-accent: #d96459;
   --stc-shell-bg: #1c1916;
   --stc-drawer-bg: #201d19;
   --stc-card: transparent;
-  --stc-card-hover: rgba(232, 224, 210, 0.05);
+  --stc-card-hover: rgba(232, 224, 210, 0.045);
   --stc-recessed: #26221d;
   --stc-pill: rgba(232, 224, 210, 0.07);
   --stc-pill-hover: rgba(217, 100, 89, 0.18);
-  --stc-line: rgba(232, 224, 210, 0.12);
-  --stc-line-strong: rgba(232, 224, 210, 0.26);
+  --stc-line: rgba(232, 224, 210, 0.11);
+  --stc-line-strong: rgba(232, 224, 210, 0.25);
   --stc-solid: #d96459;
   --stc-solid-ink: #1c1916;
   --stc-mark-bg: rgba(217, 100, 89, 0.24);
@@ -89,42 +89,38 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-header {
-  padding: 16px 18px 12px;
+  height: 42px;
+  padding: 0 14px 0 22px;
   border-bottom: 1px solid var(--stc-line);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-head {
   width: 100%;
-  display: grid;
-  grid-template-columns: 36px 1fr 36px;
-  align-items: center;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title-wrap {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-bookname {
-  font-family: var(--stc-serif);
-  font-size: 11px;
-  color: var(--stc-muted);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 12px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-heading {
   font-family: var(--stc-serif);
-  font-size: 20px;
+  font-size: 16.5px;
   font-weight: 700;
-  letter-spacing: 0.28em;
-  text-indent: 0.28em;
+  letter-spacing: 0.2em;
   color: var(--stc-ink);
+  flex-shrink: 0;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-rule {
+  flex: 1;
+  height: 1px;
+  background: var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-acts {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-icon {
@@ -132,8 +128,8 @@ themeEngine.register({
   border: none;
   background: transparent;
   color: var(--stc-muted);
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -142,7 +138,7 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-list {
-  padding: 14px 22px 18px;
+  padding: 12px 22px 16px;
   gap: 2px;
 }
 
@@ -180,12 +176,17 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-leader {
   flex: 1;
   min-width: 14px;
-  border-bottom: 1.5px dotted var(--stc-faint);
-  transform: translateY(-3px);
+  height: 4px;
+  background-image: radial-gradient(circle, var(--stc-faint) 1px, transparent 1.2px);
+  background-size: 7px 4px;
+  background-repeat: repeat-x;
+  background-position: left center;
+  transform: translateY(-2px);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-page {
   font-family: var(--stc-serif);
+  font-style: italic;
   font-size: 13.5px;
   color: var(--stc-muted);
   flex-shrink: 0;
@@ -201,7 +202,7 @@ themeEngine.register({
   align-items: center;
   justify-content: center;
   gap: 14px;
-  height: 44px;
+  height: 42px;
   border-top: 1px solid var(--stc-line);
   font-family: var(--stc-serif);
   padding-bottom: env(safe-area-inset-bottom, 0px);
