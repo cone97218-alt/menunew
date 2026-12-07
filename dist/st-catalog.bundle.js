@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build eab51289 | 2026-12-07T05:09:27.625Z
+// ST-Catalog Bundle | build 2e9bcf3a | 2026-12-07T05:21:00.755Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'eab51289';
+  const BUILD_HASH = '2e9bcf3a';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -1022,7 +1022,7 @@ themeEngine.register({
 });
 
 // === src/themes/paper-book.js ===
-// Theme: 纸书目录 (Paper Book) — Editorial Book Typography, Asymmetric Italic Numerals & Generous Whitespace
+// Theme: 纸书目录 (Paper Book) — Ultra-Slim Running Header, Printed Dotted Leaders & Crimson Bookmark
 
 themeEngine.register({
   id: 'paper-book',
@@ -1030,10 +1030,7 @@ themeEngine.register({
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
-      <div class="stc-pb-title-wrap">
-        <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
-        <span class="stc-pb-en">${prefs.viewMode === 'floors' ? 'INDEX' : 'CONTENTS'}</span>
-      </div>
+      <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
       <div class="stc-pb-acts">
         <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
           <i class="fa-solid fa-sliders"></i>
@@ -1044,26 +1041,18 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
-    const numStr = String(orderNum).padStart(2, '0');
-    return `
-      <div class="stc-row-main stc-pb-entry">
-        <span class="stc-check">${checkInner}</span>
-        <span class="stc-pb-num ${isCurrent ? 'is-cur' : ''}">${numStr}</span>
-        <div class="stc-pb-body">
-          <div class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</div>
-          ${item.tab || item.isHidden || item.charCount > 0
-            ? `<div class="stc-pb-sub">${[item.charCount > 0 ? `${item.charCount} 字` : '', item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>`
-            : ''}
-        </div>
-        <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">P.${item.mesId}</span>
-        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
-          <i class="fa-solid fa-ellipsis"></i>
-        </button>
-      </div>
-      ${snippetsHtml}
-    `;
-  },
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-pb-entry">
+      <span class="stc-check">${checkInner}</span>
+      <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
+      <span class="stc-pb-leader" aria-hidden="true"></span>
+      <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">${item.mesId}</span>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
+        <i class="fa-solid fa-ellipsis"></i>
+      </button>
+    </div>
+    ${snippetsHtml}
+  `,
   renderFooter: ({ prefs, isSearchOpen }) => `
     <div class="stc-pb-footer">
       <button type="button" class="stc-pb-foot-link" data-act="toggle-view">${prefs.viewMode === 'floors' ? '目录' : '楼层'}</button>
@@ -1080,23 +1069,22 @@ themeEngine.register({
   --stc-radius-shell: 10px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "STSong", "Georgia", serif;
-  --stc-editorial: "Didot", "Bodoni MT", "Playfair Display", "Georgia", serif;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"][data-stc-mode="light"] {
-  --stc-ink: #24201b;
-  --stc-muted: #7c7165;
-  --stc-faint: #b8aea2;
+  --stc-ink: #2a241e;
+  --stc-muted: #7b6f62;
+  --stc-faint: #b8ac9e;
   --stc-accent: #9e3a32;
-  --stc-shell-bg: #faf7f0;
-  --stc-drawer-bg: #fcf9f3;
+  --stc-shell-bg: #f9f5ec;
+  --stc-drawer-bg: #faf7f0;
   --stc-card: transparent;
-  --stc-card-hover: rgba(36, 32, 27, 0.03);
+  --stc-card-hover: rgba(42, 36, 30, 0.035);
   --stc-recessed: #f0eadc;
-  --stc-pill: rgba(36, 32, 27, 0.06);
+  --stc-pill: rgba(42, 36, 30, 0.06);
   --stc-pill-hover: rgba(158, 58, 50, 0.12);
-  --stc-line: rgba(36, 32, 27, 0.1);
-  --stc-line-strong: rgba(36, 32, 27, 0.24);
+  --stc-line: rgba(42, 36, 30, 0.13);
+  --stc-line-strong: rgba(42, 36, 30, 0.26);
   --stc-solid: #9e3a32;
   --stc-solid-ink: #fcf9f2;
   --stc-mark-bg: rgba(158, 58, 50, 0.16);
@@ -1108,24 +1096,24 @@ themeEngine.register({
   --stc-muted: #9c907e;
   --stc-faint: #645a4d;
   --stc-accent: #d96459;
-  --stc-shell-bg: #1b1815;
-  --stc-drawer-bg: #201c18;
+  --stc-shell-bg: #1c1916;
+  --stc-drawer-bg: #201d19;
   --stc-card: transparent;
-  --stc-card-hover: rgba(232, 224, 210, 0.04);
+  --stc-card-hover: rgba(232, 224, 210, 0.045);
   --stc-recessed: #26221d;
   --stc-pill: rgba(232, 224, 210, 0.07);
   --stc-pill-hover: rgba(217, 100, 89, 0.18);
-  --stc-line: rgba(232, 224, 210, 0.09);
-  --stc-line-strong: rgba(232, 224, 210, 0.24);
+  --stc-line: rgba(232, 224, 210, 0.11);
+  --stc-line-strong: rgba(232, 224, 210, 0.25);
   --stc-solid: #d96459;
-  --stc-solid-ink: #1b1815;
+  --stc-solid-ink: #1c1916;
   --stc-mark-bg: rgba(217, 100, 89, 0.24);
   --stc-mark-ink: #ffc2bc;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-header {
-  height: 46px;
-  padding: 0 14px 0 24px;
+  height: 42px;
+  padding: 0 14px 0 22px;
   border-bottom: 1px solid var(--stc-line);
 }
 
@@ -1136,31 +1124,20 @@ themeEngine.register({
   justify-content: space-between;
 }
 
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title-wrap {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-heading {
   font-family: var(--stc-serif);
   font-size: 16.5px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   color: var(--stc-ink);
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-en {
-  font-family: var(--stc-editorial);
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  color: var(--stc-faint);
+  flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-acts {
   display: flex;
   align-items: center;
   gap: 2px;
+  flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-icon {
@@ -1178,52 +1155,34 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-list {
-  padding: 16px 24px 20px;
-  gap: 4px;
+  padding: 12px 22px 16px;
+  gap: 2px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-row {
   border: none;
   border-radius: 0;
-  padding: 11px 2px;
+  padding: 9px 4px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-row.is-current {
-  box-shadow: none;
-  background: var(--stc-card-hover);
+  box-shadow: inset 2.5px 0 0 var(--stc-accent);
+  padding-left: 10px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-entry {
-  gap: 14px;
+  gap: 8px;
   align-items: baseline;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-num {
-  font-family: var(--stc-editorial);
-  font-style: italic;
-  font-size: 19px;
-  line-height: 1;
-  color: var(--stc-faint);
-  min-width: 24px;
-  flex-shrink: 0;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-num.is-cur {
-  color: var(--stc-accent);
-  font-weight: 700;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-body {
-  flex: 1;
-  min-width: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title {
   font-family: var(--stc-serif);
   font-size: 15px;
-  line-height: 1.55;
   color: var(--stc-ink);
-  word-break: break-word;
+  max-width: 72%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title.is-cur {
@@ -1231,18 +1190,22 @@ themeEngine.register({
   font-weight: 700;
 }
 
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-sub {
-  font-size: 11px;
-  color: var(--stc-faint);
-  margin-top: 2px;
-  letter-spacing: 0.04em;
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-leader {
+  flex: 1;
+  min-width: 14px;
+  height: 4px;
+  background-image: radial-gradient(circle, var(--stc-faint) 1px, transparent 1.2px);
+  background-size: 7px 4px;
+  background-repeat: repeat-x;
+  background-position: left center;
+  transform: translateY(-2px);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-page {
-  font-family: var(--stc-editorial);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--stc-faint);
+  font-family: var(--stc-serif);
+  font-style: italic;
+  font-size: 13.5px;
+  color: var(--stc-muted);
   flex-shrink: 0;
 }
 
@@ -1268,7 +1231,7 @@ themeEngine.register({
   background: transparent;
   color: var(--stc-muted);
   font-family: var(--stc-serif);
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   padding: 4px 6px;
 }
@@ -1285,22 +1248,22 @@ themeEngine.register({
 });
 
 // === src/themes/kindle.js ===
-// Theme: Kindle 墨水屏 — Refined Kindle Oasis/Scribe Warm-Ivory E-Ink Aesthetic
+// Theme: Kindle 墨水屏 — Skeuomorphic Kindle Hardware Chassis (Matte Black Bezel + Bottom Chin w/ Wordmark + Recessed E-Ink Display)
 
 themeEngine.register({
   id: 'kindle',
   name: 'Kindle 墨水屏',
-  swatch: ['#262624', '#f1f0ea'],
+  swatch: ['#181817', '#efeee8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-kd-bar">
       <button type="button" class="stc-kd-btn" data-act="close" aria-label="关闭">
         <i class="fa-solid fa-chevron-left"></i>
       </button>
       <div class="stc-kd-tabs">
-        <button type="button" class="stc-kd-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-kd-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-kd-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">前往</button>
+        <button type="button" class="stc-kd-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全部位置</button>
       </div>
-      <button type="button" class="stc-kd-aa" data-tool="settings" aria-label="设置">Aa</button>
+      <button type="button" class="stc-kd-aa" data-tool="settings" aria-label="显示设置">Aa</button>
     </div>
   `,
   renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
@@ -1311,52 +1274,59 @@ themeEngine.register({
         <div class="stc-row-title-line"><span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span></div>
         ${item.isHidden || item.tab ? `<div class="stc-kd-note">${[item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>` : ''}
       </div>
-      <span class="stc-kd-loc">${item.mesId}</span>
+      <span class="stc-kd-loc">位置 ${item.mesId}</span>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
     </div>
     ${snippetsHtml}
   `,
   renderFooter: ({ prefs, progressPct, isSearchOpen }) => `
-    <div class="stc-kd-status">
-      <div class="stc-kd-slider">
-        <div class="stc-kd-slider-fill" style="width:${progressPct}%"></div>
-        <span class="stc-kd-slider-dot" style="left:${progressPct}%"></span>
-      </div>
-      <div class="stc-kd-foot-row">
-        <div class="stc-kd-foot-acts">
-          <button type="button" class="stc-kd-txt ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
-          <button type="button" class="stc-kd-txt" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
-          <button type="button" class="stc-kd-txt" data-act="toggle-batch">多选</button>
+    <div class="stc-kd-foot-wrap">
+      <div class="stc-kd-status">
+        <div class="stc-kd-slider">
+          <div class="stc-kd-slider-fill" style="width:${progressPct}%"></div>
+          <span class="stc-kd-slider-dot" style="left:${progressPct}%"></span>
         </div>
-        <span class="stc-kd-pct">${progressPct}%</span>
+        <div class="stc-kd-foot-row">
+          <div class="stc-kd-foot-acts">
+            <button type="button" class="stc-kd-txt ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">书中搜索</button>
+            <button type="button" class="stc-kd-txt" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+            <button type="button" class="stc-kd-txt" data-act="toggle-batch">批量</button>
+          </div>
+          <span class="stc-kd-pct">已读 ${progressPct}%</span>
+        </div>
+      </div>
+      <div class="stc-kd-chin" aria-hidden="true">
+        <span class="stc-kd-wordmark">kindle</span>
       </div>
     </div>
   `,
   css: `
 #${ROOT_ID}[data-stc-theme="kindle"] {
-  --stc-radius-shell: 6px;
+  --stc-radius-shell: 14px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "Georgia", serif;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"][data-stc-mode="light"] {
-  --stc-ink: #222220;
-  --stc-muted: #6e6d68;
-  --stc-faint: #a3a29b;
-  --stc-accent: #222220;
-  --stc-shell-bg: #f1f0ea;
+  --stc-ink: #1e1e1c;
+  --stc-muted: #66655f;
+  --stc-faint: #9a9991;
+  --stc-accent: #1e1e1c;
+  --stc-shell-bg: #efeee8;
   --stc-drawer-bg: #f3f2ec;
   --stc-card: transparent;
-  --stc-card-hover: rgba(34, 34, 32, 0.04);
-  --stc-recessed: #e7e6df;
-  --stc-pill: rgba(34, 34, 32, 0.07);
-  --stc-pill-hover: rgba(34, 34, 32, 0.14);
-  --stc-line: #deddd5;
-  --stc-line-strong: #1a1a1a;
-  --stc-kd-bezel: #1a1a1a;
-  --stc-solid: #222220;
-  --stc-solid-ink: #f1f0ea;
-  --stc-mark-bg: rgba(34, 34, 32, 0.14);
+  --stc-card-hover: rgba(30, 30, 28, 0.045);
+  --stc-recessed: #e5e4dc;
+  --stc-pill: rgba(30, 30, 28, 0.07);
+  --stc-pill-hover: rgba(30, 30, 28, 0.14);
+  --stc-line: #d9d8cf;
+  --stc-line-strong: #1c1c1a;
+  --stc-kd-bezel: #1b1b1a;
+  --stc-kd-bezel-edge: #2f2f2d;
+  --stc-kd-logo: rgba(255, 255, 255, 0.34);
+  --stc-solid: #1e1e1c;
+  --stc-solid-ink: #efeee8;
+  --stc-mark-bg: rgba(30, 30, 28, 0.16);
   --stc-mark-ink: #000000;
 }
 
@@ -1365,7 +1335,7 @@ themeEngine.register({
   --stc-muted: #8c8b85;
   --stc-faint: #575651;
   --stc-accent: #dcdbd5;
-  --stc-shell-bg: #181817;
+  --stc-shell-bg: #161615;
   --stc-drawer-bg: #1c1c1b;
   --stc-card: transparent;
   --stc-card-hover: rgba(220, 219, 213, 0.05);
@@ -1374,21 +1344,29 @@ themeEngine.register({
   --stc-pill-hover: rgba(220, 219, 213, 0.16);
   --stc-line: #2d2d2a;
   --stc-line-strong: #4a4a45;
-  --stc-kd-bezel: #0b0b0a;
+  --stc-kd-bezel: #0d0d0c;
+  --stc-kd-bezel-edge: #242422;
+  --stc-kd-logo: rgba(255, 255, 255, 0.24);
   --stc-solid: #dcdbd5;
-  --stc-solid-ink: #181817;
+  --stc-solid-ink: #161615;
   --stc-mark-bg: rgba(220, 219, 213, 0.2);
   --stc-mark-ink: #ffffff;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-shell {
-  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-  border: 3px solid var(--stc-kd-bezel);
+  border-top: 10px solid var(--stc-kd-bezel);
+  border-left: 9px solid var(--stc-kd-bezel);
+  border-right: 9px solid var(--stc-kd-bezel);
+  border-bottom: 0 solid var(--stc-kd-bezel);
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.52),
+    0 0 0 1px var(--stc-kd-bezel-edge),
+    inset 0 1px 4px rgba(0, 0, 0, 0.16);
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-header {
-  height: 44px;
-  padding: 0 14px;
+  height: 42px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--stc-line);
 }
 
@@ -1403,7 +1381,7 @@ themeEngine.register({
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 20px;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-tab {
@@ -1412,8 +1390,8 @@ themeEngine.register({
   background: transparent;
   color: var(--stc-muted);
   font-family: var(--stc-serif);
-  font-size: 15px;
-  height: 44px;
+  font-size: 14.5px;
+  height: 42px;
   padding: 0 4px;
   cursor: pointer;
   border-bottom: 2px solid transparent;
@@ -1444,7 +1422,7 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-list {
-  padding: 6px 18px 12px;
+  padding: 6px 16px 12px;
   gap: 0;
 }
 
@@ -1452,7 +1430,7 @@ themeEngine.register({
   border: none;
   border-bottom: 1px solid var(--stc-line);
   border-radius: 0;
-  padding: 13px 2px;
+  padding: 12px 2px;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-row.is-current {
@@ -1473,7 +1451,7 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-row-title {
   font-family: var(--stc-serif);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 400;
   line-height: 1.5;
 }
@@ -1490,17 +1468,22 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-loc {
   font-family: var(--stc-mono);
-  font-size: 12px;
+  font-size: 11px;
   color: var(--stc-faint);
   flex-shrink: 0;
 }
 
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-foot-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-status {
-  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 9px 16px 10px;
   border-top: 1px solid var(--stc-line);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-slider {
@@ -1534,7 +1517,7 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-foot-acts {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-txt {
@@ -1543,7 +1526,7 @@ themeEngine.register({
   background: transparent;
   color: var(--stc-muted);
   font-family: var(--stc-serif);
-  font-size: 13px;
+  font-size: 12.5px;
   cursor: pointer;
   padding: 2px 0;
 }
@@ -1556,8 +1539,27 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-pct {
   font-family: var(--stc-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-chin {
+  background: var(--stc-kd-bezel);
+  height: calc(34px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-kd-wordmark {
+  font-family: "Helvetica Neue", "Arial", sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--stc-kd-logo);
+  text-transform: lowercase;
 }
 `,
 });
@@ -1572,11 +1574,11 @@ themeEngine.register({
   renderHeader: ({ prefs, totalItems, isSearchOpen }) => `
     <div class="stc-bili-head">
       <div class="stc-bili-left">
-        <span class="stc-bili-title">选集</span>
+        <span class="stc-bili-title">合集</span>
         <span class="stc-bili-count">${totalItems}</span>
         <div class="stc-bili-tabs">
-          <button type="button" class="stc-bili-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-          <button type="button" class="stc-bili-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+          <button type="button" class="stc-bili-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">选集</button>
+          <button type="button" class="stc-bili-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">分P</button>
         </div>
       </div>
       <div class="stc-bili-acts">
@@ -1809,8 +1811,8 @@ themeEngine.register({
         <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
       </div>
       <div class="stc-xhs-tabs">
-        <button type="button" class="stc-xhs-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-xhs-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-xhs-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">合集</button>
+        <button type="button" class="stc-xhs-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">笔记</button>
       </div>
       <div class="stc-xhs-side stc-xhs-right">
         <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
@@ -1819,23 +1821,22 @@ themeEngine.register({
     </div>
   `,
   renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
-    const avatar = item.kind === 'floor'
-      ? (item.avatar || (item.isUser ? charMeta?.userAvatar : charMeta?.avatar) || '')
-      : (charMeta?.avatar || '');
-    const author = item.kind === 'floor' ? item.name : (charMeta?.name || '角色');
+    const isUser = item.role === 'user';
+    const avatar = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
+    const author = item.kind === 'floor' ? (item.name || (isUser ? '我' : charMeta?.name || '作者')) : (charMeta?.name || '作者');
     return `
       <div class="stc-xhs-card">
         <span class="stc-check">${checkInner}</span>
         <div class="stc-xhs-cover ${avatar ? '' : 'is-typo'}">
-          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
-          <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '正在读' : floorLabel}</span>
+          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
+          <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '在看' : floorLabel}</span>
           <button type="button" class="stc-row-more stc-xhs-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
         </div>
         <div class="stc-xhs-body">
           <div class="stc-row-title stc-xhs-title">${titleHtml}</div>
           <div class="stc-xhs-foot">
             <span class="stc-xhs-author">
-              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
+              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ''}
               <span class="stc-xhs-name">${escapeHtml(author)}</span>
             </span>
             <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">
@@ -2412,7 +2413,21 @@ themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
   swatch: ['#0f1419', '#1d9bf0'],
-  renderBadge: () => `<span class="stc-x-logo">X</span>`,
+  renderHeader: ({ prefs, isSearchOpen }) => `
+    <div class="stc-x-topbar">
+      <span class="stc-x-logo">X</span>
+      <div class="stc-x-tabs">
+        <button type="button" class="stc-x-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">为你推荐</button>
+        <button type="button" class="stc-x-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">时间线</button>
+      </div>
+      <div class="stc-x-topacts">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="管理"><i class="fa-solid fa-list-check"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
     const isUser = item.role === 'user';
     const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
@@ -2485,10 +2500,65 @@ themeEngine.register({
   --stc-mark-ink: #8fd0ff;
 }
 
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-header {
+  height: 46px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-logo {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 900;
-  margin-right: 4px;
+  line-height: 1;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 14px;
+  font-weight: 500;
+  height: 46px;
+  padding: 0 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tab.is-active {
+  color: var(--stc-ink);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-topacts {
+  display: flex;
+  align-items: center;
+  gap: 1px;
 }
 
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg {
@@ -2618,8 +2688,8 @@ themeEngine.register({
     <div class="stc-ao3-bar">
       <span class="stc-ao3-brand"><i class="fa-solid fa-feather-pointed"></i> AO3</span>
       <div class="stc-ao3-nav">
-        <button type="button" class="stc-ao3-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-ao3-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-ao3-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">Chapters</button>
+        <button type="button" class="stc-ao3-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">Works</button>
       </div>
       <div class="stc-ao3-acts">
         <button type="button" class="stc-ao3-ico" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
@@ -2629,11 +2699,11 @@ themeEngine.register({
   `,
   renderSubbar: ({ totalItems, prefs, isSearchOpen }) => `
     <div class="stc-ao3-sub">
-      <span class="stc-ao3-stat-head">共 ${totalItems} 条作品索引</span>
+      <span class="stc-ao3-stat-head">${totalItems} 篇归档</span>
       <div class="stc-ao3-bevels">
-        <button type="button" class="stc-ao3-bevel ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
+        <button type="button" class="stc-ao3-bevel ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">检索</button>
         <button type="button" class="stc-ao3-bevel" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
-        <button type="button" class="stc-ao3-bevel" data-act="toggle-batch">多选</button>
+        <button type="button" class="stc-ao3-bevel" data-act="toggle-batch">筛选</button>
       </div>
     </div>
   `,
@@ -2928,8 +2998,8 @@ themeEngine.register({
     <div class="stc-nat-head">
       <span class="stc-nat-logo">nature</span>
       <div class="stc-nat-nav">
-        <button type="button" class="stc-nat-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-nat-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-nat-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">Contents</button>
+        <button type="button" class="stc-nat-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">Index</button>
       </div>
       <div class="stc-nat-acts">
         <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
@@ -3162,9 +3232,9 @@ themeEngine.register({
   `,
   renderSubbar: ({ prefs, totalItems }) => `
     <div class="stc-pica-sub">
-      <button type="button" class="stc-pica-pill ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">话数 · ${totalItems}</button>
-      <button type="button" class="stc-pica-pill ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
-      <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+      <button type="button" class="stc-pica-pill ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">正篇 · ${totalItems}</button>
+      <button type="button" class="stc-pica-pill ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全话</button>
+      <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
   renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
@@ -3178,7 +3248,7 @@ themeEngine.register({
       <div class="stc-pica-tile-title">${titleHtml}</div>
       <div class="stc-pica-tile-foot">
         <span>${item.charCount} 字</span>
-        ${isCurrent ? '<span class="stc-pica-cur">阅读中</span>' : ''}
+        ${isCurrent ? '<span class="stc-pica-cur">追更中</span>' : ''}
       </div>
     </div>
     ${snippetsHtml}
@@ -3367,9 +3437,9 @@ themeEngine.register({
   `,
   renderSubbar: ({ prefs, totalItems }) => `
     <div class="stc-ph-cats">
-      <button type="button" class="stc-ph-cat ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录 · ${totalItems}</button>
-      <button type="button" class="stc-ph-cat ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全部楼层</button>
-      <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+      <button type="button" class="stc-ph-cat ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">视频 · ${totalItems}</button>
+      <button type="button" class="stc-ph-cat ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">播放列表</button>
+      <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
@@ -3383,14 +3453,14 @@ themeEngine.register({
         <div class="stc-ph-stage">
           ${thumbImg}
           <span class="stc-check stc-ph-check">${checkInner}</span>
-          <span class="stc-ph-dur">${floorLabel}</span>
+          <span class="stc-ph-dur">HD · ${floorLabel}</span>
           ${isCurrent ? '<span class="stc-ph-prog"></span>' : ''}
         </div>
         <div class="stc-ph-info">
           <div class="stc-ph-title">${titleHtml}</div>
           <div class="stc-ph-meta">
-            <span>${item.charCount} 字</span>
-            ${isCurrent ? '<span class="stc-ph-live">在看</span>' : ''}
+            <span>${item.charCount} 观看</span>
+            ${isCurrent ? '<span class="stc-ph-live">播放中</span>' : ''}
             <button type="button" class="stc-row-more stc-ph-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
           </div>
         </div>
@@ -4093,6 +4163,18 @@ async function jumpToMessage(mesId, opts = {}) {
   const targetMes = await ensureMessageLoaded(targetId);
   if (targetMes && targetMes.getBoundingClientRect().height > 0) {
     targetMes.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const charIndex = Number(opts?.charIndex || 0);
+    const totalLength = Number(opts?.totalLength || 0);
+    if (charIndex > 0 && totalLength > 0) {
+      const ratio = Math.max(0, Math.min(0.95, charIndex / totalLength));
+      const mesText = targetMes.querySelector('.mes_text') || targetMes;
+      const rect = mesText.getBoundingClientRect();
+      const chatRect = chatEl.getBoundingClientRect();
+      if (rect.height > chatRect.height * 0.8) {
+        const extraOffset = Math.max(0, rect.height * ratio - chatRect.height * 0.25);
+        chatEl.scrollTop += extraOffset;
+      }
+    }
     flashTargetMessage(targetMes);
     return true;
   }
@@ -6563,7 +6645,7 @@ const catalogPanel = (() => {
         const hitRows = hits.map((h) => `
           <div class="stc-snippet-item">
             <span class="stc-snippet-text">${highlightQueryHtml(h.snippet, q)}</span>
-            <button type="button" class="stc-snippet-go" data-go-mes="${item.mesId}" data-go-char="${h.charIndex}">定位</button>
+            <button type="button" class="stc-snippet-go" data-go-mes="${item.mesId}" data-go-char="${h.charIndex}" data-go-len="${item.fullText.length}">定位</button>
           </div>
         `).join('');
         snippetsHtml = `<div class="stc-snippets">${hitRows}</div>`;
@@ -7005,8 +7087,9 @@ const catalogPanel = (() => {
         e.stopPropagation();
         const mesId = Number(goBtn.dataset.goMes);
         const charIndex = Number(goBtn.dataset.goChar || 0);
+        const totalLength = Number(goBtn.dataset.goLen || 0);
         close();
-        await jumpToMessage(mesId, { charIndex });
+        await jumpToMessage(mesId, { charIndex, totalLength });
         return;
       }
 

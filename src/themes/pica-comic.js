@@ -18,9 +18,9 @@ themeEngine.register({
   `,
   renderSubbar: ({ prefs, totalItems }) => `
     <div class="stc-pica-sub">
-      <button type="button" class="stc-pica-pill ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">话数 · ${totalItems}</button>
-      <button type="button" class="stc-pica-pill ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
-      <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+      <button type="button" class="stc-pica-pill ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">正篇 · ${totalItems}</button>
+      <button type="button" class="stc-pica-pill ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全话</button>
+      <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
   renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
@@ -34,7 +34,7 @@ themeEngine.register({
       <div class="stc-pica-tile-title">${titleHtml}</div>
       <div class="stc-pica-tile-foot">
         <span>${item.charCount} 字</span>
-        ${isCurrent ? '<span class="stc-pica-cur">阅读中</span>' : ''}
+        ${isCurrent ? '<span class="stc-pica-cur">追更中</span>' : ''}
       </div>
     </div>
     ${snippetsHtml}

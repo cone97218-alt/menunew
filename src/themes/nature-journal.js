@@ -8,8 +8,8 @@ themeEngine.register({
     <div class="stc-nat-head">
       <span class="stc-nat-logo">nature</span>
       <div class="stc-nat-nav">
-        <button type="button" class="stc-nat-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-nat-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-nat-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">Contents</button>
+        <button type="button" class="stc-nat-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">Index</button>
       </div>
       <div class="stc-nat-acts">
         <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>

@@ -12,8 +12,8 @@ themeEngine.register({
         <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="多选"><i class="fa-solid fa-list-check"></i></button>
       </div>
       <div class="stc-xhs-tabs">
-        <button type="button" class="stc-xhs-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-xhs-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-xhs-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">合集</button>
+        <button type="button" class="stc-xhs-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">笔记</button>
       </div>
       <div class="stc-xhs-side stc-xhs-right">
         <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
@@ -22,23 +22,22 @@ themeEngine.register({
     </div>
   `,
   renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
-    const avatar = item.kind === 'floor'
-      ? (item.avatar || (item.isUser ? charMeta?.userAvatar : charMeta?.avatar) || '')
-      : (charMeta?.avatar || '');
-    const author = item.kind === 'floor' ? item.name : (charMeta?.name || '角色');
+    const isUser = item.role === 'user';
+    const avatar = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
+    const author = item.kind === 'floor' ? (item.name || (isUser ? '我' : charMeta?.name || '作者')) : (charMeta?.name || '作者');
     return `
       <div class="stc-xhs-card">
         <span class="stc-check">${checkInner}</span>
         <div class="stc-xhs-cover ${avatar ? '' : 'is-typo'}">
-          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
-          <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '正在读' : floorLabel}</span>
+          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
+          <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '在看' : floorLabel}</span>
           <button type="button" class="stc-row-more stc-xhs-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
         </div>
         <div class="stc-xhs-body">
           <div class="stc-row-title stc-xhs-title">${titleHtml}</div>
           <div class="stc-xhs-foot">
             <span class="stc-xhs-author">
-              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
+              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ''}
               <span class="stc-xhs-name">${escapeHtml(author)}</span>
             </span>
             <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">

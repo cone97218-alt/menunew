@@ -18,9 +18,9 @@ themeEngine.register({
   `,
   renderSubbar: ({ prefs, totalItems }) => `
     <div class="stc-ph-cats">
-      <button type="button" class="stc-ph-cat ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录 · ${totalItems}</button>
-      <button type="button" class="stc-ph-cat ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">全部楼层</button>
-      <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
+      <button type="button" class="stc-ph-cat ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">视频 · ${totalItems}</button>
+      <button type="button" class="stc-ph-cat ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">播放列表</button>
+      <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
@@ -34,14 +34,14 @@ themeEngine.register({
         <div class="stc-ph-stage">
           ${thumbImg}
           <span class="stc-check stc-ph-check">${checkInner}</span>
-          <span class="stc-ph-dur">${floorLabel}</span>
+          <span class="stc-ph-dur">HD · ${floorLabel}</span>
           ${isCurrent ? '<span class="stc-ph-prog"></span>' : ''}
         </div>
         <div class="stc-ph-info">
           <div class="stc-ph-title">${titleHtml}</div>
           <div class="stc-ph-meta">
-            <span>${item.charCount} 字</span>
-            ${isCurrent ? '<span class="stc-ph-live">在看</span>' : ''}
+            <span>${item.charCount} 观看</span>
+            ${isCurrent ? '<span class="stc-ph-live">播放中</span>' : ''}
             <button type="button" class="stc-row-more stc-ph-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
           </div>
         </div>

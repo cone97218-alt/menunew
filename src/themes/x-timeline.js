@@ -4,7 +4,21 @@ themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
   swatch: ['#0f1419', '#1d9bf0'],
-  renderBadge: () => `<span class="stc-x-logo">X</span>`,
+  renderHeader: ({ prefs, isSearchOpen }) => `
+    <div class="stc-x-topbar">
+      <span class="stc-x-logo">X</span>
+      <div class="stc-x-tabs">
+        <button type="button" class="stc-x-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">为你推荐</button>
+        <button type="button" class="stc-x-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">时间线</button>
+      </div>
+      <div class="stc-x-topacts">
+        <button type="button" class="stc-icon-btn ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search" title="搜索"><i class="fa-solid fa-magnifying-glass"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="toggle-batch" title="管理"><i class="fa-solid fa-list-check"></i></button>
+        <button type="button" class="stc-icon-btn" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
+        <button type="button" class="stc-icon-btn" data-act="close" title="关闭"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
     const isUser = item.role === 'user';
     const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
@@ -77,10 +91,65 @@ themeEngine.register({
   --stc-mark-ink: #8fd0ff;
 }
 
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-header {
+  height: 46px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid var(--stc-line);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-logo {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 900;
-  margin-right: 4px;
+  line-height: 1;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tabs {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 14px;
+  font-weight: 500;
+  height: 46px;
+  padding: 0 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tab.is-active {
+  color: var(--stc-ink);
+  font-weight: 700;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--stc-accent);
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-topacts {
+  display: flex;
+  align-items: center;
+  gap: 1px;
 }
 
 #${ROOT_ID}[data-stc-theme="x-timeline"] .stc-seg {

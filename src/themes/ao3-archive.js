@@ -8,8 +8,8 @@ themeEngine.register({
     <div class="stc-ao3-bar">
       <span class="stc-ao3-brand"><i class="fa-solid fa-feather-pointed"></i> AO3</span>
       <div class="stc-ao3-nav">
-        <button type="button" class="stc-ao3-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-        <button type="button" class="stc-ao3-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+        <button type="button" class="stc-ao3-link ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">Chapters</button>
+        <button type="button" class="stc-ao3-link ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">Works</button>
       </div>
       <div class="stc-ao3-acts">
         <button type="button" class="stc-ao3-ico" data-tool="settings" title="设置"><i class="fa-solid fa-sliders"></i></button>
@@ -19,11 +19,11 @@ themeEngine.register({
   `,
   renderSubbar: ({ totalItems, prefs, isSearchOpen }) => `
     <div class="stc-ao3-sub">
-      <span class="stc-ao3-stat-head">共 ${totalItems} 条作品索引</span>
+      <span class="stc-ao3-stat-head">${totalItems} 篇归档</span>
       <div class="stc-ao3-bevels">
-        <button type="button" class="stc-ao3-bevel ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">搜索</button>
+        <button type="button" class="stc-ao3-bevel ${isSearchOpen ? 'is-active' : ''}" data-act="toggle-search">检索</button>
         <button type="button" class="stc-ao3-bevel" data-tool="sort">${prefs.sortOrder === 'asc' ? '倒序' : '正序'}</button>
-        <button type="button" class="stc-ao3-bevel" data-act="toggle-batch">多选</button>
+        <button type="button" class="stc-ao3-bevel" data-act="toggle-batch">筛选</button>
       </div>
     </div>
   `,

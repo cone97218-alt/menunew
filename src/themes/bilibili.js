@@ -7,11 +7,11 @@ themeEngine.register({
   renderHeader: ({ prefs, totalItems, isSearchOpen }) => `
     <div class="stc-bili-head">
       <div class="stc-bili-left">
-        <span class="stc-bili-title">选集</span>
+        <span class="stc-bili-title">合集</span>
         <span class="stc-bili-count">${totalItems}</span>
         <div class="stc-bili-tabs">
-          <button type="button" class="stc-bili-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">目录</button>
-          <button type="button" class="stc-bili-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">楼层</button>
+          <button type="button" class="stc-bili-tab ${prefs.viewMode !== 'floors' ? 'is-active' : ''}" data-view="catalog">选集</button>
+          <button type="button" class="stc-bili-tab ${prefs.viewMode === 'floors' ? 'is-active' : ''}" data-view="floors">分P</button>
         </div>
       </div>
       <div class="stc-bili-acts">

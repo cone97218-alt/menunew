@@ -67,6 +67,18 @@ async function jumpToMessage(mesId, opts = {}) {
   const targetMes = await ensureMessageLoaded(targetId);
   if (targetMes && targetMes.getBoundingClientRect().height > 0) {
     targetMes.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const charIndex = Number(opts?.charIndex || 0);
+    const totalLength = Number(opts?.totalLength || 0);
+    if (charIndex > 0 && totalLength > 0) {
+      const ratio = Math.max(0, Math.min(0.95, charIndex / totalLength));
+      const mesText = targetMes.querySelector('.mes_text') || targetMes;
+      const rect = mesText.getBoundingClientRect();
+      const chatRect = chatEl.getBoundingClientRect();
+      if (rect.height > chatRect.height * 0.8) {
+        const extraOffset = Math.max(0, rect.height * ratio - chatRect.height * 0.25);
+        chatEl.scrollTop += extraOffset;
+      }
+    }
     flashTargetMessage(targetMes);
     return true;
   }

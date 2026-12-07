@@ -371,7 +371,7 @@ const catalogPanel = (() => {
         const hitRows = hits.map((h) => `
           <div class="stc-snippet-item">
             <span class="stc-snippet-text">${highlightQueryHtml(h.snippet, q)}</span>
-            <button type="button" class="stc-snippet-go" data-go-mes="${item.mesId}" data-go-char="${h.charIndex}">定位</button>
+            <button type="button" class="stc-snippet-go" data-go-mes="${item.mesId}" data-go-char="${h.charIndex}" data-go-len="${item.fullText.length}">定位</button>
           </div>
         `).join('');
         snippetsHtml = `<div class="stc-snippets">${hitRows}</div>`;
@@ -813,8 +813,9 @@ const catalogPanel = (() => {
         e.stopPropagation();
         const mesId = Number(goBtn.dataset.goMes);
         const charIndex = Number(goBtn.dataset.goChar || 0);
+        const totalLength = Number(goBtn.dataset.goLen || 0);
         close();
-        await jumpToMessage(mesId, { charIndex });
+        await jumpToMessage(mesId, { charIndex, totalLength });
         return;
       }
 

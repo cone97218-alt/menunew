@@ -1,4 +1,4 @@
-// Theme: 纸书目录 (Paper Book) — Editorial Book Typography, Asymmetric Italic Numerals & Generous Whitespace
+// Theme: 纸书目录 (Paper Book) — Ultra-Slim Running Header, Printed Dotted Leaders & Crimson Bookmark
 
 themeEngine.register({
   id: 'paper-book',
@@ -6,10 +6,7 @@ themeEngine.register({
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
-      <div class="stc-pb-title-wrap">
-        <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
-        <span class="stc-pb-en">${prefs.viewMode === 'floors' ? 'INDEX' : 'CONTENTS'}</span>
-      </div>
+      <span class="stc-pb-heading">${prefs.viewMode === 'floors' ? '楼　层' : '目　录'}</span>
       <div class="stc-pb-acts">
         <button type="button" class="stc-pb-icon" data-tool="settings" aria-label="设置">
           <i class="fa-solid fa-sliders"></i>
@@ -20,26 +17,18 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
-    const numStr = String(orderNum).padStart(2, '0');
-    return `
-      <div class="stc-row-main stc-pb-entry">
-        <span class="stc-check">${checkInner}</span>
-        <span class="stc-pb-num ${isCurrent ? 'is-cur' : ''}">${numStr}</span>
-        <div class="stc-pb-body">
-          <div class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</div>
-          ${item.tab || item.isHidden || item.charCount > 0
-            ? `<div class="stc-pb-sub">${[item.charCount > 0 ? `${item.charCount} 字` : '', item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>`
-            : ''}
-        </div>
-        <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">P.${item.mesId}</span>
-        <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
-          <i class="fa-solid fa-ellipsis"></i>
-        </button>
-      </div>
-      ${snippetsHtml}
-    `;
-  },
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+    <div class="stc-row-main stc-pb-entry">
+      <span class="stc-check">${checkInner}</span>
+      <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
+      <span class="stc-pb-leader" aria-hidden="true"></span>
+      <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">${item.mesId}</span>
+      <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
+        <i class="fa-solid fa-ellipsis"></i>
+      </button>
+    </div>
+    ${snippetsHtml}
+  `,
   renderFooter: ({ prefs, isSearchOpen }) => `
     <div class="stc-pb-footer">
       <button type="button" class="stc-pb-foot-link" data-act="toggle-view">${prefs.viewMode === 'floors' ? '目录' : '楼层'}</button>
@@ -56,23 +45,22 @@ themeEngine.register({
   --stc-radius-shell: 10px;
   --stc-radius-card: 0px;
   --stc-serif: "Songti SC", "Noto Serif SC", "STSong", "Georgia", serif;
-  --stc-editorial: "Didot", "Bodoni MT", "Playfair Display", "Georgia", serif;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"][data-stc-mode="light"] {
-  --stc-ink: #24201b;
-  --stc-muted: #7c7165;
-  --stc-faint: #b8aea2;
+  --stc-ink: #2a241e;
+  --stc-muted: #7b6f62;
+  --stc-faint: #b8ac9e;
   --stc-accent: #9e3a32;
-  --stc-shell-bg: #faf7f0;
-  --stc-drawer-bg: #fcf9f3;
+  --stc-shell-bg: #f9f5ec;
+  --stc-drawer-bg: #faf7f0;
   --stc-card: transparent;
-  --stc-card-hover: rgba(36, 32, 27, 0.03);
+  --stc-card-hover: rgba(42, 36, 30, 0.035);
   --stc-recessed: #f0eadc;
-  --stc-pill: rgba(36, 32, 27, 0.06);
+  --stc-pill: rgba(42, 36, 30, 0.06);
   --stc-pill-hover: rgba(158, 58, 50, 0.12);
-  --stc-line: rgba(36, 32, 27, 0.1);
-  --stc-line-strong: rgba(36, 32, 27, 0.24);
+  --stc-line: rgba(42, 36, 30, 0.13);
+  --stc-line-strong: rgba(42, 36, 30, 0.26);
   --stc-solid: #9e3a32;
   --stc-solid-ink: #fcf9f2;
   --stc-mark-bg: rgba(158, 58, 50, 0.16);
@@ -84,24 +72,24 @@ themeEngine.register({
   --stc-muted: #9c907e;
   --stc-faint: #645a4d;
   --stc-accent: #d96459;
-  --stc-shell-bg: #1b1815;
-  --stc-drawer-bg: #201c18;
+  --stc-shell-bg: #1c1916;
+  --stc-drawer-bg: #201d19;
   --stc-card: transparent;
-  --stc-card-hover: rgba(232, 224, 210, 0.04);
+  --stc-card-hover: rgba(232, 224, 210, 0.045);
   --stc-recessed: #26221d;
   --stc-pill: rgba(232, 224, 210, 0.07);
   --stc-pill-hover: rgba(217, 100, 89, 0.18);
-  --stc-line: rgba(232, 224, 210, 0.09);
-  --stc-line-strong: rgba(232, 224, 210, 0.24);
+  --stc-line: rgba(232, 224, 210, 0.11);
+  --stc-line-strong: rgba(232, 224, 210, 0.25);
   --stc-solid: #d96459;
-  --stc-solid-ink: #1b1815;
+  --stc-solid-ink: #1c1916;
   --stc-mark-bg: rgba(217, 100, 89, 0.24);
   --stc-mark-ink: #ffc2bc;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-header {
-  height: 46px;
-  padding: 0 14px 0 24px;
+  height: 42px;
+  padding: 0 14px 0 22px;
   border-bottom: 1px solid var(--stc-line);
 }
 
@@ -112,31 +100,20 @@ themeEngine.register({
   justify-content: space-between;
 }
 
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title-wrap {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-heading {
   font-family: var(--stc-serif);
   font-size: 16.5px;
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   color: var(--stc-ink);
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-en {
-  font-family: var(--stc-editorial);
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  color: var(--stc-faint);
+  flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-acts {
   display: flex;
   align-items: center;
   gap: 2px;
+  flex-shrink: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-icon {
@@ -154,52 +131,34 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-list {
-  padding: 16px 24px 20px;
-  gap: 4px;
+  padding: 12px 22px 16px;
+  gap: 2px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-row {
   border: none;
   border-radius: 0;
-  padding: 11px 2px;
+  padding: 9px 4px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-row.is-current {
-  box-shadow: none;
-  background: var(--stc-card-hover);
+  box-shadow: inset 2.5px 0 0 var(--stc-accent);
+  padding-left: 10px;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-entry {
-  gap: 14px;
+  gap: 8px;
   align-items: baseline;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-num {
-  font-family: var(--stc-editorial);
-  font-style: italic;
-  font-size: 19px;
-  line-height: 1;
-  color: var(--stc-faint);
-  min-width: 24px;
-  flex-shrink: 0;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-num.is-cur {
-  color: var(--stc-accent);
-  font-weight: 700;
-}
-
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-body {
-  flex: 1;
-  min-width: 0;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title {
   font-family: var(--stc-serif);
   font-size: 15px;
-  line-height: 1.55;
   color: var(--stc-ink);
-  word-break: break-word;
+  max-width: 72%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-title.is-cur {
@@ -207,18 +166,22 @@ themeEngine.register({
   font-weight: 700;
 }
 
-#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-sub {
-  font-size: 11px;
-  color: var(--stc-faint);
-  margin-top: 2px;
-  letter-spacing: 0.04em;
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-leader {
+  flex: 1;
+  min-width: 14px;
+  height: 4px;
+  background-image: radial-gradient(circle, var(--stc-faint) 1px, transparent 1.2px);
+  background-size: 7px 4px;
+  background-repeat: repeat-x;
+  background-position: left center;
+  transform: translateY(-2px);
 }
 
 #${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-page {
-  font-family: var(--stc-editorial);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  color: var(--stc-faint);
+  font-family: var(--stc-serif);
+  font-style: italic;
+  font-size: 13.5px;
+  color: var(--stc-muted);
   flex-shrink: 0;
 }
 
@@ -244,7 +207,7 @@ themeEngine.register({
   background: transparent;
   color: var(--stc-muted);
   font-family: var(--stc-serif);
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   padding: 4px 6px;
 }
