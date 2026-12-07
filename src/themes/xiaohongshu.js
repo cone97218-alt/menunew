@@ -29,7 +29,7 @@ themeEngine.register({
       <div class="stc-xhs-card">
         <span class="stc-check">${checkInner}</span>
         <div class="stc-xhs-cover ${avatar ? '' : 'is-typo'}">
-          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
+          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
           <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '在看' : floorLabel}</span>
           <button type="button" class="stc-row-more stc-xhs-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
         </div>
@@ -37,7 +37,7 @@ themeEngine.register({
           <div class="stc-row-title stc-xhs-title">${titleHtml}</div>
           <div class="stc-xhs-foot">
             <span class="stc-xhs-author">
-              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ''}
+              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
               <span class="stc-xhs-name">${escapeHtml(author)}</span>
             </span>
             <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 1f5cd775 | 2026-12-07T09:22:58.163Z
+// ST-Catalog Bundle | build 15bf6794 | 2026-12-07T09:40:24.873Z
 (function () {
   'use strict';
-  const BUILD_HASH = '1f5cd775';
+  const BUILD_HASH = '15bf6794';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -561,7 +561,7 @@ themeEngine.register({
   swatch: ['#f97316', '#f5f0e6'],
   renderHeader: ({ charMeta, totalItems, progressPct, isSearchOpen }) => {
     const cover = charMeta?.avatarUrl
-      ? `<img class="stc-fq-cover-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-fq-cover-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : '<i class="fa-solid fa-book-open"></i>';
     const bookName = escapeHtml(charMeta?.name || '当前书籍');
     return `
@@ -1231,7 +1231,7 @@ themeEngine.register({
   swatch: ['#2d8cf0', '#f7f8fa'],
   renderHeader: ({ charMeta, totalItems, totalWords, prefs }) => {
     const cover = charMeta?.avatarUrl
-      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : `<i class="fa-solid fa-book"></i>`;
     const wordsLabel = totalWords >= 10000
       ? `${(totalWords / 10000).toFixed(1)} 万字`
@@ -2296,7 +2296,7 @@ themeEngine.register({
       <div class="stc-xhs-card">
         <span class="stc-check">${checkInner}</span>
         <div class="stc-xhs-cover ${avatar ? '' : 'is-typo'}">
-          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
+          ${avatar ? `<img src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : `<span class="stc-xhs-cover-num">${String(orderNum).padStart(2, '0')}</span>`}
           <span class="stc-xhs-badge ${isCurrent ? 'is-cur' : ''}">${isCurrent ? '在看' : floorLabel}</span>
           <button type="button" class="stc-row-more stc-xhs-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
         </div>
@@ -2304,7 +2304,7 @@ themeEngine.register({
           <div class="stc-row-title stc-xhs-title">${titleHtml}</div>
           <div class="stc-xhs-foot">
             <span class="stc-xhs-author">
-              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" onerror="this.style.display='none'" />` : ''}
+              ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
               <span class="stc-xhs-name">${escapeHtml(author)}</span>
             </span>
             <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">
@@ -2579,7 +2579,7 @@ themeEngine.register({
   swatch: ['#27272a', '#a1a1aa'],
   renderHero: ({ charMeta }) => {
     const img = charMeta?.avatarUrl
-      ? `<img class="stc-va-portrait" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-va-portrait" src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : '';
     return `
       <div class="stc-va-hero">
@@ -2767,7 +2767,7 @@ themeEngine.register({
   swatch: ['#fa7e1e', '#d62976'],
   renderBadge: (charMeta) => {
     const inner = charMeta?.avatarUrl
-      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : `<i class="fa-regular fa-gem"></i>`;
     return `<span class="stc-ins-ring"><span class="stc-ins-ring-in">${inner}</span></span>`;
   },
@@ -2900,7 +2900,7 @@ themeEngine.register({
     const isUser = item.role === 'user';
     const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const av = avSrc
-      ? `<img class="stc-x-av-img" src="${escapeHtml(avSrc)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-x-av-img" src="${escapeHtml(avSrc)}" alt="" />`
       : `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-feather'}"></i>`;
     const author = escapeHtml(item.name || charMeta?.name || '角色');
     return `
@@ -3914,7 +3914,7 @@ themeEngine.register({
     const isUser = item.role === 'user';
     const thumbSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const thumbImg = thumbSrc
-      ? `<img class="stc-ph-cover" src="${escapeHtml(thumbSrc)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-ph-cover" src="${escapeHtml(thumbSrc)}" alt="" />`
       : '';
     return `
       <div class="stc-ph-card">
@@ -4257,28 +4257,6 @@ async function setTTTitle(chatId, mesId, title) {
   if (!title) delete meta.titles[String(mesId)];
   else meta.titles[String(mesId)] = title;
   return saveTTMeta(chatId, meta);
-}
-
-async function searchTTMessages(query, roleFilter = null) {
-  if (!query || !query.trim()) return null;
-  const handle = await getTTHandle();
-  if (!handle || typeof handle.searchMessages !== 'function') return null;
-  try {
-    const req = { query: query.trim(), limit: 300 };
-    if (roleFilter === 'assistant' || roleFilter === 'user') {
-      req.filters = { role: roleFilter };
-    }
-    const hits = await handle.searchMessages(req);
-    if (!Array.isArray(hits)) return null;
-    const map = new Map();
-    for (const h of hits) {
-      if (typeof h?.index === 'number') map.set(h.index, h);
-    }
-    return map;
-  } catch (e) {
-    console.warn('[ST-Catalog] TT Rust search failed, using JS fallback:', e);
-    return null;
-  }
 }
 
 // === src/core/parser.js ===
@@ -7119,6 +7097,164 @@ const findBar = (() => {
   return { open, close, setMarkFocusHandler };
 })();
 
+// === src/ui/row-actions.js ===
+// Extracted row context sheet & tab management actions (keeps panel.js focused on rendering & orchestration)
+
+function createRowActions({
+  getCachedIndex,
+  getActiveTab,
+  setActiveTab,
+  getItemTargetIds,
+  closePanel,
+  renderList,
+  startRangeFrom,
+}) {
+  async function handleCreateTab() {
+    const name = await openPromptDialog({
+      title: '新建分组',
+      placeholder: '输入分组名称',
+      confirmText: '创建',
+    });
+    if (!name || !name.trim()) return;
+    const trimmed = name.trim();
+    if (trimmed === '全部' || trimmed === '未分组') {
+      notify('warning', '该名称不可用');
+      return;
+    }
+    const ctx = getSTContext();
+    const chatId = ctx?.chatId || 'default';
+    const existing = store.getChatTabs(chatId);
+    if (existing.includes(trimmed)) {
+      notify('info', '分组已存在');
+      return;
+    }
+    store.setChatTabs(chatId, [...existing, trimmed]);
+    invalidateParseCache();
+    setActiveTab(trimmed);
+    renderList();
+  }
+
+  function handlePruneEmptyTabs() {
+    const ctx = getSTContext();
+    const chat = ctx?.chat || [];
+    const chatId = String(ctx?.chatId || 'default');
+    const ttMeta = getCachedTTMeta(chatId);
+    const used = new Set();
+    for (let i = 0; i < chat.length; i++) {
+      const t = ttMeta?.tabs?.[String(i)] ?? chat[i]?.extra?.twtMuluTab;
+      if (t) used.add(t);
+    }
+    const current = store.getChatTabs(chatId);
+    const kept = current.filter((t) => used.has(t));
+    const removed = current.length - kept.length;
+    if (removed === 0) {
+      notify('info', '没有空分组');
+      return;
+    }
+    store.setChatTabs(chatId, kept);
+    const activeTab = getActiveTab();
+    if (activeTab !== '__all__' && activeTab !== '__uncat__' && !kept.includes(activeTab)) {
+      setActiveTab('__all__');
+    }
+    invalidateParseCache();
+    renderList();
+    notify('success', `已清理 ${removed} 个空分组`);
+  }
+
+  async function pickTabForIds(targetIds) {
+    const tabs = getCachedIndex()?.tabs || [];
+    const items = [
+      { key: '__clear__', label: '移出分组', icon: 'fa-solid fa-folder-minus' },
+      ...tabs.map((t) => ({ key: `tab:${t}`, label: t, icon: 'fa-regular fa-folder' })),
+      { key: '__new__', label: '新建分组', icon: 'fa-solid fa-plus' },
+    ];
+    const choice = await openActionSheet({ title: '归类分组', items });
+    if (!choice) return;
+
+    if (choice === '__clear__') {
+      await setMessagesTabBatch(targetIds, '');
+      notify('success', '已移出分组');
+      renderList({ preserveScroll: true });
+    } else if (choice === '__new__') {
+      const name = await openPromptDialog({ title: '新建分组', placeholder: '输入分组名称', confirmText: '确定' });
+      if (!name || !name.trim()) return;
+      const trimmed = name.trim();
+      const ctx = getSTContext();
+      const chatId = ctx?.chatId || 'default';
+      store.setChatTabs(chatId, [...store.getChatTabs(chatId), trimmed]);
+      await setMessagesTabBatch(targetIds, trimmed);
+      notify('success', `已归类至 ${trimmed}`);
+      renderList({ preserveScroll: true });
+    } else if (choice.startsWith('tab:')) {
+      const tabName = choice.slice(4);
+      await setMessagesTabBatch(targetIds, tabName);
+      notify('success', `已归类至 ${tabName}`);
+      renderList({ preserveScroll: true });
+    }
+  }
+
+  async function openRowSheet(item) {
+    const choice = await openActionSheet({
+      title: `#${item.mesId} · ${item.title}`,
+      items: [
+        { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
+        { key: 'rename', label: '重命名', icon: 'fa-regular fa-pen-to-square' },
+        { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
+        {
+          key: 'toggle-hide',
+          label: item.isHidden ? '显示楼层' : '隐藏楼层',
+          icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
+        },
+        { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
+        { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
+      ],
+    });
+    if (!choice) return;
+
+    if (choice === 'jump') {
+      closePanel();
+      await jumpToMessage(item.mesId);
+    } else if (choice === 'rename') {
+      const next = await openPromptDialog({
+        title: '重命名',
+        placeholder: '留空恢复默认标题',
+        defaultValue: item.hasCustomTitle ? item.title : '',
+        confirmText: '保存',
+      });
+      if (next !== null) {
+        await renameMessageTitle(item.mesId, next);
+        renderList({ preserveScroll: true });
+      }
+    } else if (choice === 'tab') {
+      await pickTabForIds(getItemTargetIds(item));
+    } else if (choice === 'toggle-hide') {
+      await setMessagesHiddenBatch([item.mesId], item.isHidden);
+      notify('success', item.isHidden ? '已显示' : '已隐藏');
+      renderList({ preserveScroll: true });
+    } else if (choice === 'range-from') {
+      startRangeFrom(item);
+    } else if (choice === 'delete') {
+      const ok = await openConfirmDialog({
+        title: '删除楼层',
+        message: `确定永久删除 #${item.mesId} 吗？`,
+        confirmText: '删除',
+        danger: true,
+      });
+      if (!ok) return;
+      await deleteMessagesBatch([item.mesId]);
+      notify('success', '已删除');
+      renderList({ preserveScroll: true });
+    }
+  }
+
+  return {
+    handleCreateTab,
+    handlePruneEmptyTabs,
+    pickTabForIds,
+    openRowSheet,
+  };
+}
+
 // === src/ui/settings-drawer.js ===
 // Slide-over settings drawer inside the catalog shell
 
@@ -7971,146 +8107,27 @@ const catalogPanel = (() => {
     patchSelectionUI();
   }
 
-  async function handleCreateTab() {
-    const name = await openPromptDialog({
-      title: '新建分组',
-      placeholder: '输入分组名称',
-      confirmText: '创建',
-    });
-    if (!name || !name.trim()) return;
-    const trimmed = name.trim();
-    if (trimmed === '全部' || trimmed === '未分组') {
-      notify('warning', '该名称不可用');
-      return;
-    }
-    const ctx = getSTContext();
-    const chatId = ctx?.chatId || 'default';
-    const existing = store.getChatTabs(chatId);
-    if (existing.includes(trimmed)) {
-      notify('info', '分组已存在');
-      return;
-    }
-    store.setChatTabs(chatId, [...existing, trimmed]);
-    invalidateParseCache();
-    activeTab = trimmed;
-    renderList();
-  }
-
-  function handlePruneEmptyTabs() {
-    const ctx = getSTContext();
-    const chat = ctx?.chat || [];
-    const chatId = ctx?.chatId || 'default';
-    const used = new Set();
-    for (let i = 0; i < chat.length; i++) {
-      const t = chat[i]?.extra?.twtMuluTab;
-      if (t) used.add(t);
-    }
-    const current = store.getChatTabs(chatId);
-    const kept = current.filter((t) => used.has(t));
-    const removed = current.length - kept.length;
-    if (removed === 0) {
-      notify('info', '没有空分组');
-      return;
-    }
-    store.setChatTabs(chatId, kept);
-    if (activeTab !== '__all__' && activeTab !== '__uncat__' && !kept.includes(activeTab)) {
-      activeTab = '__all__';
-    }
-    invalidateParseCache();
-    renderList();
-    notify('success', `已清理 ${removed} 个空分组`);
-  }
-
-  async function pickTabForIds(targetIds) {
-    const tabs = cachedIndex?.tabs || [];
-    const items = [
-      { key: '__clear__', label: '移出分组', icon: 'fa-solid fa-folder-minus' },
-      ...tabs.map((t) => ({ key: `tab:${t}`, label: t, icon: 'fa-regular fa-folder' })),
-      { key: '__new__', label: '新建分组', icon: 'fa-solid fa-plus' },
-    ];
-    const choice = await openActionSheet({ title: '归类分组', items });
-    if (!choice) return;
-
-    if (choice === '__clear__') {
-      await setMessagesTabBatch(targetIds, '');
-      notify('success', '已移出分组');
-      renderList({ preserveScroll: true });
-    } else if (choice === '__new__') {
-      const name = await openPromptDialog({ title: '新建分组', placeholder: '输入分组名称', confirmText: '确定' });
-      if (!name || !name.trim()) return;
-      const trimmed = name.trim();
-      const ctx = getSTContext();
-      const chatId = ctx?.chatId || 'default';
-      store.setChatTabs(chatId, [...store.getChatTabs(chatId), trimmed]);
-      await setMessagesTabBatch(targetIds, trimmed);
-      notify('success', `已归类至 ${trimmed}`);
-      renderList({ preserveScroll: true });
-    } else if (choice.startsWith('tab:')) {
-      const tabName = choice.slice(4);
-      await setMessagesTabBatch(targetIds, tabName);
-      notify('success', `已归类至 ${tabName}`);
-      renderList({ preserveScroll: true });
-    }
-  }
-
-  async function openRowSheet(item) {
-    const choice = await openActionSheet({
-      title: `#${item.mesId} · ${item.title}`,
-      items: [
-        { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
-        { key: 'rename', label: '重命名', icon: 'fa-regular fa-pen-to-square' },
-        { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
-        {
-          key: 'toggle-hide',
-          label: item.isHidden ? '显示楼层' : '隐藏楼层',
-          icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
-        },
-        { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
-        { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
-      ],
-    });
-    if (!choice) return;
-
-    if (choice === 'jump') {
-      close();
-      await jumpToMessage(item.mesId);
-    } else if (choice === 'rename') {
-      const next = await openPromptDialog({
-        title: '重命名',
-        placeholder: '留空恢复默认标题',
-        defaultValue: item.hasCustomTitle ? item.title : '',
-        confirmText: '保存',
-      });
-      if (next !== null) {
-        await renameMessageTitle(item.mesId, next);
-        renderList({ preserveScroll: true });
-      }
-    } else if (choice === 'tab') {
-      await pickTabForIds(getItemTargetIds(item));
-    } else if (choice === 'toggle-hide') {
-      await setMessagesHiddenBatch([item.mesId], item.isHidden);
-      notify('success', item.isHidden ? '已显示' : '已隐藏');
-      renderList({ preserveScroll: true });
-    } else if (choice === 'range-from') {
+  const {
+    handleCreateTab,
+    handlePruneEmptyTabs,
+    pickTabForIds,
+    openRowSheet,
+  } = createRowActions({
+    getCachedIndex: () => cachedIndex,
+    getActiveTab: () => activeTab,
+    setActiveTab: (val) => { activeTab = val; },
+    getItemTargetIds,
+    closePanel: close,
+    renderList,
+    startRangeFrom: (item) => {
       isBatch = true;
       rangeMode = true;
       rangeStart = item.mesId;
       getItemTargetIds(item).forEach((id) => selectedIds.add(id));
       patchSelectionUI();
       notify('info', `起点 #${item.mesId}，请点击终点`);
-    } else if (choice === 'delete') {
-      const ok = await openConfirmDialog({
-        title: '删除楼层',
-        message: `确定永久删除 #${item.mesId} 吗？`,
-        confirmText: '删除',
-        danger: true,
-      });
-      if (!ok) return;
-      await deleteMessagesBatch([item.mesId]);
-      notify('success', '已删除');
-      renderList({ preserveScroll: true });
-    }
-  }
+    },
+  });
 
   function toggleRowSelection(item, shiftKey) {
     if (rangeMode) {
@@ -8150,6 +8167,13 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
+    // Capture-phase image fallback replaces inline image error handlers across all themes
+    rootEl.addEventListener('error', (e) => {
+      if (e.target && e.target.tagName === 'IMG') {
+        e.target.style.display = 'none';
+      }
+    }, true);
+
     // Unified delegated chrome action handler (works identically across every custom theme header/subbar/footer!)
     rootEl.addEventListener('click', async (e) => {
       if (!e.target.closest('[data-ref="toolGroup"]')) {

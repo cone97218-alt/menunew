@@ -6,7 +6,7 @@ themeEngine.register({
   swatch: ['#fa7e1e', '#d62976'],
   renderBadge: (charMeta) => {
     const inner = charMeta?.avatarUrl
-      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : `<i class="fa-regular fa-gem"></i>`;
     return `<span class="stc-ins-ring"><span class="stc-ins-ring-in">${inner}</span></span>`;
   },

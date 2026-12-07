@@ -36,6 +36,7 @@ const MODULE_ORDER = [
   'src/ui/styles.js',
   'src/ui/modals.js',
   'src/ui/find-bar.js',
+  'src/ui/row-actions.js',
   'src/ui/settings-drawer.js',
   'src/ui/panel.js',
   'src/ui/entries.js',

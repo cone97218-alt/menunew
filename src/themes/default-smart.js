@@ -6,7 +6,7 @@ themeEngine.register({
   swatch: ['#f97316', '#f5f0e6'],
   renderHeader: ({ charMeta, totalItems, progressPct, isSearchOpen }) => {
     const cover = charMeta?.avatarUrl
-      ? `<img class="stc-fq-cover-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-fq-cover-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : '<i class="fa-solid fa-book-open"></i>';
     const bookName = escapeHtml(charMeta?.name || '当前书籍');
     return `

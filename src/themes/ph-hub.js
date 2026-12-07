@@ -27,7 +27,7 @@ themeEngine.register({
     const isUser = item.role === 'user';
     const thumbSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const thumbImg = thumbSrc
-      ? `<img class="stc-ph-cover" src="${escapeHtml(thumbSrc)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-ph-cover" src="${escapeHtml(thumbSrc)}" alt="" />`
       : '';
     return `
       <div class="stc-ph-card">

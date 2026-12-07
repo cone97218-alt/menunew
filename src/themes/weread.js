@@ -6,7 +6,7 @@ themeEngine.register({
   swatch: ['#2d8cf0', '#f7f8fa'],
   renderHeader: ({ charMeta, totalItems, totalWords, prefs }) => {
     const cover = charMeta?.avatarUrl
-      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img src="${escapeHtml(charMeta.avatarUrl)}" alt="" />`
       : `<i class="fa-solid fa-book"></i>`;
     const wordsLabel = totalWords >= 10000
       ? `${(totalWords / 10000).toFixed(1)} 万字`

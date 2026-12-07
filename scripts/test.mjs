@@ -1,0 +1,86 @@
+// Zero-dependency regression test suite for pure parser & search utilities
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+function loadPureSandbox() {
+  const files = [
+    'src/constants.js',
+    'src/core/parser.js',
+    'src/core/search.js',
+  ];
+  const src = files
+    .map((rel) => fs.readFileSync(path.join(rootDir, rel), 'utf8').replace(/^\uFEFF/, ''))
+    .join('\n\n');
+
+  const sandbox = {
+    doc: { querySelectorAll: () => [] },
+    host: { NodeFilter: { SHOW_TEXT: 4, FILTER_ACCEPT: 1, FILTER_REJECT: 2, FILTER_SKIP: 3 } },
+    store: { getChatTabs: () => [] },
+    getCachedTTMeta: () => null,
+    getTTMetaVersion: () => 0,
+    escapeHtml: (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    escapeRegExp: (s) => String(s ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  };
+
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${src}\nthis.__exports = { toChineseNumber, formatChapterPrefix, parseTagList, compileTagMatchers, countEffectiveChars, cleanMessageText, extractSnippets, filterItems, DEFAULT_PREFS, PERSIST_KEYS };`,
+    sandbox
+  );
+  return sandbox.__exports;
+}
+
+const api = loadPureSandbox();
+
+// 1. PERSIST_KEYS stays synced with DEFAULT_PREFS
+for (const key of Object.keys(api.DEFAULT_PREFS)) {
+  assert.equal(api.PERSIST_KEYS.has(key), true, `PERSIST_KEYS missing ${key}`);
+}
+
+// 2. Chinese numeral conversion
+assert.equal(api.toChineseNumber(1), '一');
+assert.equal(api.toChineseNumber(10), '十');
+assert.equal(api.toChineseNumber(12), '十二');
+assert.equal(api.toChineseNumber(20), '二十');
+assert.equal(api.toChineseNumber(105), '一百零五');
+assert.equal(api.toChineseNumber(1001), '一千零一');
+
+// 3. Chapter prefix formatting & anti-duplication
+assert.equal(api.formatChapterPrefix('none', 1, '序幕'), '');
+assert.equal(api.formatChapterPrefix('zh-num', 3, '风暴前夜'), '第3章 ');
+assert.equal(api.formatChapterPrefix('zh-cn', 12, '风暴前夜'), '第十二章 ');
+assert.equal(api.formatChapterPrefix('en-num', 2, 'Awakening'), 'Chapter 2 ');
+assert.equal(api.formatChapterPrefix('num-dot', 5, '黎明'), '05. ');
+assert.equal(api.formatChapterPrefix('zh-dun', 4, '余烬'), '四、');
+assert.equal(api.formatChapterPrefix('zh-cn', 1, '第一章 已有前缀'), '');
+assert.equal(api.formatChapterPrefix('en-num', 2, 'Chapter 2 Already'), '');
+
+// 4. Tag-aware word count
+const prefs = { wordCountMode: 'clean', wordCountExcludeTags: 'think, status', wordCountIncludeTags: '' };
+const matchers = api.compileTagMatchers(prefs);
+assert.equal(
+  api.countEffectiveChars('<think>内部思考一百字</think>正文四字<status>HP:100</status>', prefs, matchers),
+  4
+);
+
+// 5. Search snippet extraction & filterItems
+const hits = api.extractSnippets('前文省略目标词中段文字目标词尾段', '目标词', 10);
+assert.equal(hits.length, 2);
+assert.equal(hits[0].charIndex, 4);
+
+const filtered = api.filterItems(
+  [
+    { mesId: 2, tab: '主线', role: 'ai', isHidden: false, searchText: '2 风暴' },
+    { mesId: 1, tab: '', role: 'ai', isHidden: true, searchText: '1 序幕' },
+  ],
+  { query: '', activeTab: '__all__', floorFilter: 'all', sortOrder: 'desc' }
+);
+assert.equal(filtered.map((x) => x.mesId).join(','), '2,1');
+
+console.log('[test] All assertions passed!');

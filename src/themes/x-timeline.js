@@ -23,7 +23,7 @@ themeEngine.register({
     const isUser = item.role === 'user';
     const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const av = avSrc
-      ? `<img class="stc-x-av-img" src="${escapeHtml(avSrc)}" alt="" onerror="this.style.display='none'" />`
+      ? `<img class="stc-x-av-img" src="${escapeHtml(avSrc)}" alt="" />`
       : `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-feather'}"></i>`;
     const author = escapeHtml(item.name || charMeta?.name || '角色');
     return `

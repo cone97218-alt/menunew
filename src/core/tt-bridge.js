@@ -112,25 +112,3 @@ async function setTTTitle(chatId, mesId, title) {
   else meta.titles[String(mesId)] = title;
   return saveTTMeta(chatId, meta);
 }
-
-async function searchTTMessages(query, roleFilter = null) {
-  if (!query || !query.trim()) return null;
-  const handle = await getTTHandle();
-  if (!handle || typeof handle.searchMessages !== 'function') return null;
-  try {
-    const req = { query: query.trim(), limit: 300 };
-    if (roleFilter === 'assistant' || roleFilter === 'user') {
-      req.filters = { role: roleFilter };
-    }
-    const hits = await handle.searchMessages(req);
-    if (!Array.isArray(hits)) return null;
-    const map = new Map();
-    for (const h of hits) {
-      if (typeof h?.index === 'number') map.set(h.index, h);
-    }
-    return map;
-  } catch (e) {
-    console.warn('[ST-Catalog] TT Rust search failed, using JS fallback:', e);
-    return null;
-  }
-}
