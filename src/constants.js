@@ -3,6 +3,7 @@
 const SCRIPT_ID = 'st-catalog';
 const RUNTIME_SYM = Symbol.for('st-catalog-runtime');
 const ROOT_ID = 'st-cat-root';
+const FINDBAR_ID = 'st-cat-findbar';
 const STYLE_BASE_ID = 'st-cat-base-style';
 const STYLE_THEME_ID = 'st-cat-theme-style';
 const STYLE_ENTRY_ID = 'st-cat-entry-style';

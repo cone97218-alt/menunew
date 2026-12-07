@@ -1,7 +1,5 @@
 // Floating Word/Browser-style in-chat Find Bar with exact DOM text highlighting & prev/next navigation
 
-const FINDBAR_ID = 'st-cat-findbar';
-
 const findBar = (() => {
   let barEl = null;
   let activeQuery = '';
@@ -10,6 +8,11 @@ const findBar = (() => {
   let cursor = -1;
   let markedMarks = [];
   let onReopenCatalog = null;
+  let customMarkFocusHandler = null;
+
+  function setMarkFocusHandler(fn) {
+    customMarkFocusHandler = typeof fn === 'function' ? fn : null;
+  }
 
   function clearDomHighlights() {
     if (markedMarks.length === 0) return;
@@ -133,7 +136,25 @@ const findBar = (() => {
       const targetMark = marks[Math.min(entry.occInMes, marks.length - 1)];
       for (const m of marks) m.classList.remove('is-active');
       targetMark.classList.add('is-active');
-      targetMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      let handled = false;
+      if (customMarkFocusHandler) {
+        try {
+          handled = Boolean(await customMarkFocusHandler(targetMes, targetMark));
+        } catch (e) {
+          console.warn('[ST-Catalog] Custom mark focus handler error:', e);
+        }
+      } else if (host.STReader?.isEnabled?.() && typeof host.STReader.focusMark === 'function') {
+        try {
+          handled = Boolean(await host.STReader.focusMark(targetMes, targetMark));
+        } catch (e) {
+          console.warn('[ST-Catalog] STReader.focusMark error:', e);
+        }
+      }
+
+      if (!handled) {
+        targetMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     } else {
       await jumpToMessage(entry.mesId, { charIndex: entry.charIndex, totalLength: entry.totalLength });
     }
@@ -204,6 +225,7 @@ const findBar = (() => {
     cursor = bestIdx;
 
     ensureBar();
+    themeEngine.syncFindBar(barEl, store.get());
     barEl.classList.add('is-open');
     await focusCurrent();
   }
@@ -221,5 +243,5 @@ const findBar = (() => {
 
   addCleanup(close);
 
-  return { open, close };
+  return { open, close, setMarkFocusHandler };
 })();

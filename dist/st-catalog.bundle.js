@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build b7debc36 | 2026-12-07T05:47:06.074Z
+// ST-Catalog Bundle | build bb5db1dd | 2026-12-07T08:32:58.545Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'b7debc36';
+  const BUILD_HASH = 'bb5db1dd';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -9,6 +9,7 @@
 const SCRIPT_ID = 'st-catalog';
 const RUNTIME_SYM = Symbol.for('st-catalog-runtime');
 const ROOT_ID = 'st-cat-root';
+const FINDBAR_ID = 'st-cat-findbar';
 const STYLE_BASE_ID = 'st-cat-base-style';
 const STYLE_THEME_ID = 'st-cat-theme-style';
 const STYLE_ENTRY_ID = 'st-cat-entry-style';
@@ -372,7 +373,27 @@ const store = (() => {
 })();
 
 // === src/themes/engine.js ===
-// Extensible theme registry & auto/light/dark mode resolver
+// Extensible theme registry, auto/light/dark resolver & ST-PageRed pure-paper dual-follow sync
+
+const PURE_CSS_VARS = [
+  '--stc-shell-bg',
+  '--stc-drawer-bg',
+  '--stc-ink',
+  '--stc-muted',
+  '--stc-faint',
+  '--stc-accent',
+  '--stc-solid',
+  '--stc-solid-ink',
+  '--stc-card',
+  '--stc-card-hover',
+  '--stc-recessed',
+  '--stc-pill',
+  '--stc-pill-hover',
+  '--stc-line',
+  '--stc-line-strong',
+  '--stc-mark-bg',
+  '--stc-mark-ink',
+];
 
 const themeEngine = (() => {
   const registry = new Map();
@@ -390,6 +411,38 @@ const themeEngine = (() => {
     return registry.get(id) || registry.get('smart-default') || null;
   }
 
+  function parseColorLum(color) {
+    if (!color || typeof color !== 'string') return null;
+    const s = color.trim();
+    const hex = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (hex) {
+      let h = hex[1];
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+    const rgb = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+    if (rgb) {
+      return (0.299 * Number(rgb[1]) + 0.587 * Number(rgb[2]) + 0.114 * Number(rgb[3])) / 255;
+    }
+    return null;
+  }
+
+  function getActivePurePalette() {
+    try {
+      const reader = host.STReader;
+      if (!reader || typeof reader.isEnabled !== 'function' || !reader.isEnabled()) return null;
+      if (typeof reader.getVisualMode !== 'function' || reader.getVisualMode() !== 'pure') return null;
+      const pal = typeof reader.getPurePalette === 'function' ? reader.getPurePalette() : null;
+      if (!pal || !pal.paper || !pal.ink) return null;
+      return pal;
+    } catch {
+      return null;
+    }
+  }
+
   function detectHostDark() {
     try {
       const temp = doc.createElement('div');
@@ -397,12 +450,8 @@ const themeEngine = (() => {
       doc.body.appendChild(temp);
       const rgb = host.getComputedStyle(temp).color;
       temp.remove();
-      const m = rgb && rgb.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (m) {
-        const lum = (0.299 * Number(m[1]) + 0.587 * Number(m[2]) + 0.114 * Number(m[3])) / 255;
-        // Light text means dark theme
-        return lum > 0.55;
-      }
+      const lum = parseColorLum(rgb);
+      if (lum !== null) return lum > 0.55;
     } catch {}
     try {
       return Boolean(host.matchMedia && host.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -411,26 +460,86 @@ const themeEngine = (() => {
     }
   }
 
-  function resolveMode(colorMode) {
+  function resolveMode(colorMode, purePal = null) {
+    if (purePal) {
+      const lum = parseColorLum(purePal.paper);
+      if (lum !== null) return lum < 0.5 ? 'dark' : 'light';
+    }
     if (colorMode === 'light' || colorMode === 'dark') return colorMode;
     return detectHostDark() ? 'dark' : 'light';
   }
 
+  function applyPurePaletteToRoot(rootEl, pal) {
+    if (!rootEl) return;
+    if (!pal) {
+      rootEl.removeAttribute('data-stc-pure-sync');
+      for (const k of PURE_CSS_VARS) rootEl.style.removeProperty(k);
+      return;
+    }
+
+    const paper = pal.paper;
+    const ink = pal.ink;
+    const accent = pal.quote || ink;
+    const shellBg = pal.bgEnabled
+      ? `color-mix(in srgb, ${paper} 93%, transparent)`
+      : paper;
+    const accentLum = parseColorLum(accent);
+    const solidInk = accentLum !== null && accentLum > 0.58 ? '#181818' : '#ffffff';
+
+    rootEl.setAttribute('data-stc-pure-sync', '1');
+    rootEl.style.setProperty('--stc-shell-bg', shellBg);
+    rootEl.style.setProperty('--stc-drawer-bg', paper);
+    rootEl.style.setProperty('--stc-ink', ink);
+    rootEl.style.setProperty('--stc-muted', `color-mix(in srgb, ${ink} 64%, ${paper})`);
+    rootEl.style.setProperty('--stc-faint', `color-mix(in srgb, ${ink} 42%, ${paper})`);
+    rootEl.style.setProperty('--stc-accent', accent);
+    rootEl.style.setProperty('--stc-solid', accent);
+    rootEl.style.setProperty('--stc-solid-ink', solidInk);
+    rootEl.style.setProperty('--stc-card', `color-mix(in srgb, ${ink} 4%, ${paper})`);
+    rootEl.style.setProperty('--stc-card-hover', `color-mix(in srgb, ${ink} 8%, ${paper})`);
+    rootEl.style.setProperty('--stc-recessed', `color-mix(in srgb, ${ink} 7%, ${paper})`);
+    rootEl.style.setProperty('--stc-pill', `color-mix(in srgb, ${ink} 8%, ${paper})`);
+    rootEl.style.setProperty('--stc-pill-hover', `color-mix(in srgb, ${ink} 14%, ${paper})`);
+    rootEl.style.setProperty('--stc-line', `color-mix(in srgb, ${ink} 14%, ${paper})`);
+    rootEl.style.setProperty('--stc-line-strong', `color-mix(in srgb, ${ink} 28%, ${paper})`);
+    rootEl.style.setProperty('--stc-mark-bg', `color-mix(in srgb, ${accent} 22%, transparent)`);
+    rootEl.style.setProperty('--stc-mark-ink', ink);
+  }
+
+  function syncFindBar(barEl, prefs) {
+    if (!barEl) return;
+    const theme = get(prefs?.themeId);
+    const pal = theme && theme.id === 'smart-default' ? getActivePurePalette() : null;
+    if (pal) {
+      barEl.style.background = pal.paper;
+      barEl.style.color = pal.ink;
+      barEl.style.borderColor = `color-mix(in srgb, ${pal.ink} 22%, ${pal.paper})`;
+    } else {
+      barEl.style.removeProperty('background');
+      barEl.style.removeProperty('color');
+      barEl.style.removeProperty('border-color');
+    }
+  }
+
   function apply(rootEl, prefs) {
     const theme = get(prefs?.themeId);
-    const mode = resolveMode(prefs?.colorMode || 'auto');
+    const purePal = theme && theme.id === 'smart-default' ? getActivePurePalette() : null;
+    const mode = resolveMode(prefs?.colorMode || 'auto', purePal);
     if (rootEl) {
       rootEl.setAttribute('data-stc-theme', theme ? theme.id : 'smart-default');
       rootEl.setAttribute('data-stc-mode', mode);
       rootEl.setAttribute('data-stc-density', prefs?.density || 'card');
       rootEl.setAttribute('data-stc-window', prefs?.windowMode || 'modal');
       rootEl.setAttribute('data-stc-scrollbar', prefs?.hideScrollbar === false ? 'visible' : 'hidden');
+      applyPurePaletteToRoot(rootEl, purePal);
     }
+    const barEl = doc.getElementById(FINDBAR_ID);
+    if (barEl) syncFindBar(barEl, prefs);
     trackStyle(STYLE_THEME_ID, theme?.css || '');
     return theme;
   }
 
-  return { register, list, get, resolveMode, apply };
+  return { register, list, get, resolveMode, apply, syncFindBar, getActivePurePalette };
 })();
 
 // === src/themes/default-smart.js ===
@@ -4437,6 +4546,17 @@ async function jumpToMessage(mesId, opts = {}) {
 }
 
 function getCurrentReadingMesId() {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled()) {
+      const status = typeof reader.getStatus === 'function' ? reader.getStatus() : null;
+      if (status && status.mesId != null) {
+        const id = parseInt(status.mesId, 10);
+        if (!Number.isNaN(id)) return id;
+      }
+    }
+  } catch {}
+
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return null;
   const chatRect = chatEl.getBoundingClientRect();
@@ -4463,6 +4583,13 @@ function getCurrentReadingMesId() {
 }
 
 function scrollToCurrentMessageEdge(edge) {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled() && typeof reader.goEdge === 'function') {
+      if (reader.goEdge(edge, 'message')) return;
+    }
+  } catch {}
+
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return;
   const curId = getCurrentReadingMesId();
@@ -4480,6 +4607,13 @@ function scrollToCurrentMessageEdge(edge) {
 }
 
 function scrollToChatEdge(edge) {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled() && typeof reader.goEdge === 'function') {
+      if (reader.goEdge(edge, 'chat')) return;
+    }
+  } catch {}
+
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return;
   chatEl.scrollTo({
@@ -6344,8 +6478,6 @@ function openActionSheet({ title, items }) {
 // === src/ui/find-bar.js ===
 // Floating Word/Browser-style in-chat Find Bar with exact DOM text highlighting & prev/next navigation
 
-const FINDBAR_ID = 'st-cat-findbar';
-
 const findBar = (() => {
   let barEl = null;
   let activeQuery = '';
@@ -6354,6 +6486,11 @@ const findBar = (() => {
   let cursor = -1;
   let markedMarks = [];
   let onReopenCatalog = null;
+  let customMarkFocusHandler = null;
+
+  function setMarkFocusHandler(fn) {
+    customMarkFocusHandler = typeof fn === 'function' ? fn : null;
+  }
 
   function clearDomHighlights() {
     if (markedMarks.length === 0) return;
@@ -6477,7 +6614,25 @@ const findBar = (() => {
       const targetMark = marks[Math.min(entry.occInMes, marks.length - 1)];
       for (const m of marks) m.classList.remove('is-active');
       targetMark.classList.add('is-active');
-      targetMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      let handled = false;
+      if (customMarkFocusHandler) {
+        try {
+          handled = Boolean(await customMarkFocusHandler(targetMes, targetMark));
+        } catch (e) {
+          console.warn('[ST-Catalog] Custom mark focus handler error:', e);
+        }
+      } else if (host.STReader?.isEnabled?.() && typeof host.STReader.focusMark === 'function') {
+        try {
+          handled = Boolean(await host.STReader.focusMark(targetMes, targetMark));
+        } catch (e) {
+          console.warn('[ST-Catalog] STReader.focusMark error:', e);
+        }
+      }
+
+      if (!handled) {
+        targetMark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     } else {
       await jumpToMessage(entry.mesId, { charIndex: entry.charIndex, totalLength: entry.totalLength });
     }
@@ -6548,6 +6703,7 @@ const findBar = (() => {
     cursor = bestIdx;
 
     ensureBar();
+    themeEngine.syncFindBar(barEl, store.get());
     barEl.classList.add('is-open');
     await focusCurrent();
   }
@@ -6565,7 +6721,7 @@ const findBar = (() => {
 
   addCleanup(close);
 
-  return { open, close };
+  return { open, close, setMarkFocusHandler };
 })();
 
 // === src/ui/settings-drawer.js ===
@@ -8116,6 +8272,50 @@ function bindSTEvents() {
   });
 }
 
+function bindSTReaderBridge() {
+  let unsubscribe = null;
+  let retryTimer = null;
+  let tries = 0;
+
+  const syncAppearance = () => {
+    if (lifecycle.disposed) return;
+    const root = doc.getElementById(ROOT_ID);
+    themeEngine.apply(root, store.get());
+  };
+
+  const trySubscribe = () => {
+    const reader = host.STReader;
+    if (!reader || typeof reader.onChange !== 'function') return false;
+    unsubscribe = reader.onChange((_status, reason) => {
+      if (reason === 'appearance' || reason === 'toggle' || reason === 'enable' || reason === 'disable') {
+        syncAppearance();
+      }
+    });
+    syncAppearance();
+    return true;
+  };
+
+  if (!trySubscribe()) {
+    retryTimer = host.setInterval(() => {
+      if (lifecycle.disposed || trySubscribe() || ++tries >= 8) {
+        host.clearInterval(retryTimer);
+        retryTimer = null;
+      }
+    }, 1200);
+  }
+
+  addCleanup(() => {
+    if (retryTimer) {
+      host.clearInterval(retryTimer);
+      retryTimer = null;
+    }
+    if (typeof unsubscribe === 'function') {
+      try { unsubscribe(); } catch {}
+      unsubscribe = null;
+    }
+  });
+}
+
 function bootstrap() {
   if (typeof host[RUNTIME_SYM] === 'function') {
     try {
@@ -8132,6 +8332,7 @@ function bootstrap() {
   themeEngine.apply(null, store.get());
   setupHostEntryObservers();
   bindSTEvents();
+  bindSTReaderBridge();
 
   store.hydrateFromIDB().then((hydrated) => {
     if (!hydrated || lifecycle.disposed) return;
@@ -8149,6 +8350,7 @@ function bootstrap() {
     jumpTo: (mesId, opts) => jumpToMessage(mesId, opts),
     scrollToEdge: (edge, absolute = false) => (absolute ? scrollToChatEdge(edge) : scrollToCurrentMessageEdge(edge)),
     setJumpHandler,
+    setMarkFocusHandler: (fn) => findBar.setMarkFocusHandler(fn),
     registerTheme: (theme) => themeEngine.register(theme),
     checkUpdate: () => checkAndHotReload({ silent: false }),
     dispose: disposeRuntime,

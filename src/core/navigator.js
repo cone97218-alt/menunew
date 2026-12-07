@@ -110,6 +110,17 @@ async function jumpToMessage(mesId, opts = {}) {
 }
 
 function getCurrentReadingMesId() {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled()) {
+      const status = typeof reader.getStatus === 'function' ? reader.getStatus() : null;
+      if (status && status.mesId != null) {
+        const id = parseInt(status.mesId, 10);
+        if (!Number.isNaN(id)) return id;
+      }
+    }
+  } catch {}
+
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return null;
   const chatRect = chatEl.getBoundingClientRect();
@@ -136,6 +147,13 @@ function getCurrentReadingMesId() {
 }
 
 function scrollToCurrentMessageEdge(edge) {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled() && typeof reader.goEdge === 'function') {
+      if (reader.goEdge(edge, 'message')) return;
+    }
+  } catch {}
+
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return;
   const curId = getCurrentReadingMesId();
@@ -153,6 +171,13 @@ function scrollToCurrentMessageEdge(edge) {
 }
 
 function scrollToChatEdge(edge) {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled() && typeof reader.goEdge === 'function') {
+      if (reader.goEdge(edge, 'chat')) return;
+    }
+  } catch {}
+
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return;
   chatEl.scrollTo({

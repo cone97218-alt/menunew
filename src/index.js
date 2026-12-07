@@ -30,6 +30,50 @@ function bindSTEvents() {
   });
 }
 
+function bindSTReaderBridge() {
+  let unsubscribe = null;
+  let retryTimer = null;
+  let tries = 0;
+
+  const syncAppearance = () => {
+    if (lifecycle.disposed) return;
+    const root = doc.getElementById(ROOT_ID);
+    themeEngine.apply(root, store.get());
+  };
+
+  const trySubscribe = () => {
+    const reader = host.STReader;
+    if (!reader || typeof reader.onChange !== 'function') return false;
+    unsubscribe = reader.onChange((_status, reason) => {
+      if (reason === 'appearance' || reason === 'toggle' || reason === 'enable' || reason === 'disable') {
+        syncAppearance();
+      }
+    });
+    syncAppearance();
+    return true;
+  };
+
+  if (!trySubscribe()) {
+    retryTimer = host.setInterval(() => {
+      if (lifecycle.disposed || trySubscribe() || ++tries >= 8) {
+        host.clearInterval(retryTimer);
+        retryTimer = null;
+      }
+    }, 1200);
+  }
+
+  addCleanup(() => {
+    if (retryTimer) {
+      host.clearInterval(retryTimer);
+      retryTimer = null;
+    }
+    if (typeof unsubscribe === 'function') {
+      try { unsubscribe(); } catch {}
+      unsubscribe = null;
+    }
+  });
+}
+
 function bootstrap() {
   if (typeof host[RUNTIME_SYM] === 'function') {
     try {
@@ -46,6 +90,7 @@ function bootstrap() {
   themeEngine.apply(null, store.get());
   setupHostEntryObservers();
   bindSTEvents();
+  bindSTReaderBridge();
 
   store.hydrateFromIDB().then((hydrated) => {
     if (!hydrated || lifecycle.disposed) return;
@@ -63,6 +108,7 @@ function bootstrap() {
     jumpTo: (mesId, opts) => jumpToMessage(mesId, opts),
     scrollToEdge: (edge, absolute = false) => (absolute ? scrollToChatEdge(edge) : scrollToCurrentMessageEdge(edge)),
     setJumpHandler,
+    setMarkFocusHandler: (fn) => findBar.setMarkFocusHandler(fn),
     registerTheme: (theme) => themeEngine.register(theme),
     checkUpdate: () => checkAndHotReload({ silent: false }),
     dispose: disposeRuntime,
