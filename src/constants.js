@@ -1,0 +1,49 @@
+// Constants, identifiers, default preferences, and regex presets
+
+const SCRIPT_ID = 'st-catalog';
+const RUNTIME_SYM = Symbol.for('st-catalog-runtime');
+const ROOT_ID = 'st-cat-root';
+const STYLE_BASE_ID = 'st-cat-base-style';
+const STYLE_THEME_ID = 'st-cat-theme-style';
+const STYLE_ENTRY_ID = 'st-cat-entry-style';
+
+const EXT_MENU_ITEM_ID = 'st-cat-ext-menu-item';
+const QR_BTN_TOC_ID = 'st-cat-qr-toc';
+const QR_BTN_START_ID = 'st-cat-qr-start';
+const QR_BTN_END_ID = 'st-cat-qr-end';
+
+const STORAGE_KEY = 'st_catalog_prefs_v1';
+const IDB_NAME = 'st_catalog_db';
+const IDB_STORE = 'kv';
+const IDB_PREFS_KEY = 'prefs_v1';
+
+const REPO_OWNER = 'cone97218-alt';
+const REPO_NAME = 'menunew';
+const REPO_BRANCH = 'main';
+const BUNDLE_PATH = 'dist/st-catalog.bundle.js';
+const VERSION_PATH = 'dist/version.json';
+
+const REGEX_PRESETS = [
+  { id: 'none', label: '无正则', pattern: '' },
+  { id: 'zh-chapter', label: '中文章节', pattern: '^\\s*(第[零一二三四五六七八九十百千万0-9]+[章节回卷集篇][^\\r\\n]*)' },
+  { id: 'md-heading', label: '标题标记', pattern: '^\\s*#{1,3}\\s+([^\\r\\n]+)' },
+  { id: 'bracket', label: '方括号标题', pattern: '^\\s*[【\\[]([^】\\]\\r\\n]{1,40})[】\\]]' },
+];
+
+const DEFAULT_PREFS = {
+  viewMode: 'catalog',        // 'catalog' | 'floors'
+  density: 'card',            // 'card' | 'compact'
+  sortOrder: 'asc',           // 'asc' | 'desc'
+  themeId: 'smart-default',   // extensible theme registry ID
+  colorMode: 'auto',          // 'auto' | 'light' | 'dark'
+  customRegex: '',
+  toolCallMode: 'hide',       // 'hide' | 'merge' | 'show'
+  chapterSelectScope: 'chapter', // 'chapter' | 'single'
+  showExtMenuEntry: true,
+  showQrToc: false,
+  showQrJump: false,
+  hideScrollbar: true,
+  chatTabs: {},               // { [chatId]: string[] }
+};
+
+const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));

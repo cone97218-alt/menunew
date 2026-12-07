@@ -1,0 +1,279 @@
+// Cached chat parser: builds catalog chapters & full floor indices with chapter-range mapping
+
+const _parseCache = {
+  sig: '',
+  data: null,
+};
+
+function invalidateParseCache() {
+  _parseCache.sig = '';
+  _parseCache.data = null;
+}
+
+function isToolCallMessage(msg) {
+  if (!msg) return false;
+  if (Array.isArray(msg.extra?.tool_invocations) && msg.extra.tool_invocations.length > 0) return true;
+  if (msg.extra?.type === 'toolCall' || msg.extra?.isSmallSys === true) return true;
+  if (typeof msg.mes === 'string' && (msg.mes.includes('<details><summary>Tool calls:') || msg.mes.includes('Tool calls:'))) {
+    return true;
+  }
+  return false;
+}
+
+function getToolNames(msg) {
+  if (!msg) return '';
+  if (Array.isArray(msg.extra?.tool_invocations) && msg.extra.tool_invocations.length > 0) {
+    const names = msg.extra.tool_invocations.map((t) => t.displayName || t.name || '').filter(Boolean);
+    if (names.length > 0) return names.join(', ');
+  }
+  if (typeof msg.mes === 'string') {
+    const m1 = msg.mes.match(/<summary>Tool calls:\s*([^<]+)<\/summary>/i);
+    if (m1 && m1[1]) return m1[1].trim();
+    const m2 = msg.mes.match(/Tool calls:\s*([^\r\n]+)/i);
+    if (m2 && m2[1]) return m2[1].trim();
+  }
+  return '';
+}
+
+function cleanMessageText(raw) {
+  if (!raw) return '';
+  return String(raw)
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<\/?[^>]+(>|$)/g, ' ')
+    .replace(/[#*_`~[\](){}\-+!>]/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .trim();
+}
+
+function singleLineText(text) {
+  return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function compileUserRegex(pattern) {
+  if (!pattern || !pattern.trim()) return null;
+  try {
+    return new RegExp(pattern.trim(), 'm');
+  } catch {
+    return null;
+  }
+}
+
+function extractTitleByRegex(cleanText, rawText, regex) {
+  if (!regex) return null;
+  // Match rawText first so markdown headings like `## 第一章` work reliably, fallback to cleanText
+  const mRaw = rawText ? rawText.match(regex) : null;
+  if (mRaw) {
+    const val = (mRaw[1] || mRaw[0] || '').trim();
+    if (val) return singleLineText(val.replace(/<\/?[^>]+(>|$)/g, ''));
+  }
+  const mClean = cleanText ? cleanText.match(regex) : null;
+  if (mClean) {
+    const val = (mClean[1] || mClean[0] || '').trim();
+    if (val) return singleLineText(val);
+  }
+  return null;
+}
+
+function computeChatSignature(ctx, prefs) {
+  const chat = ctx?.chat || [];
+  const len = chat.length;
+  const last = len > 0 ? chat[len - 1] : null;
+  const first = len > 0 ? chat[0] : null;
+  const lastTag = last ? `${(last.mes || '').length}:${last.is_system ? 1 : 0}:${last.extra?.twtMuluTitle || ''}:${last.extra?.twtMuluTab || ''}` : '';
+  const firstTag = first ? `${(first.mes || '').length}:${first.is_system ? 1 : 0}` : '';
+  return [
+    ctx?.chatId || 'default',
+    len,
+    firstTag,
+    lastTag,
+    prefs.customRegex || '',
+    prefs.toolCallMode || 'hide',
+  ].join('|');
+}
+
+function buildChatIndex(ctx, prefs, force = false) {
+  const chat = ctx?.chat || [];
+  const sig = computeChatSignature(ctx, prefs);
+  if (!force && _parseCache.data && _parseCache.sig === sig) {
+    return _parseCache.data;
+  }
+
+  const chatId = String(ctx?.chatId || 'default');
+  const regex = compileUserRegex(prefs.customRegex);
+  const hasRegex = Boolean(prefs.customRegex && prefs.customRegex.trim());
+  const toolCallMode = prefs.toolCallMode || 'hide';
+
+  const tabsSet = new Set(store.getChatTabs(chatId));
+  const floorItems = [];
+  const catalogItems = [];
+
+  for (let i = 0; i < chat.length; i++) {
+    const msg = chat[i];
+    if (!msg) continue;
+
+    const isUser = Boolean(msg.is_user);
+    const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
+    const isTool = isToolCallMessage(msg);
+    const tab = msg.extra?.twtMuluTab || '';
+    if (tab) tabsSet.add(tab);
+
+    const rawText = typeof msg.mes === 'string' ? msg.mes : '';
+    const cleanText = cleanMessageText(rawText);
+    const flatText = singleLineText(cleanText);
+    const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
+    const name = msg.name || (isUser ? '用户' : 'AI');
+    const charCount = flatText.length;
+
+    floorItems.push({
+      kind: 'floor',
+      mesId: i,
+      endMesId: i,
+      chapterStartId: i,
+      chapterEndId: i,
+      role: isTool ? 'tool' : (isUser ? 'user' : 'ai'),
+      name,
+      title: customTitle || (flatText ? flatText.slice(0, 72) : '空消息'),
+      preview: flatText.slice(0, 120),
+      fullText: cleanText,
+      searchText: `${i} ${name} ${customTitle} ${flatText}`.toLowerCase(),
+      isHidden,
+      isToolCall: isTool,
+      hasCustomTitle: Boolean(customTitle),
+      tab,
+      charCount,
+    });
+  }
+
+  // Build catalog items (AI messages + optional tool calls)
+  for (let i = 0; i < chat.length; i++) {
+    const msg = chat[i];
+    if (!msg || msg.is_user) continue;
+
+    const isTool = isToolCallMessage(msg);
+    const isHidden = Boolean(msg.is_system || msg.extra?.is_system);
+    const tab = msg.extra?.twtMuluTab || '';
+
+    if (isTool) {
+      if (toolCallMode === 'hide') continue;
+      if (toolCallMode === 'merge') {
+        let j = i;
+        const namesList = [];
+        while (j < chat.length && isToolCallMessage(chat[j])) {
+          const tn = getToolNames(chat[j]);
+          if (tn) namesList.push(tn);
+          j++;
+        }
+        const count = j - i;
+        const endId = j - 1;
+        const uniq = Array.from(new Set(namesList.flatMap((s) => s.split(',').map((x) => x.trim())))).filter(Boolean);
+        const title = uniq.length > 0 ? `工具 · ${uniq.join(', ')}` : '工具调用';
+        catalogItems.push({
+          kind: 'catalog',
+          mesId: i,
+          endMesId: endId,
+          chapterStartId: i,
+          chapterEndId: endId,
+          role: 'tool',
+          name: msg.name || '工具',
+          title,
+          preview: count > 1 ? `共 ${count} 条调用` : title,
+          fullText: title,
+          searchText: `${i} ${endId} ${title}`.toLowerCase(),
+          isHidden,
+          isToolCall: true,
+          toolCount: count,
+          hasCustomTitle: false,
+          tab,
+          charCount: 0,
+        });
+        i = endId;
+        continue;
+      }
+      // toolCallMode === 'show'
+      const tn = getToolNames(msg);
+      const title = tn ? `工具 · ${tn}` : '工具调用';
+      const cleanText = cleanMessageText(msg.mes || '');
+      catalogItems.push({
+        kind: 'catalog',
+        mesId: i,
+        endMesId: i,
+        chapterStartId: i,
+        chapterEndId: i,
+        role: 'tool',
+        name: msg.name || '工具',
+        title,
+        preview: singleLineText(cleanText).slice(0, 100) || title,
+        fullText: cleanText || title,
+        searchText: `${i} ${title} ${cleanText}`.toLowerCase(),
+        isHidden,
+        isToolCall: true,
+        toolCount: 1,
+        hasCustomTitle: false,
+        tab,
+        charCount: cleanText.length,
+      });
+      continue;
+    }
+
+    const rawText = typeof msg.mes === 'string' ? msg.mes : '';
+    const cleanText = cleanMessageText(rawText);
+    const flatText = singleLineText(cleanText);
+    const customTitle = msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '';
+
+    let displayTitle = '';
+    if (customTitle) {
+      displayTitle = customTitle;
+    } else if (hasRegex) {
+      if (!regex) continue;
+      const matched = extractTitleByRegex(cleanText, rawText, regex);
+      if (!matched) continue;
+      displayTitle = matched;
+    } else {
+      displayTitle = flatText ? flatText.slice(0, 80) : '空消息';
+    }
+
+    const name = msg.name || 'AI';
+    catalogItems.push({
+      kind: 'catalog',
+      mesId: i,
+      endMesId: i,
+      chapterStartId: i,
+      chapterEndId: i,
+      role: 'ai',
+      name,
+      title: displayTitle,
+      preview: flatText.slice(0, 120),
+      fullText: cleanText,
+      searchText: `${i} ${name} ${displayTitle} ${flatText}`.toLowerCase(),
+      isHidden,
+      isToolCall: false,
+      toolCount: 0,
+      hasCustomTitle: Boolean(customTitle),
+      tab,
+      charCount: flatText.length,
+    });
+  }
+
+  // Compute chapter floor ranges: from this chapter's mesId up to just before the next non-tool chapter
+  const chapterAnchors = catalogItems.filter((it) => !it.isToolCall);
+  for (let idx = 0; idx < chapterAnchors.length; idx++) {
+    const cur = chapterAnchors[idx];
+    const next = chapterAnchors[idx + 1];
+    cur.chapterStartId = cur.mesId;
+    cur.chapterEndId = next ? Math.max(cur.mesId, next.mesId - 1) : Math.max(cur.mesId, chat.length - 1);
+  }
+
+  const result = {
+    chatId,
+    totalFloors: chat.length,
+    tabs: Array.from(tabsSet),
+    catalogItems,
+    floorItems,
+    regexValid: !hasRegex || Boolean(regex),
+  };
+
+  _parseCache.sig = sig;
+  _parseCache.data = result;
+  return result;
+}

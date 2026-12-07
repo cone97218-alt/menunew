@@ -1,0 +1,137 @@
+// Host iframe bridge, lifecycle cleanup registry, and ST ESM dynamic loader
+
+const host = (window.parent && window.parent !== window) ? window.parent : window;
+const doc = host.document;
+
+const lifecycle = {
+  disposed: false,
+  cleanups: [],
+  ac: new (host.AbortController || AbortController)(),
+};
+
+function addCleanup(fn) {
+  if (typeof fn === 'function') lifecycle.cleanups.push(fn);
+}
+
+function getSignal() {
+  return lifecycle.ac.signal;
+}
+
+function onHostEvent(target, type, listener, options) {
+  if (!target || typeof target.addEventListener !== 'function') return;
+  const opts = typeof options === 'boolean'
+    ? { capture: options, signal: lifecycle.ac.signal }
+    : Object.assign({}, options, { signal: lifecycle.ac.signal });
+  target.addEventListener(type, listener, opts);
+}
+
+function trackStyle(id, cssText) {
+  let el = doc.getElementById(id);
+  if (!el) {
+    el = doc.createElement('style');
+    el.id = id;
+    doc.head.appendChild(el);
+    addCleanup(() => {
+      const node = doc.getElementById(id);
+      if (node) node.remove();
+    });
+  }
+  if (el.textContent !== cssText) {
+    el.textContent = cssText;
+  }
+  return el;
+}
+
+function disposeRuntime() {
+  if (lifecycle.disposed) return;
+  lifecycle.disposed = true;
+  try { lifecycle.ac.abort(); } catch {}
+  for (let i = lifecycle.cleanups.length - 1; i >= 0; i--) {
+    try { lifecycle.cleanups[i](); } catch (e) {
+      console.warn('[ST-Catalog] Cleanup warning:', e);
+    }
+  }
+  lifecycle.cleanups.length = 0;
+}
+
+function getSTContext() {
+  try {
+    if (host.SillyTavern && typeof host.SillyTavern.getContext === 'function') {
+      return host.SillyTavern.getContext();
+    }
+  } catch {}
+  return null;
+}
+
+const _esmCache = new Map();
+async function importST(relPath) {
+  if (_esmCache.has(relPath)) return _esmCache.get(relPath);
+  try {
+    const loader = host.Function('p', 'return import(new URL(p, location.href).href)');
+    const mod = await loader(relPath);
+    _esmCache.set(relPath, mod);
+    return mod;
+  } catch (e) {
+    console.warn('[ST-Catalog] ESM import failed:', relPath, e);
+    return null;
+  }
+}
+
+function notify(type, message) {
+  try {
+    const t = host.toastr;
+    if (t && typeof t[type] === 'function') {
+      t[type](message);
+      return;
+    }
+  } catch {}
+  console.log(`[ST-Catalog][${type}]`, message);
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function escapeRegExp(str) {
+  return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function stopOverlayBubble(el) {
+  if (!el) return;
+  ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach((evt) => {
+    el.addEventListener(evt, (e) => e.stopPropagation());
+  });
+}
+
+function fetchTextWithTimeout(url, timeoutMs = 6000) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = host.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('timeout'));
+    }, timeoutMs);
+    host.fetch(url, { cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      })
+      .then((text) => {
+        if (settled) return;
+        settled = true;
+        host.clearTimeout(timer);
+        resolve(text);
+      })
+      .catch((err) => {
+        if (settled) return;
+        settled = true;
+        host.clearTimeout(timer);
+        reject(err);
+      });
+  });
+}

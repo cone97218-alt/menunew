@@ -1,0 +1,10 @@
+{
+  "name": "st-catalog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SillyTavern 章节目录与批量消息管理独立酒馆助手脚本",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}

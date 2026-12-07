@@ -1,0 +1,150 @@
+// Floor navigation, lazy history loading, edge scrolling, and optional external jump hook
+
+let _customJumpHandler = null;
+
+function setJumpHandler(fn) {
+  _customJumpHandler = typeof fn === 'function' ? fn : null;
+}
+
+async function ensureMessageLoaded(mesId) {
+  let target = doc.querySelector(`#chat .mes[mesid="${mesId}"]`);
+  if (target) return target;
+
+  const firstMes = doc.querySelector('#chat .mes');
+  if (!firstMes) return null;
+
+  const firstId = parseInt(firstMes.getAttribute('mesid'), 10);
+  if (Number.isNaN(firstId)) return null;
+
+  if (mesId < firstId) {
+    const count = firstId - mesId;
+    const scriptMod = await importST('/script.js');
+    if (scriptMod && typeof scriptMod.showMoreMessages === 'function') {
+      try {
+        await scriptMod.showMoreMessages(count);
+      } catch (e) {
+        console.warn('[ST-Catalog] showMoreMessages failed:', e);
+      }
+    } else {
+      const showMoreBtn = doc.getElementById('show_more_messages');
+      if (showMoreBtn) {
+        showMoreBtn.click();
+        await new Promise((r) => host.setTimeout(r, 150));
+      }
+    }
+  }
+
+  return doc.querySelector(`#chat .mes[mesid="${mesId}"]`);
+}
+
+function flashTargetMessage(el) {
+  if (!el) return;
+  el.classList.remove('stc-jump-flash');
+  void el.offsetWidth;
+  el.classList.add('stc-jump-flash');
+  host.setTimeout(() => {
+    try { el.classList.remove('stc-jump-flash'); } catch {}
+  }, 1100);
+}
+
+async function jumpToMessage(mesId, opts = {}) {
+  const targetId = Number(mesId);
+  if (Number.isNaN(targetId) || targetId < 0) return false;
+
+  // Allow future companion scripts (e.g. a refactored pagination reader) to intercept jumps cleanly
+  if (_customJumpHandler) {
+    try {
+      const handled = await _customJumpHandler(targetId, opts);
+      if (handled !== false) return true;
+    } catch (e) {
+      console.warn('[ST-Catalog] Custom jump handler error:', e);
+    }
+  }
+
+  const chatEl = doc.getElementById('chat');
+  if (!chatEl) return false;
+
+  const targetMes = await ensureMessageLoaded(targetId);
+  if (targetMes && targetMes.getBoundingClientRect().height > 0) {
+    targetMes.scrollIntoView({ behavior: 'auto', block: 'start' });
+    flashTargetMessage(targetMes);
+    return true;
+  }
+
+  // Fallback: locate nearest visible message if the target floor is hidden
+  const rendered = Array.from(doc.querySelectorAll('#chat .mes'));
+  let nearest = null;
+  let minDiff = Infinity;
+  for (const el of rendered) {
+    if (el.getBoundingClientRect().height <= 0) continue;
+    const id = parseInt(el.getAttribute('mesid'), 10);
+    if (Number.isNaN(id)) continue;
+    const diff = Math.abs(id - targetId);
+    if (diff < minDiff) {
+      minDiff = diff;
+      nearest = { el, id };
+    }
+  }
+
+  if (nearest) {
+    nearest.el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    flashTargetMessage(nearest.el);
+    notify('info', `目标楼层已隐藏，已定位至 #${nearest.id}`);
+    return true;
+  }
+
+  notify('error', '无法定位目标楼层');
+  return false;
+}
+
+function getCurrentReadingMesId() {
+  const chatEl = doc.getElementById('chat');
+  if (!chatEl) return null;
+  const chatRect = chatEl.getBoundingClientRect();
+  const centerY = chatRect.top + chatRect.height * 0.35;
+
+  const nodes = doc.querySelectorAll('#chat .mes');
+  let bestId = null;
+  let bestDist = Infinity;
+
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) continue;
+    if (rect.bottom < chatRect.top || rect.top > chatRect.bottom) continue;
+    const midY = rect.top + rect.height / 2;
+    const dist = Math.abs(midY - centerY);
+    if (dist < bestDist) {
+      bestDist = dist;
+      const id = parseInt(el.getAttribute('mesid'), 10);
+      if (!Number.isNaN(id)) bestId = id;
+    }
+  }
+  return bestId;
+}
+
+function scrollToCurrentMessageEdge(edge) {
+  const chatEl = doc.getElementById('chat');
+  if (!chatEl) return;
+  const curId = getCurrentReadingMesId();
+  const mes = curId != null ? doc.querySelector(`#chat .mes[mesid="${curId}"]`) : doc.querySelector('#chat .mes:last-of-type');
+  if (!mes) return;
+
+  const chatRect = chatEl.getBoundingClientRect();
+  const rect = mes.getBoundingClientRect();
+  const curTop = chatEl.scrollTop;
+  const nextTop = edge === 'start'
+    ? rect.top - chatRect.top + curTop
+    : rect.bottom - chatRect.bottom + curTop;
+  const isFar = Math.abs(nextTop - curTop) > 1600;
+  chatEl.scrollTo({ top: Math.max(0, nextTop), behavior: isFar ? 'auto' : 'smooth' });
+}
+
+function scrollToChatEdge(edge) {
+  const chatEl = doc.getElementById('chat');
+  if (!chatEl) return;
+  chatEl.scrollTo({
+    top: edge === 'start' ? 0 : chatEl.scrollHeight,
+    behavior: 'auto',
+  });
+}

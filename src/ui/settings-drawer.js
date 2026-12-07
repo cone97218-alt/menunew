@@ -1,0 +1,225 @@
+// Slide-over settings drawer inside the catalog shell
+
+function copyTextSafe(text) {
+  try {
+    if (host.navigator?.clipboard?.writeText) {
+      return host.navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+    }
+  } catch {}
+  try {
+    const ta = doc.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+    doc.body.appendChild(ta);
+    ta.select();
+    const ok = doc.execCommand('copy');
+    ta.remove();
+    return Promise.resolve(Boolean(ok));
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+function buildSettingsDrawerHtml(prefs) {
+  const presetHtml = REGEX_PRESETS.map((p) => {
+    const active = (prefs.customRegex || '') === p.pattern;
+    return `<button type="button" class="stc-btn stc-btn-xs ${active ? 'is-active' : ''}" data-preset="${escapeHtml(p.id)}">${escapeHtml(p.label)}</button>`;
+  }).join('');
+
+  const tcModes = [
+    { id: 'hide', label: '隐藏' },
+    { id: 'merge', label: '合并' },
+    { id: 'show', label: '显示' },
+  ].map((m) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.toolCallMode === m.id ? 'is-active' : ''}" data-tc="${m.id}">${m.label}</button>`).join('');
+
+  const densityBtns = [
+    { id: 'card', label: '精致' },
+    { id: 'compact', label: '极简' },
+  ].map((d) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.density === d.id ? 'is-active' : ''}" data-density="${d.id}">${d.label}</button>`).join('');
+
+  const colorBtns = [
+    { id: 'auto', label: '跟随' },
+    { id: 'light', label: '浅色' },
+    { id: 'dark', label: '深色' },
+  ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
+
+  const switchRow = (key, label, checked) => `
+    <div class="stc-setting-row">
+      <span class="stc-setting-label">${escapeHtml(label)}</span>
+      <label class="stc-switch">
+        <input type="checkbox" data-toggle="${key}" ${checked ? 'checked' : ''} />
+        <span class="stc-switch-track"></span>
+      </label>
+    </div>
+  `;
+
+  return `
+    <div class="stc-drawer-head">
+      <span class="stc-drawer-title">设置</span>
+      <button type="button" class="stc-icon-btn" data-drawer-close aria-label="关闭">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="stc-drawer-body">
+      <div class="stc-section">
+        <div class="stc-section-title">入口</div>
+        ${switchRow('showExtMenuEntry', '魔法棒菜单', prefs.showExtMenuEntry)}
+        ${switchRow('showQrToc', 'QR 目录按钮', prefs.showQrToc)}
+        ${switchRow('showQrJump', 'QR 首尾跳转', prefs.showQrJump)}
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">章节提取</div>
+        <div class="stc-chip-group">${presetHtml}</div>
+        <input type="text" class="stc-input" data-regex-input placeholder="输入正则表达式，留空则显示全部" value="${escapeHtml(prefs.customRegex || '')}" />
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">工具楼层</div>
+        <div class="stc-chip-group">${tcModes}</div>
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">外观</div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">列表形态</span>
+          <div class="stc-chip-group">${densityBtns}</div>
+        </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">明暗色彩</span>
+          <div class="stc-chip-group">${colorBtns}</div>
+        </div>
+        ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">分组</div>
+        <div class="stc-chip-group">
+          <button type="button" class="stc-btn stc-btn-xs" data-tab-act="add">
+            <i class="fa-solid fa-plus"></i> 新建分组
+          </button>
+          <button type="button" class="stc-btn stc-btn-xs" data-tab-act="prune">
+            <i class="fa-regular fa-trash-can"></i> 清理空分组
+          </button>
+        </div>
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">菜单联动</div>
+        <div class="stc-code-row">
+          <span class="stc-code-preview">window.STCatalog?.open({ mesId })</span>
+          <button type="button" class="stc-btn stc-btn-xs" data-copy-snippet="open">复制</button>
+        </div>
+        <div class="stc-code-row">
+          <span class="stc-code-preview">window.STCatalog?.openBatch(mesId)</span>
+          <button type="button" class="stc-btn stc-btn-xs" data-copy-snippet="batch">复制</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindSettingsDrawerEvents(drawerEl, callbacks) {
+  let regexTimer = null;
+
+  drawerEl.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-drawer-close]')) {
+      callbacks.closeDrawer();
+      return;
+    }
+
+    const presetBtn = e.target.closest('button[data-preset]');
+    if (presetBtn) {
+      const preset = REGEX_PRESETS.find((p) => p.id === presetBtn.dataset.preset);
+      if (preset) {
+        store.update({ customRegex: preset.pattern });
+        invalidateParseCache();
+        const input = drawerEl.querySelector('[data-regex-input]');
+        if (input) input.value = preset.pattern;
+        drawerEl.querySelectorAll('button[data-preset]').forEach((b) => {
+          b.classList.toggle('is-active', b === presetBtn);
+        });
+        callbacks.onDataChanged();
+      }
+      return;
+    }
+
+    const tcBtn = e.target.closest('button[data-tc]');
+    if (tcBtn) {
+      store.update({ toolCallMode: tcBtn.dataset.tc });
+      invalidateParseCache();
+      drawerEl.querySelectorAll('button[data-tc]').forEach((b) => {
+        b.classList.toggle('is-active', b === tcBtn);
+      });
+      callbacks.onDataChanged();
+      return;
+    }
+
+    const densityBtn = e.target.closest('button[data-density]');
+    if (densityBtn) {
+      store.update({ density: densityBtn.dataset.density });
+      drawerEl.querySelectorAll('button[data-density]').forEach((b) => {
+        b.classList.toggle('is-active', b === densityBtn);
+      });
+      callbacks.onThemeChanged();
+      return;
+    }
+
+    const colorBtn = e.target.closest('button[data-color]');
+    if (colorBtn) {
+      store.update({ colorMode: colorBtn.dataset.color });
+      drawerEl.querySelectorAll('button[data-color]').forEach((b) => {
+        b.classList.toggle('is-active', b === colorBtn);
+      });
+      callbacks.onThemeChanged();
+      return;
+    }
+
+    const tabAct = e.target.closest('button[data-tab-act]');
+    if (tabAct) {
+      if (tabAct.dataset.tabAct === 'add') {
+        await callbacks.onCreateTab();
+      } else if (tabAct.dataset.tabAct === 'prune') {
+        callbacks.onPruneEmptyTabs();
+      }
+      return;
+    }
+
+    const copyBtn = e.target.closest('button[data-copy-snippet]');
+    if (copyBtn) {
+      const code = copyBtn.dataset.copySnippet === 'batch'
+        ? 'window.STCatalog?.openBatch(mesId);'
+        : 'window.STCatalog?.open({ mesId });';
+      const ok = await copyTextSafe(code);
+      notify(ok ? 'success' : 'error', ok ? '已复制联动代码' : '复制失败');
+    }
+  });
+
+  drawerEl.addEventListener('change', (e) => {
+    const toggle = e.target.closest('input[data-toggle]');
+    if (!toggle) return;
+    const key = toggle.dataset.toggle;
+    store.update({ [key]: Boolean(toggle.checked) });
+    if (key === 'hideScrollbar') {
+      callbacks.onThemeChanged();
+    } else {
+      callbacks.onEntryChanged();
+    }
+  });
+
+  drawerEl.addEventListener('input', (e) => {
+    const input = e.target.closest('[data-regex-input]');
+    if (!input) return;
+    host.clearTimeout(regexTimer);
+    regexTimer = host.setTimeout(() => {
+      const val = input.value;
+      store.update({ customRegex: val });
+      invalidateParseCache();
+      drawerEl.querySelectorAll('button[data-preset]').forEach((b) => {
+        const preset = REGEX_PRESETS.find((p) => p.id === b.dataset.preset);
+        b.classList.toggle('is-active', Boolean(preset && preset.pattern === val));
+      });
+      callbacks.onDataChanged();
+    }, 220);
+  });
+}
