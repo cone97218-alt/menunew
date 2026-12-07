@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 33080c06 | 2026-12-07T10:01:56.963Z
+// ST-Catalog Bundle | build 3f7d052f | 2026-12-07T10:13:46.161Z
 (function () {
   'use strict';
-  const BUILD_HASH = '33080c06';
+  const BUILD_HASH = '3f7d052f';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -2443,8 +2443,8 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: block;
+  width: 100%;
 }
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"].is-batch .stc-xhs-card .stc-check {
@@ -2459,17 +2459,15 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  min-height: 110px;
-  flex-shrink: 0;
+  height: 0;
+  padding-top: 75%;
   background: linear-gradient(135deg, rgba(255, 36, 66, 0.14), rgba(255, 138, 101, 0.14));
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2478,6 +2476,11 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 28px;
   font-weight: 800;
   color: var(--stc-accent);
@@ -4057,19 +4060,22 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-card {
-  display: flex;
-  flex-direction: column;
+  display: block;
+  width: 100%;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 0;
+  padding-top: 56.25%;
   background: #1a1a1a;
   overflow: hidden;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cover {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -5750,6 +5756,7 @@ const STC_BASE_CSS = `
 #${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
   align-content: start;
   align-items: start;
   gap: 10px;
@@ -5758,6 +5765,10 @@ const STC_BASE_CSS = `
 #${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 .stc-row {
   content-visibility: visible;
   contain-intrinsic-size: none;
+  display: block;
+  gap: 0;
+  height: auto;
+  min-width: 0;
 }
 
 #${ROOT_ID}[data-stc-density="compact"] .stc-list {

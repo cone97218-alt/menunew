@@ -166,19 +166,22 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-card {
-  display: flex;
-  flex-direction: column;
+  display: block;
+  width: 100%;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 0;
+  padding-top: 56.25%;
   background: #1a1a1a;
   overflow: hidden;
 }
 
 #${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-cover {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;

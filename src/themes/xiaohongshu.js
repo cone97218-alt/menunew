@@ -175,8 +175,8 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: block;
+  width: 100%;
 }
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"].is-batch .stc-xhs-card .stc-check {
@@ -191,17 +191,15 @@ themeEngine.register({
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  min-height: 110px;
-  flex-shrink: 0;
+  height: 0;
+  padding-top: 75%;
   background: linear-gradient(135deg, rgba(255, 36, 66, 0.14), rgba(255, 138, 101, 0.14));
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -210,6 +208,11 @@ themeEngine.register({
 }
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 28px;
   font-weight: 800;
   color: var(--stc-accent);
