@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 15bf6794 | 2026-12-07T09:40:24.873Z
+// ST-Catalog Bundle | build 33080c06 | 2026-12-07T10:01:56.963Z
 (function () {
   'use strict';
-  const BUILD_HASH = '15bf6794';
+  const BUILD_HASH = '33080c06';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -65,6 +65,7 @@ const DEFAULT_PREFS = {
   showQrToc: false,
   showQrJump: false,
   hideScrollbar: true,
+  showHiddenInCatalog: true,
   chatTabs: {},               // { [chatId]: string[] }
 };
 
@@ -2457,7 +2458,10 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover {
   position: relative;
+  width: 100%;
   aspect-ratio: 4 / 3;
+  min-height: 110px;
+  flex-shrink: 0;
   background: linear-gradient(135deg, rgba(255, 36, 66, 0.14), rgba(255, 138, 101, 0.14));
   overflow: hidden;
   display: flex;
@@ -5747,7 +5751,13 @@ const STC_BASE_CSS = `
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
+  align-items: start;
   gap: 10px;
+}
+
+#${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 .stc-row {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
 }
 
 #${ROOT_ID}[data-stc-density="compact"] .stc-list {
@@ -7371,6 +7381,7 @@ function buildSettingsDrawerHtml(prefs) {
           <div class="stc-chip-group">${colorBtns}</div>
         </div>
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+        ${switchRow('showHiddenInCatalog', '目录隐藏标记', prefs.showHiddenInCatalog !== false)}
       </div>
 
       <div class="stc-section">
@@ -7560,6 +7571,8 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       callbacks.onThemeChanged();
     } else if (key === 'ignoreHiddenContent') {
       invalidateParseCache();
+      callbacks.onDataChanged();
+    } else if (key === 'showHiddenInCatalog') {
       callbacks.onDataChanged();
     } else {
       callbacks.onEntryChanged();
@@ -7947,6 +7960,10 @@ const catalogPanel = (() => {
   }
 
   function createRowElement(item, itemIdx, q, theme, density) {
+    const prefsNow = store.get();
+    const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
+    const displayItem = showHiddenMark === Boolean(item.isHidden) ? item : { ...item, isHidden: false };
+
     const row = doc.createElement('div');
     const isCurrent = currentMesId != null && currentMesId >= item.chapterStartId && currentMesId <= item.chapterEndId;
     const selState = isBatch ? getRowSelectionState(item) : 'none';
@@ -7955,7 +7972,7 @@ const catalogPanel = (() => {
     row.className = [
       'stc-row',
       isCurrent ? 'is-current' : '',
-      item.isHidden ? 'is-hidden-msg' : '',
+      showHiddenMark ? 'is-hidden-msg' : '',
       selState === 'all' ? 'is-selected' : '',
       selState === 'partial' ? 'is-partial' : '',
       isStart ? 'is-range-start' : '',
@@ -7964,7 +7981,7 @@ const catalogPanel = (() => {
     row.dataset.mesId = String(item.mesId);
 
     const floorLabel = item.endMesId > item.mesId ? `#${item.mesId}-${item.endMesId}` : `#${item.mesId}`;
-    const prefixStyle = store.get().chapterPrefixStyle || 'none';
+    const prefixStyle = prefsNow.chapterPrefixStyle || 'none';
     const chPrefix = item.kind === 'catalog' && !item.isToolCall
       ? formatChapterPrefix(prefixStyle, item.chapterIndex, item.title)
       : '';
@@ -7995,7 +8012,7 @@ const catalogPanel = (() => {
 
     if (density !== 'compact' && typeof theme?.renderRow === 'function') {
       row.innerHTML = theme.renderRow({
-        item,
+        item: displayItem,
         itemIdx,
         orderNum: itemIdx + 1,
         floorLabel,
@@ -8018,7 +8035,7 @@ const catalogPanel = (() => {
       chips.push('<span class="stc-meta-chip"><i class="fa-solid fa-wrench"></i> 工具</span>');
     }
     if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
-    if (item.isHidden) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
+    if (showHiddenMark) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
 
     row.innerHTML = `
       <div class="stc-row-main">

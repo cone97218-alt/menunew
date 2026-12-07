@@ -59,6 +59,7 @@ const DEFAULT_PREFS = {
   showQrToc: false,
   showQrJump: false,
   hideScrollbar: true,
+  showHiddenInCatalog: true,
   chatTabs: {},               // { [chatId]: string[] }
 };
 

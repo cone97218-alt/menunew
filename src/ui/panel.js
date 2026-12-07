@@ -352,6 +352,10 @@ const catalogPanel = (() => {
   }
 
   function createRowElement(item, itemIdx, q, theme, density) {
+    const prefsNow = store.get();
+    const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
+    const displayItem = showHiddenMark === Boolean(item.isHidden) ? item : { ...item, isHidden: false };
+
     const row = doc.createElement('div');
     const isCurrent = currentMesId != null && currentMesId >= item.chapterStartId && currentMesId <= item.chapterEndId;
     const selState = isBatch ? getRowSelectionState(item) : 'none';
@@ -360,7 +364,7 @@ const catalogPanel = (() => {
     row.className = [
       'stc-row',
       isCurrent ? 'is-current' : '',
-      item.isHidden ? 'is-hidden-msg' : '',
+      showHiddenMark ? 'is-hidden-msg' : '',
       selState === 'all' ? 'is-selected' : '',
       selState === 'partial' ? 'is-partial' : '',
       isStart ? 'is-range-start' : '',
@@ -369,7 +373,7 @@ const catalogPanel = (() => {
     row.dataset.mesId = String(item.mesId);
 
     const floorLabel = item.endMesId > item.mesId ? `#${item.mesId}-${item.endMesId}` : `#${item.mesId}`;
-    const prefixStyle = store.get().chapterPrefixStyle || 'none';
+    const prefixStyle = prefsNow.chapterPrefixStyle || 'none';
     const chPrefix = item.kind === 'catalog' && !item.isToolCall
       ? formatChapterPrefix(prefixStyle, item.chapterIndex, item.title)
       : '';
@@ -400,7 +404,7 @@ const catalogPanel = (() => {
 
     if (density !== 'compact' && typeof theme?.renderRow === 'function') {
       row.innerHTML = theme.renderRow({
-        item,
+        item: displayItem,
         itemIdx,
         orderNum: itemIdx + 1,
         floorLabel,
@@ -423,7 +427,7 @@ const catalogPanel = (() => {
       chips.push('<span class="stc-meta-chip"><i class="fa-solid fa-wrench"></i> 工具</span>');
     }
     if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
-    if (item.isHidden) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
+    if (showHiddenMark) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
 
     row.innerHTML = `
       <div class="stc-row-main">

@@ -113,6 +113,7 @@ function buildSettingsDrawerHtml(prefs) {
           <div class="stc-chip-group">${colorBtns}</div>
         </div>
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+        ${switchRow('showHiddenInCatalog', '目录隐藏标记', prefs.showHiddenInCatalog !== false)}
       </div>
 
       <div class="stc-section">
@@ -302,6 +303,8 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       callbacks.onThemeChanged();
     } else if (key === 'ignoreHiddenContent') {
       invalidateParseCache();
+      callbacks.onDataChanged();
+    } else if (key === 'showHiddenInCatalog') {
       callbacks.onDataChanged();
     } else {
       callbacks.onEntryChanged();

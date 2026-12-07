@@ -190,7 +190,10 @@ themeEngine.register({
 
 #${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-cover {
   position: relative;
+  width: 100%;
   aspect-ratio: 4 / 3;
+  min-height: 110px;
+  flex-shrink: 0;
   background: linear-gradient(135deg, rgba(255, 36, 66, 0.14), rgba(255, 138, 101, 0.14));
   overflow: hidden;
   display: flex;

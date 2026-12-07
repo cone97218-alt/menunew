@@ -477,7 +477,13 @@ const STC_BASE_CSS = `
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
+  align-items: start;
   gap: 10px;
+}
+
+#${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 .stc-row {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
 }
 
 #${ROOT_ID}[data-stc-density="compact"] .stc-list {
