@@ -7,8 +7,9 @@ themeEngine.register({
   renderBadge: () => `<span class="stc-x-logo">X</span>`,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
     const isUser = item.role === 'user';
-    const av = !isUser && charMeta?.avatarUrl
-      ? `<img class="stc-x-av-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+    const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
+    const av = avSrc
+      ? `<img class="stc-x-av-img" src="${escapeHtml(avSrc)}" alt="" onerror="this.style.display='none'" />`
       : `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-feather'}"></i>`;
     const author = escapeHtml(item.name || charMeta?.name || '角色');
     return `

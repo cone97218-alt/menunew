@@ -65,17 +65,34 @@ function getSTContext() {
 
 function getCurrentCharMeta() {
   const ctx = getSTContext();
-  if (!ctx) return { name: '目录', avatarUrl: '' };
+  if (!ctx) return { name: '目录', avatarUrl: '', userAvatarUrl: '' };
   try {
     const ch = ctx.characters && ctx.characterId != null ? ctx.characters[ctx.characterId] : null;
     const name = ch?.name || ctx.name2 || '目录';
     let avatarUrl = '';
     if (ch?.avatar) {
       avatarUrl = `/characters/${encodeURIComponent(ch.avatar)}`;
+    } else {
+      const charImg = doc.querySelector('#chat .mes[is_user="false"] .avatar img');
+      if (charImg) avatarUrl = charImg.getAttribute('src') || '';
     }
-    return { name, avatarUrl };
+
+    let userAvatarUrl = '';
+    const userMesImg = doc.querySelector('#chat .mes[is_user="true"] .avatar img');
+    if (userMesImg && userMesImg.getAttribute('src')) {
+      userAvatarUrl = userMesImg.getAttribute('src');
+    } else {
+      const selectedPersonaImg = doc.querySelector('#user_avatar_block .avatar.selected img');
+      if (selectedPersonaImg && selectedPersonaImg.getAttribute('src')) {
+        userAvatarUrl = selectedPersonaImg.getAttribute('src');
+      } else if (ctx.powerUserSettings?.persona_selected) {
+        userAvatarUrl = `/User Avatars/${encodeURIComponent(ctx.powerUserSettings.persona_selected)}`;
+      }
+    }
+
+    return { name, avatarUrl, userAvatarUrl };
   } catch {
-    return { name: '目录', avatarUrl: '' };
+    return { name: '目录', avatarUrl: '', userAvatarUrl: '' };
   }
 }
 

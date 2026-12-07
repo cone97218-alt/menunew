@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 8d0a6a1a | 2026-12-07T04:50:04.612Z
+// ST-Catalog Bundle | build 101e258d | 2026-12-07T04:51:14.486Z
 (function () {
   'use strict';
-  const BUILD_HASH = '8d0a6a1a';
+  const BUILD_HASH = '101e258d';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -126,17 +126,34 @@ function getSTContext() {
 
 function getCurrentCharMeta() {
   const ctx = getSTContext();
-  if (!ctx) return { name: '目录', avatarUrl: '' };
+  if (!ctx) return { name: '目录', avatarUrl: '', userAvatarUrl: '' };
   try {
     const ch = ctx.characters && ctx.characterId != null ? ctx.characters[ctx.characterId] : null;
     const name = ch?.name || ctx.name2 || '目录';
     let avatarUrl = '';
     if (ch?.avatar) {
       avatarUrl = `/characters/${encodeURIComponent(ch.avatar)}`;
+    } else {
+      const charImg = doc.querySelector('#chat .mes[is_user="false"] .avatar img');
+      if (charImg) avatarUrl = charImg.getAttribute('src') || '';
     }
-    return { name, avatarUrl };
+
+    let userAvatarUrl = '';
+    const userMesImg = doc.querySelector('#chat .mes[is_user="true"] .avatar img');
+    if (userMesImg && userMesImg.getAttribute('src')) {
+      userAvatarUrl = userMesImg.getAttribute('src');
+    } else {
+      const selectedPersonaImg = doc.querySelector('#user_avatar_block .avatar.selected img');
+      if (selectedPersonaImg && selectedPersonaImg.getAttribute('src')) {
+        userAvatarUrl = selectedPersonaImg.getAttribute('src');
+      } else if (ctx.powerUserSettings?.persona_selected) {
+        userAvatarUrl = `/User Avatars/${encodeURIComponent(ctx.powerUserSettings.persona_selected)}`;
+      }
+    }
+
+    return { name, avatarUrl, userAvatarUrl };
   } catch {
-    return { name: '目录', avatarUrl: '' };
+    return { name: '目录', avatarUrl: '', userAvatarUrl: '' };
   }
 }
 
@@ -1836,8 +1853,9 @@ themeEngine.register({
   renderBadge: () => `<span class="stc-x-logo">X</span>`,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
     const isUser = item.role === 'user';
-    const av = !isUser && charMeta?.avatarUrl
-      ? `<img class="stc-x-av-img" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+    const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
+    const av = avSrc
+      ? `<img class="stc-x-av-img" src="${escapeHtml(avSrc)}" alt="" onerror="this.style.display='none'" />`
       : `<i class="fa-solid ${isUser ? 'fa-user' : 'fa-feather'}"></i>`;
     const author = escapeHtml(item.name || charMeta?.name || '角色');
     return `
@@ -2748,8 +2766,10 @@ themeEngine.register({
     </div>
   `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
-    const thumbImg = charMeta?.avatarUrl
-      ? `<img class="stc-ph-cover" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+    const isUser = item.role === 'user';
+    const thumbSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
+    const thumbImg = thumbSrc
+      ? `<img class="stc-ph-cover" src="${escapeHtml(thumbSrc)}" alt="" onerror="this.style.display='none'" />`
       : '';
     return `
       <div class="stc-ph-card">
@@ -3179,6 +3199,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       hasCustomTitle: Boolean(customTitle),
       tab,
       charCount,
+      avatarUrl: typeof msg.force_avatar === 'string' ? msg.force_avatar : '',
     });
   }
 

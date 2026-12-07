@@ -198,6 +198,7 @@ function buildChatIndex(ctx, prefs, force = false) {
       hasCustomTitle: Boolean(customTitle),
       tab,
       charCount,
+      avatarUrl: typeof msg.force_avatar === 'string' ? msg.force_avatar : '',
     });
   }
 

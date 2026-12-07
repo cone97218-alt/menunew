@@ -24,8 +24,10 @@ themeEngine.register({
     </div>
   `,
   renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
-    const thumbImg = charMeta?.avatarUrl
-      ? `<img class="stc-ph-cover" src="${escapeHtml(charMeta.avatarUrl)}" alt="" onerror="this.style.display='none'" />`
+    const isUser = item.role === 'user';
+    const thumbSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
+    const thumbImg = thumbSrc
+      ? `<img class="stc-ph-cover" src="${escapeHtml(thumbSrc)}" alt="" onerror="this.style.display='none'" />`
       : '';
     return `
       <div class="stc-ph-card">
