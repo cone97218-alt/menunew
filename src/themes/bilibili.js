@@ -23,7 +23,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-bili-card">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-bili-p ${isCurrent ? 'is-cur' : ''}">
@@ -36,6 +36,7 @@ themeEngine.register({
           ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
           ${item.tab ? `<span class="stc-bili-tag">${escapeHtml(item.tab)}</span>` : ''}
           ${item.isHidden ? '<span class="stc-bili-warn">已隐藏</span>' : ''}
+          ${marksHtml || ''}
         </div>
       </div>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>

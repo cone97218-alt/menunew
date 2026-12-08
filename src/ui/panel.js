@@ -16,7 +16,9 @@ const catalogPanel = (() => {
   let renderedItems = [];
   let renderToken = 0;
   let searchTimer = null;
-  let bmOnly = false;
+  const activeFilters = { bm: false, img: false, tts: false };
+  let filterCounts = { bm: 0, img: 0, tts: 0 };
+  let resumeDismissed = false;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -107,6 +109,9 @@ const catalogPanel = (() => {
           <div class="stc-tabs-row" data-ref="tabsRow"></div>
         </div>
 
+        <div class="stc-filterbar" data-ref="filterBar"></div>
+        <div class="stc-resumebar" data-ref="resumeBar"></div>
+
         <div class="stc-list" data-ref="list"></div>
         <div class="stc-footer-slot" data-ref="footerSlot"></div>
 
@@ -144,6 +149,8 @@ const catalogPanel = (() => {
       search: rootEl.querySelector('[data-ref="search"]'),
       searchClear: rootEl.querySelector('[data-ref="searchClear"]'),
       tabsRow: rootEl.querySelector('[data-ref="tabsRow"]'),
+      filterBar: rootEl.querySelector('[data-ref="filterBar"]'),
+      resumeBar: rootEl.querySelector('[data-ref="resumeBar"]'),
       list: rootEl.querySelector('[data-ref="list"]'),
       footerSlot: rootEl.querySelector('[data-ref="footerSlot"]'),
       dockCount: rootEl.querySelector('[data-ref="dockCount"]'),
@@ -363,19 +370,6 @@ const catalogPanel = (() => {
     refs.searchRow.classList.toggle('is-open', searchVisible);
     rootEl.querySelectorAll('[data-act="toggle-search"]').forEach((b) => b.classList.toggle('is-active', searchVisible));
 
-    const ctx = getSTContext();
-    const chatId = String(ctx?.chatId || 'default');
-    const bookmarkCount = getChatBookmarks(chatId).length;
-    const progress = getReadingProgress(chatId);
-    const showResume = progress && Number(progress.mesId) !== Number(currentMesId);
-
-    const leading = [
-      showResume
-        ? `<button type="button" class="stc-tab-pill stc-tab-resume" data-resume="${progress.mesId}" title="回到上次读到的位置"><i class="fa-solid fa-clock-rotate-left"></i>继续 #${progress.mesId}</button>`
-        : '',
-      `<button type="button" class="stc-tab-pill stc-tab-bm ${bmOnly ? 'is-active' : ''}" data-bm-filter="1" title="只看书签"><i class="fa-solid fa-bookmark"></i>${bookmarkCount > 0 ? `<span class="stc-tab-count">${bookmarkCount}</span>` : ''}</button>`,
-    ].join('');
-
     refs.tabsRow.classList.remove('is-hidden');
     refs.controls.classList.remove('is-empty');
 
@@ -386,7 +380,7 @@ const catalogPanel = (() => {
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
-      refs.tabsRow.innerHTML = leading + filters.map((f) => `
+      refs.tabsRow.innerHTML = filters.map((f) => `
         <button type="button" class="stc-tab-pill ${floorFilter === f.id ? 'is-active' : ''}" data-floor-filter="${f.id}">
           ${f.label}
         </button>
@@ -405,38 +399,93 @@ const catalogPanel = (() => {
       tabs.length ? `<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>` : '',
       `<button type="button" class="stc-tab-pill stc-tab-add" data-tab-add title="新建分组"><i class="fa-solid fa-plus"></i></button>`,
     ];
-    refs.tabsRow.innerHTML = leading + pills.join('');
+    refs.tabsRow.innerHTML = pills.join('');
+  }
+
+  // Filter rail: 书签 / 有图 / 有语音 are independent toggles, so they get their own
+  // strip instead of crowding the group tabs.
+  function renderFilterBar() {
+    if (!refs.filterBar) return;
+    const defs = [
+      { id: 'bm', icon: 'fa-solid fa-bookmark', label: '书签' },
+      { id: 'img', icon: 'fa-regular fa-image', label: '有图' },
+      { id: 'tts', icon: 'fa-solid fa-volume-high', label: '有音' },
+    ];
+    const visible = defs.filter((d) => activeFilters[d.id] || filterCounts[d.id] > 0);
+    if (visible.length === 0) {
+      refs.filterBar.innerHTML = '';
+      refs.filterBar.classList.add('is-empty');
+      return;
+    }
+    refs.filterBar.classList.remove('is-empty');
+    refs.filterBar.innerHTML = visible.map((d) => `
+      <button type="button" class="stc-filter ${activeFilters[d.id] ? 'is-on' : ''}" data-filter="${d.id}" aria-pressed="${activeFilters[d.id] ? 'true' : 'false'}">
+        <i class="${d.icon}"></i>
+        <span>${d.label}</span>
+        <b>${filterCounts[d.id]}</b>
+      </button>
+    `).join('') + (Object.values(activeFilters).some(Boolean)
+      ? '<button type="button" class="stc-filter-clear" data-filter-clear="1" title="清除筛选"><i class="fa-solid fa-xmark"></i></button>'
+      : '');
+  }
+
+  // Resume rail: one quiet line above the list instead of a pill competing with tabs.
+  function renderResumeBar() {
+    if (!refs.resumeBar) return;
+    const ctx = getSTContext();
+    const chatId = String(ctx?.chatId || 'default');
+    const progress = getReadingProgress(chatId);
+    const show = progress
+      && Number(progress.mesId) !== Number(currentMesId)
+      && !resumeDismissed;
+    if (!show) {
+      refs.resumeBar.innerHTML = '';
+      refs.resumeBar.classList.add('is-empty');
+      return;
+    }
+    const entry = bookmarkMap.get(Number(progress.mesId));
+    const title = entry?.note || '';
+    refs.resumeBar.classList.remove('is-empty');
+    refs.resumeBar.innerHTML = `
+      <button type="button" class="stc-resume-go" data-resume="${progress.mesId}">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span class="stc-resume-label">上次读到</span>
+        <b>#${progress.mesId}</b>
+        ${title ? `<span class="stc-resume-note">${escapeHtml(title)}</span>` : ''}
+      </button>
+      <button type="button" class="stc-resume-x" data-resume-dismiss="1" aria-label="忽略"><i class="fa-solid fa-xmark"></i></button>
+    `;
+  }
+
+  function buildFilterPredicate(filters) {
+    const bm = filters.bm;
+    const img = filters.img;
+    const tts = filters.tts;
+    if (!bm && !img && !tts) return null;
+    return (it) => {
+      if (bm && !it.__bookmarked) return false;
+      if (img && !it.__flags?.image) return false;
+      if (tts && !it.__flags?.voice) return false;
+      return true;
+    };
+  }
+
+  // Per-floor markers are built here in a few skins-friendly shapes; each theme
+  // decides where they sit and how they look.
+  function buildMarksHtml(item) {
+    const marks = [];
+    if (item.__bookmarked) marks.push({ kind: 'bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
+    const f = item.__flags;
+    if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
+    if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
+    if (marks.length === 0) return '';
+    return `<span class="stc-mks">${marks
+      .map((m) => `<span class="stc-mk is-${m.kind}" title="${escapeHtml(m.title)}"><i class="${m.icon}"></i></span>`)
+      .join('')}</span>`;
   }
 
   // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
   // produced, so no theme needs to know about bookmarks or extension badges.
-  function decorateRow(row, item, theme) {
-    const marks = [];
-    if (item.__bookmarked) marks.push({ cls: 'is-bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
-    const f = item.__flags;
-    if (f?.image) marks.push({ cls: 'is-img', icon: f.image.icon, title: f.image.label || '生图' });
-    if (f?.voice) marks.push({ cls: 'is-voice', icon: f.voice.icon, title: f.voice.label || '语音' });
-    if (marks.length === 0) return;
-
-    const html = `<span class="stc-row-flags">${marks
-      .map((m) => `<i class="stc-flag ${m.cls} ${m.icon}" title="${escapeHtml(m.title)}"></i>`)
-      .join('')}</span>`;
-
-    const line = row.querySelector('.stc-row-title-line');
-    if (line) {
-      line.insertAdjacentHTML('beforeend', html);
-      return;
-    }
-    // Skins that roll their own title markup declare where the markers belong.
-    const anchorSel = theme?.flagAnchor || '.stc-row-title';
-    const anchor = row.querySelector(anchorSel);
-    if (anchor) {
-      anchor.insertAdjacentHTML('afterend', html);
-      return;
-    }
-    row.insertAdjacentHTML('beforeend', html);
-  }
-
   function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
     prefsNow = prefsNow || store.get();
     const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
@@ -470,6 +519,7 @@ const catalogPanel = (() => {
     const checkInner = selState === 'all'
       ? '<i class="fa-solid fa-check"></i>'
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
+    const marksHtml = buildMarksHtml(item);
 
     let snippetsHtml = '';
     if (q) {
@@ -501,8 +551,8 @@ const catalogPanel = (() => {
         isCurrent,
         snippetsHtml,
         charMeta: currentChar,
+        marksHtml: marksHtml,
       });
-      decorateRow(row, item, theme);
       return row;
     }
 
@@ -517,6 +567,7 @@ const catalogPanel = (() => {
     }
     if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
     if (showHiddenMark) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
+    if (marksHtml) chips.push(marksHtml);
 
     row.innerHTML = `
       <div class="stc-row-main">
@@ -536,7 +587,6 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
-    decorateRow(row, item, theme);
     return row;
   }
 
@@ -552,8 +602,8 @@ const catalogPanel = (() => {
     bookmarkMap = getBookmarkMap(chatId);
     floorFlags = prefs.showFloorFlags === false ? new Map() : collectFloorFlags(ctx?.chat || []);
 
-    // Stamp flags onto the cached items before filtering so both the bookmark
-    // filter and the row decorator work off the same pass.
+    // Stamp bookmarks/flags onto the cached items first so the tab filter, the
+    // filter counts and the row markers all work off the same pass.
     const bmIds = bookmarkMap.size ? new Set(bookmarkMap.keys()) : null;
     for (let i = 0; i < source.length; i++) {
       const it = source[i];
@@ -569,18 +619,33 @@ const catalogPanel = (() => {
       it.__flags = floorFlags.get(it.mesId) || null;
     }
 
-    renderedItems = filterItems(source, {
+    const baseItems = filterItems(source, {
       query: searchQuery,
       activeTab: prefs.viewMode === 'catalog' ? activeTab : '__all__',
       floorFilter: prefs.viewMode === 'floors' ? floorFilter : 'all',
       sortOrder: prefs.sortOrder,
-      bookmarkOnly: bmOnly,
     });
+
+    // Counts follow the tab/search scope, so the chips never advertise floors
+    // that the current view cannot show anyway.
+    const counts = { bm: 0, img: 0, tts: 0 };
+    for (let i = 0; i < baseItems.length; i++) {
+      const it = baseItems[i];
+      if (it.__bookmarked) counts.bm++;
+      if (it.__flags?.image) counts.img++;
+      if (it.__flags?.voice) counts.tts++;
+    }
+    filterCounts = counts;
+
+    const predicate = buildFilterPredicate(activeFilters);
+    renderedItems = predicate ? baseItems.filter(predicate) : baseItems;
 
     prepareItemTargets(renderedItems, prefs);
 
     renderThemeChrome();
     renderTabsRow();
+    renderFilterBar();
+    renderResumeBar();
 
     const anchor = preserveScroll ? captureListAnchor() : null;
     const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
@@ -593,7 +658,9 @@ const catalogPanel = (() => {
     if (renderedItems.length === 0) {
       const emptyMsg = !cachedIndex.regexValid
         ? '正则表达式无效'
-        : (searchQuery.trim() ? '无匹配结果' : '暂无内容');
+        : (searchQuery.trim()
+          ? '无匹配结果'
+          : (activeFilters.bm || activeFilters.img || activeFilters.tts ? '没有符合筛选的楼层' : '暂无内容'));
       refs.list.innerHTML = `<div class="stc-empty"><i class="fa-regular fa-folder-open"></i><span>${emptyMsg}</span></div>`;
       syncDockChrome();
       return;
@@ -925,24 +992,40 @@ const catalogPanel = (() => {
       refs.search.focus();
     });
 
-    refs.tabsRow.addEventListener('click', (e) => {
-      const bmBtn = e.target.closest('[data-bm-filter]');
-      if (bmBtn) {
-        bmOnly = !bmOnly;
+    refs.filterBar.addEventListener('click', (e) => {
+      const clearBtn = e.target.closest('[data-filter-clear]');
+      if (clearBtn) {
+        activeFilters.bm = false;
+        activeFilters.img = false;
+        activeFilters.tts = false;
         renderList({ preserveScroll: false });
         return;
       }
-      const resumeBtn = e.target.closest('[data-resume]');
-      if (resumeBtn) {
-        const mesId = Number(resumeBtn.dataset.resume);
-        close();
-        if (!Number.isNaN(mesId)) jumpToMessage(mesId);
+      const chip = e.target.closest('[data-filter]');
+      if (!chip) return;
+      const key = chip.dataset.filter;
+      if (!(key in activeFilters)) return;
+      activeFilters[key] = !activeFilters[key];
+      renderList({ preserveScroll: false });
+    });
+
+    refs.resumeBar.addEventListener('click', (e) => {
+      if (e.target.closest('[data-resume-dismiss]')) {
+        resumeDismissed = true;
+        renderResumeBar();
         return;
       }
+      const go = e.target.closest('[data-resume]');
+      if (!go) return;
+      const mesId = Number(go.dataset.resume);
+      close();
+      if (!Number.isNaN(mesId)) jumpToMessage(mesId);
+    });
+
+    refs.tabsRow.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
         activeTab = tabBtn.dataset.tab;
-        bmOnly = false;
         renderList();
         return;
       }
@@ -1132,6 +1215,7 @@ const catalogPanel = (() => {
 
     ensureMounted();
     currentChar = getCurrentCharMeta();
+    resumeDismissed = false;
 
     if (opts.viewMode === 'catalog' || opts.viewMode === 'floors') {
       store.update({ viewMode: opts.viewMode });

@@ -3,7 +3,6 @@
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
-  flagAnchor: '.stc-ph-title',
   swatch: ['#111111', '#ff9000'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `
@@ -24,7 +23,7 @@ themeEngine.register({
       <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const isUser = item.role === 'user';
     const thumbSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const thumbImg = thumbSrc
@@ -36,6 +35,7 @@ themeEngine.register({
           ${thumbImg}
           <span class="stc-check stc-ph-check">${checkInner}</span>
           <span class="stc-ph-dur">HD · ${floorLabel}</span>
+          ${marksHtml ? `<span class="stc-ph-marks">${marksHtml}</span>` : ''}
           ${isCurrent ? '<span class="stc-ph-prog"></span>' : ''}
         </div>
         <div class="stc-ph-info">

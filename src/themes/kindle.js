@@ -16,12 +16,15 @@ themeEngine.register({
       <button type="button" class="stc-kd-aa" data-tool="settings" aria-label="显示设置">Aa</button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-kd-row">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-kd-dot ${isCurrent ? 'is-cur' : ''}"></span>
       <div class="stc-row-body">
-        <div class="stc-row-title-line"><span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span></div>
+        <div class="stc-row-title-line">
+          <span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
+          ${marksHtml || ''}
+        </div>
         ${item.isHidden || item.tab ? `<div class="stc-kd-note">${[item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>` : ''}
       </div>
       <span class="stc-kd-loc">位置 ${item.mesId}</span>

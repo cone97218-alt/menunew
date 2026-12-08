@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build da29475b | 2026-12-08T15:58:14.232Z
+// ST-Catalog Bundle | build 96c7c85c | 2026-12-08T16:07:42.045Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'da29475b';
+  const BUILD_HASH = '96c7c85c';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -605,7 +605,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-fq-row">
       <span class="stc-check">${checkInner}</span>
       ${isCurrent ? '<span class="stc-fq-pin" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>' : ''}
@@ -615,6 +615,7 @@ themeEngine.register({
           ${isCurrent ? '<span class="stc-fq-cur-tag">当前</span>' : ''}
           ${item.tab ? `<span class="stc-fq-tag">${escapeHtml(item.tab)}</span>` : ''}
           ${item.isHidden ? '<span class="stc-fq-tag is-warn">隐藏</span>' : ''}
+          ${marksHtml || ''}
         </div>
       </div>
       <div class="stc-fq-right">
@@ -918,7 +919,6 @@ themeEngine.register({
 themeEngine.register({
   id: 'jjwxc',
   name: '晋江文学城',
-  flagAnchor: '.stc-jj-summary',
   swatch: ['#259f82', '#ffffff'],
   renderHeader: ({ prefs }) => {
     const isFloors = prefs.viewMode === 'floors';
@@ -946,7 +946,7 @@ themeEngine.register({
       </button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => {
     const chapLabel = item.kind === 'floor' ? escapeHtml(item.name) : `第 ${orderNum} 章`;
     return `
       <div class="stc-row-main stc-jj-ledger">
@@ -958,10 +958,11 @@ themeEngine.register({
         </div>
         <div class="stc-jj-col2">
           <div class="stc-jj-summary">${titleHtml}</div>
-          <div class="stc-jj-sub">
+          <div class="stc-jj-sub stc-jj-subrow">
             ${item.charCount > 0 ? `${item.charCount}字` : ''}
             ${item.tab ? ` · ${escapeHtml(item.tab)}` : ''}
             ${item.isHidden ? ' · 已隐藏' : ''}
+            ${marksHtml || ''}
           </div>
         </div>
         <span class="stc-jj-tick ${isCurrent ? 'is-cur' : ''}">
@@ -1263,7 +1264,7 @@ themeEngine.register({
       </div>
     `;
   },
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-wr-row">
       <span class="stc-check">${checkInner}</span>
       <div class="stc-row-body">
@@ -1276,6 +1277,7 @@ themeEngine.register({
           ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
           ${item.tab ? `<span>${escapeHtml(item.tab)}</span>` : ''}
           ${item.isHidden ? '<span class="stc-wr-hid">已隐藏</span>' : ''}
+          ${marksHtml || ''}
         </div>
       </div>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
@@ -1484,7 +1486,6 @@ themeEngine.register({
 themeEngine.register({
   id: 'paper-book',
   name: '纸书目录',
-  flagAnchor: '.stc-pb-title',
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
@@ -1499,11 +1500,12 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-pb-entry">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
       <span class="stc-pb-leader" aria-hidden="true"></span>
+      ${marksHtml || ''}
       <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">${item.mesId}</span>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
         <i class="fa-solid fa-ellipsis"></i>
@@ -1724,12 +1726,15 @@ themeEngine.register({
       <button type="button" class="stc-kd-aa" data-tool="settings" aria-label="显示设置">Aa</button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-kd-row">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-kd-dot ${isCurrent ? 'is-cur' : ''}"></span>
       <div class="stc-row-body">
-        <div class="stc-row-title-line"><span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span></div>
+        <div class="stc-row-title-line">
+          <span class="stc-row-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
+          ${marksHtml || ''}
+        </div>
         ${item.isHidden || item.tab ? `<div class="stc-kd-note">${[item.tab, item.isHidden ? '已隐藏' : ''].filter(Boolean).join(' · ')}</div>` : ''}
       </div>
       <span class="stc-kd-loc">位置 ${item.mesId}</span>
@@ -2065,7 +2070,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-bili-card">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-bili-p ${isCurrent ? 'is-cur' : ''}">
@@ -2078,6 +2083,7 @@ themeEngine.register({
           ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
           ${item.tab ? `<span class="stc-bili-tag">${escapeHtml(item.tab)}</span>` : ''}
           ${item.isHidden ? '<span class="stc-bili-warn">已隐藏</span>' : ''}
+          ${marksHtml || ''}
         </div>
       </div>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
@@ -2295,7 +2301,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const isUser = item.role === 'user';
     const avatar = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const author = item.kind === 'floor' ? (item.name || (isUser ? '我' : charMeta?.name || '作者')) : (charMeta?.name || '作者');
@@ -2314,6 +2320,7 @@ themeEngine.register({
               ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
               <span class="stc-xhs-name">${escapeHtml(author)}</span>
             </span>
+            ${marksHtml ? `<span class="stc-xhs-marks">${marksHtml}</span>` : ''}
             <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">
               <i class="${isCurrent ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
               <span>${item.charCount > 0 ? item.charCount : item.mesId}</span>
@@ -2604,7 +2611,7 @@ themeEngine.register({
       </div>
     `;
   },
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => {
     const num = String(orderNum).padStart(2, '0');
     const sub = [
       floorLabel,
@@ -2618,7 +2625,7 @@ themeEngine.register({
         <span class="stc-va-num ${isCurrent ? 'is-cur' : ''}">${num}</span>
         <div class="stc-row-body">
           <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
-          <div class="stc-va-sub">${escapeHtml(sub)}</div>
+          <div class="stc-va-sub">${escapeHtml(sub)}${marksHtml || ''}</div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
@@ -2893,7 +2900,6 @@ themeEngine.register({
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
-  flagAnchor: '.stc-x-text',
   swatch: ['#0f1419', '#1d9bf0'],
   renderHeader: ({ prefs, isSearchOpen }) => `
     <div class="stc-x-topbar">
@@ -2910,7 +2916,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const isUser = item.role === 'user';
     const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const av = avSrc
@@ -2932,6 +2938,7 @@ themeEngine.register({
           <div class="stc-x-actions">
             <span><i class="fa-regular fa-comment"></i> ${item.charCount} 字</span>
             ${item.tab ? `<span><i class="fa-solid fa-hashtag"></i> ${escapeHtml(item.tab)}</span>` : ''}
+            ${marksHtml || ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
@@ -3189,7 +3196,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => {
     const q1 = isCurrent ? { cls: 'is-red', sym: 'E' } : { cls: 'is-green', sym: 'G' };
     const q2 = item.hasCustomTitle ? { cls: 'is-amber', sym: '!' } : { cls: 'is-blue', sym: '★' };
     const q3 = item.tab ? { cls: 'is-purple', sym: '✦' } : { cls: 'is-muted', sym: '·' };
@@ -3211,6 +3218,7 @@ themeEngine.register({
           <div class="stc-ao3-stats">
             <span>楼层: <b>${floorLabel}</b></span>
             <span>字数: <b>${item.charCount}</b></span>
+            ${marksHtml || ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
@@ -3491,7 +3499,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const author = item.kind === 'floor' ? item.name : (charMeta?.name || '');
     return `
       <div class="stc-row-main stc-nat-entry">
@@ -3507,6 +3515,7 @@ themeEngine.register({
             ${author ? `<span class="stc-nat-author">${escapeHtml(author)}</span>` : ''}
             <span>${floorLabel}</span>
             ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
+            ${marksHtml || ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
@@ -3699,7 +3708,6 @@ themeEngine.register({
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
-  flagAnchor: '.stc-pica-tile-title',
   swatch: ['#f27aa9', '#e85c93'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `
@@ -3720,12 +3728,13 @@ themeEngine.register({
       <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-pica-tile">
       <div class="stc-pica-tile-top">
         <span class="stc-check">${checkInner}</span>
         <span class="stc-pica-ep ${isCurrent ? 'is-cur' : ''}">第 ${orderNum} 话</span>
         <span class="stc-pica-fl">${floorLabel}</span>
+        ${marksHtml || ''}
         <button type="button" class="stc-row-more stc-pica-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
       <div class="stc-pica-tile-title">${titleHtml}</div>
@@ -3905,7 +3914,6 @@ themeEngine.register({
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
-  flagAnchor: '.stc-ph-title',
   swatch: ['#111111', '#ff9000'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `
@@ -3926,7 +3934,7 @@ themeEngine.register({
       <button type="button" class="stc-ph-cat" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const isUser = item.role === 'user';
     const thumbSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const thumbImg = thumbSrc
@@ -3938,6 +3946,7 @@ themeEngine.register({
           ${thumbImg}
           <span class="stc-check stc-ph-check">${checkInner}</span>
           <span class="stc-ph-dur">HD · ${floorLabel}</span>
+          ${marksHtml ? `<span class="stc-ph-marks">${marksHtml}</span>` : ''}
           ${isCurrent ? '<span class="stc-ph-prog"></span>' : ''}
         </div>
         <div class="stc-ph-info">
@@ -4799,12 +4808,14 @@ function highlightQueryHtml(text, query) {
   return safe.replace(re, (m) => `<mark class="stc-mark">${m}</mark>`);
 }
 
-function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmarkOnly }) {
+function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmarkOnly, predicate }) {
   const q = (query || '').trim().toLowerCase();
   const out = [];
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
+
+    if (predicate && !predicate(item)) continue;
 
     // Bookmark-only mode (orthogonal to tabs/floors)
     if (bookmarkOnly && !item.__bookmarked) continue;
@@ -6250,54 +6261,266 @@ const STC_BASE_CSS = `
   text-overflow: ellipsis;
 }
 
-/* Floor markers: bookmarks + extension badges (theme-agnostic, ride inside the title line) */
-#${ROOT_ID} .stc-row-flags {
+/* Per-floor markers (书签 / 有图 / 有音) — each skin places .stc-mks where it fits */
+#${ROOT_ID} .stc-mks {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   flex-shrink: 0;
-  margin-left: 2px;
-  font-size: 11.5px;
   line-height: 1;
-  color: var(--stc-muted);
-  opacity: 0.75;
 }
 
-#${ROOT_ID} .stc-flag {
+#${ROOT_ID} .stc-mk {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-style: normal;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--stc-faint);
+  opacity: 0.9;
 }
 
-#${ROOT_ID} .stc-row.is-current .stc-flag {
-  opacity: 1;
-}
-
-#${ROOT_ID} .stc-flag.is-bm {
+#${ROOT_ID} .stc-mk.is-bm {
   color: var(--stc-accent);
 }
 
-#${ROOT_ID} .stc-flag.is-img {
-  color: color-mix(in srgb, var(--stc-accent) 68%, var(--stc-ink));
+#${ROOT_ID} .stc-mk.is-img {
+  color: color-mix(in srgb, var(--stc-accent) 55%, var(--stc-muted));
 }
 
-#${ROOT_ID} .stc-flag.is-voice {
-  color: color-mix(in srgb, var(--stc-accent) 38%, var(--stc-ink));
+#${ROOT_ID} .stc-mk.is-tts {
+  color: color-mix(in srgb, var(--stc-accent) 30%, var(--stc-muted));
 }
 
-#${ROOT_ID} .stc-tab-bm {
-  gap: 4px;
+#${ROOT_ID} .stc-row.is-current .stc-mk {
+  opacity: 1;
 }
 
-#${ROOT_ID} .stc-tab-count {
+#${ROOT_ID} .stc-row-title-line .stc-mks {
+  margin-left: auto;
+}
+
+/* Filter rail */
+#${ROOT_ID} .stc-filterbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0 14px 8px;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID} .stc-filterbar.is-empty {
+  display: none;
+}
+
+#${ROOT_ID} .stc-filter {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--stc-radius-pill);
+  border: 1px solid var(--stc-line);
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+#${ROOT_ID} .stc-filter:hover {
+  background: var(--stc-pill);
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID} .stc-filter i {
+  font-size: 10.5px;
+  opacity: 0.8;
+}
+
+#${ROOT_ID} .stc-filter b {
+  font-size: 10.5px;
+  font-weight: 600;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+#${ROOT_ID} .stc-filter.is-on {
+  background: color-mix(in srgb, var(--stc-accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--stc-accent) 46%, transparent);
+  color: var(--stc-accent);
+}
+
+#${ROOT_ID} .stc-filter.is-on i,
+#${ROOT_ID} .stc-filter.is-on b {
+  opacity: 1;
+}
+
+#${ROOT_ID} .stc-filter-clear {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--stc-line);
+  background: transparent;
+  color: var(--stc-faint);
+  font-size: 9px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#${ROOT_ID} .stc-filter-clear:hover {
+  color: var(--stc-ink);
+  border-color: var(--stc-line-strong);
+}
+
+/* Resume rail */
+#${ROOT_ID} .stc-resumebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 8px;
+  flex-shrink: 0;
+}
+
+#${ROOT_ID} .stc-resumebar.is-empty {
+  display: none;
+}
+
+#${ROOT_ID} .stc-resume-go {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  border-radius: var(--stc-radius-card);
+  border: 1px dashed var(--stc-line-strong);
+  background: transparent;
+  color: var(--stc-muted);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+#${ROOT_ID} .stc-resume-go:hover {
+  background: var(--stc-pill);
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID} .stc-resume-go i {
+  font-size: 10.5px;
+  opacity: 0.8;
+}
+
+#${ROOT_ID} .stc-resume-go b {
+  color: var(--stc-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#${ROOT_ID} .stc-resume-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.78;
+}
+
+#${ROOT_ID} .stc-resume-x {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--stc-faint);
   font-size: 10px;
-  opacity: 0.82;
+  cursor: pointer;
 }
 
-#${ROOT_ID} .stc-tab-resume {
+#${ROOT_ID} .stc-resume-x:hover {
+  color: var(--stc-ink);
+}
+
+#${ROOT_ID}[data-stc-density="compact"] .stc-filterbar,
+#${ROOT_ID}[data-stc-density="compact"] .stc-resumebar {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* Per-skin placement voices for the floor markers */
+#${ROOT_ID}[data-stc-theme="jjwxc"] .stc-jj-subrow .stc-mks {
+  margin-left: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="veil-atelier"] .stc-va-sub .stc-mks {
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-pb-entry .stc-mks {
+  margin: 0 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="paper-book"] .stc-mk,
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-mk {
+  color: var(--stc-muted);
+}
+
+#${ROOT_ID}[data-stc-theme="kindle"] .stc-mk {
+  font-size: 10px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-marks {
+  margin-left: auto;
+  margin-right: 8px;
+}
+
+#${ROOT_ID}[data-stc-theme="xiaohongshu"] .stc-xhs-marks .stc-mk {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--stc-ink) 7%, transparent);
+  font-size: 9.5px;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-marks {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
   gap: 4px;
-  border-style: dashed;
+}
+
+#${ROOT_ID}[data-stc-theme="ph-hub"] .stc-ph-marks .stc-mk {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffffff;
+  font-size: 9.5px;
+}
+
+#${ROOT_ID}[data-stc-theme="pica-comic"] .stc-pica-tile-top .stc-mks {
+  margin-left: 6px;
+}
+
+#${ROOT_ID}[data-stc-theme="x-timeline"] .stc-x-actions .stc-mks,
+#${ROOT_ID}[data-stc-theme="ao3-archive"] .stc-ao3-stats .stc-mks {
+  margin-left: auto;
+}
+
+#${ROOT_ID}[data-stc-theme="bilibili"] .stc-mk.is-img {
+  color: var(--stc-bili-blue, var(--stc-accent));
 }
 
 #${ROOT_ID} .stc-row-meta {
@@ -8127,7 +8350,9 @@ const catalogPanel = (() => {
   let renderedItems = [];
   let renderToken = 0;
   let searchTimer = null;
-  let bmOnly = false;
+  const activeFilters = { bm: false, img: false, tts: false };
+  let filterCounts = { bm: 0, img: 0, tts: 0 };
+  let resumeDismissed = false;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -8218,6 +8443,9 @@ const catalogPanel = (() => {
           <div class="stc-tabs-row" data-ref="tabsRow"></div>
         </div>
 
+        <div class="stc-filterbar" data-ref="filterBar"></div>
+        <div class="stc-resumebar" data-ref="resumeBar"></div>
+
         <div class="stc-list" data-ref="list"></div>
         <div class="stc-footer-slot" data-ref="footerSlot"></div>
 
@@ -8255,6 +8483,8 @@ const catalogPanel = (() => {
       search: rootEl.querySelector('[data-ref="search"]'),
       searchClear: rootEl.querySelector('[data-ref="searchClear"]'),
       tabsRow: rootEl.querySelector('[data-ref="tabsRow"]'),
+      filterBar: rootEl.querySelector('[data-ref="filterBar"]'),
+      resumeBar: rootEl.querySelector('[data-ref="resumeBar"]'),
       list: rootEl.querySelector('[data-ref="list"]'),
       footerSlot: rootEl.querySelector('[data-ref="footerSlot"]'),
       dockCount: rootEl.querySelector('[data-ref="dockCount"]'),
@@ -8474,19 +8704,6 @@ const catalogPanel = (() => {
     refs.searchRow.classList.toggle('is-open', searchVisible);
     rootEl.querySelectorAll('[data-act="toggle-search"]').forEach((b) => b.classList.toggle('is-active', searchVisible));
 
-    const ctx = getSTContext();
-    const chatId = String(ctx?.chatId || 'default');
-    const bookmarkCount = getChatBookmarks(chatId).length;
-    const progress = getReadingProgress(chatId);
-    const showResume = progress && Number(progress.mesId) !== Number(currentMesId);
-
-    const leading = [
-      showResume
-        ? `<button type="button" class="stc-tab-pill stc-tab-resume" data-resume="${progress.mesId}" title="回到上次读到的位置"><i class="fa-solid fa-clock-rotate-left"></i>继续 #${progress.mesId}</button>`
-        : '',
-      `<button type="button" class="stc-tab-pill stc-tab-bm ${bmOnly ? 'is-active' : ''}" data-bm-filter="1" title="只看书签"><i class="fa-solid fa-bookmark"></i>${bookmarkCount > 0 ? `<span class="stc-tab-count">${bookmarkCount}</span>` : ''}</button>`,
-    ].join('');
-
     refs.tabsRow.classList.remove('is-hidden');
     refs.controls.classList.remove('is-empty');
 
@@ -8497,7 +8714,7 @@ const catalogPanel = (() => {
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
-      refs.tabsRow.innerHTML = leading + filters.map((f) => `
+      refs.tabsRow.innerHTML = filters.map((f) => `
         <button type="button" class="stc-tab-pill ${floorFilter === f.id ? 'is-active' : ''}" data-floor-filter="${f.id}">
           ${f.label}
         </button>
@@ -8516,38 +8733,93 @@ const catalogPanel = (() => {
       tabs.length ? `<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>` : '',
       `<button type="button" class="stc-tab-pill stc-tab-add" data-tab-add title="新建分组"><i class="fa-solid fa-plus"></i></button>`,
     ];
-    refs.tabsRow.innerHTML = leading + pills.join('');
+    refs.tabsRow.innerHTML = pills.join('');
+  }
+
+  // Filter rail: 书签 / 有图 / 有语音 are independent toggles, so they get their own
+  // strip instead of crowding the group tabs.
+  function renderFilterBar() {
+    if (!refs.filterBar) return;
+    const defs = [
+      { id: 'bm', icon: 'fa-solid fa-bookmark', label: '书签' },
+      { id: 'img', icon: 'fa-regular fa-image', label: '有图' },
+      { id: 'tts', icon: 'fa-solid fa-volume-high', label: '有音' },
+    ];
+    const visible = defs.filter((d) => activeFilters[d.id] || filterCounts[d.id] > 0);
+    if (visible.length === 0) {
+      refs.filterBar.innerHTML = '';
+      refs.filterBar.classList.add('is-empty');
+      return;
+    }
+    refs.filterBar.classList.remove('is-empty');
+    refs.filterBar.innerHTML = visible.map((d) => `
+      <button type="button" class="stc-filter ${activeFilters[d.id] ? 'is-on' : ''}" data-filter="${d.id}" aria-pressed="${activeFilters[d.id] ? 'true' : 'false'}">
+        <i class="${d.icon}"></i>
+        <span>${d.label}</span>
+        <b>${filterCounts[d.id]}</b>
+      </button>
+    `).join('') + (Object.values(activeFilters).some(Boolean)
+      ? '<button type="button" class="stc-filter-clear" data-filter-clear="1" title="清除筛选"><i class="fa-solid fa-xmark"></i></button>'
+      : '');
+  }
+
+  // Resume rail: one quiet line above the list instead of a pill competing with tabs.
+  function renderResumeBar() {
+    if (!refs.resumeBar) return;
+    const ctx = getSTContext();
+    const chatId = String(ctx?.chatId || 'default');
+    const progress = getReadingProgress(chatId);
+    const show = progress
+      && Number(progress.mesId) !== Number(currentMesId)
+      && !resumeDismissed;
+    if (!show) {
+      refs.resumeBar.innerHTML = '';
+      refs.resumeBar.classList.add('is-empty');
+      return;
+    }
+    const entry = bookmarkMap.get(Number(progress.mesId));
+    const title = entry?.note || '';
+    refs.resumeBar.classList.remove('is-empty');
+    refs.resumeBar.innerHTML = `
+      <button type="button" class="stc-resume-go" data-resume="${progress.mesId}">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span class="stc-resume-label">上次读到</span>
+        <b>#${progress.mesId}</b>
+        ${title ? `<span class="stc-resume-note">${escapeHtml(title)}</span>` : ''}
+      </button>
+      <button type="button" class="stc-resume-x" data-resume-dismiss="1" aria-label="忽略"><i class="fa-solid fa-xmark"></i></button>
+    `;
+  }
+
+  function buildFilterPredicate(filters) {
+    const bm = filters.bm;
+    const img = filters.img;
+    const tts = filters.tts;
+    if (!bm && !img && !tts) return null;
+    return (it) => {
+      if (bm && !it.__bookmarked) return false;
+      if (img && !it.__flags?.image) return false;
+      if (tts && !it.__flags?.voice) return false;
+      return true;
+    };
+  }
+
+  // Per-floor markers are built here in a few skins-friendly shapes; each theme
+  // decides where they sit and how they look.
+  function buildMarksHtml(item) {
+    const marks = [];
+    if (item.__bookmarked) marks.push({ kind: 'bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
+    const f = item.__flags;
+    if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
+    if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
+    if (marks.length === 0) return '';
+    return `<span class="stc-mks">${marks
+      .map((m) => `<span class="stc-mk is-${m.kind}" title="${escapeHtml(m.title)}"><i class="${m.icon}"></i></span>`)
+      .join('')}</span>`;
   }
 
   // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
   // produced, so no theme needs to know about bookmarks or extension badges.
-  function decorateRow(row, item, theme) {
-    const marks = [];
-    if (item.__bookmarked) marks.push({ cls: 'is-bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
-    const f = item.__flags;
-    if (f?.image) marks.push({ cls: 'is-img', icon: f.image.icon, title: f.image.label || '生图' });
-    if (f?.voice) marks.push({ cls: 'is-voice', icon: f.voice.icon, title: f.voice.label || '语音' });
-    if (marks.length === 0) return;
-
-    const html = `<span class="stc-row-flags">${marks
-      .map((m) => `<i class="stc-flag ${m.cls} ${m.icon}" title="${escapeHtml(m.title)}"></i>`)
-      .join('')}</span>`;
-
-    const line = row.querySelector('.stc-row-title-line');
-    if (line) {
-      line.insertAdjacentHTML('beforeend', html);
-      return;
-    }
-    // Skins that roll their own title markup declare where the markers belong.
-    const anchorSel = theme?.flagAnchor || '.stc-row-title';
-    const anchor = row.querySelector(anchorSel);
-    if (anchor) {
-      anchor.insertAdjacentHTML('afterend', html);
-      return;
-    }
-    row.insertAdjacentHTML('beforeend', html);
-  }
-
   function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
     prefsNow = prefsNow || store.get();
     const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
@@ -8581,6 +8853,7 @@ const catalogPanel = (() => {
     const checkInner = selState === 'all'
       ? '<i class="fa-solid fa-check"></i>'
       : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
+    const marksHtml = buildMarksHtml(item);
 
     let snippetsHtml = '';
     if (q) {
@@ -8612,8 +8885,8 @@ const catalogPanel = (() => {
         isCurrent,
         snippetsHtml,
         charMeta: currentChar,
+        marksHtml: marksHtml,
       });
-      decorateRow(row, item, theme);
       return row;
     }
 
@@ -8628,6 +8901,7 @@ const catalogPanel = (() => {
     }
     if (item.tab) chips.push(`<span class="stc-meta-chip">${escapeHtml(item.tab)}</span>`);
     if (showHiddenMark) chips.push('<span class="stc-meta-chip is-hidden-tag">已隐藏</span>');
+    if (marksHtml) chips.push(marksHtml);
 
     row.innerHTML = `
       <div class="stc-row-main">
@@ -8647,7 +8921,6 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
-    decorateRow(row, item, theme);
     return row;
   }
 
@@ -8663,8 +8936,8 @@ const catalogPanel = (() => {
     bookmarkMap = getBookmarkMap(chatId);
     floorFlags = prefs.showFloorFlags === false ? new Map() : collectFloorFlags(ctx?.chat || []);
 
-    // Stamp flags onto the cached items before filtering so both the bookmark
-    // filter and the row decorator work off the same pass.
+    // Stamp bookmarks/flags onto the cached items first so the tab filter, the
+    // filter counts and the row markers all work off the same pass.
     const bmIds = bookmarkMap.size ? new Set(bookmarkMap.keys()) : null;
     for (let i = 0; i < source.length; i++) {
       const it = source[i];
@@ -8680,18 +8953,33 @@ const catalogPanel = (() => {
       it.__flags = floorFlags.get(it.mesId) || null;
     }
 
-    renderedItems = filterItems(source, {
+    const baseItems = filterItems(source, {
       query: searchQuery,
       activeTab: prefs.viewMode === 'catalog' ? activeTab : '__all__',
       floorFilter: prefs.viewMode === 'floors' ? floorFilter : 'all',
       sortOrder: prefs.sortOrder,
-      bookmarkOnly: bmOnly,
     });
+
+    // Counts follow the tab/search scope, so the chips never advertise floors
+    // that the current view cannot show anyway.
+    const counts = { bm: 0, img: 0, tts: 0 };
+    for (let i = 0; i < baseItems.length; i++) {
+      const it = baseItems[i];
+      if (it.__bookmarked) counts.bm++;
+      if (it.__flags?.image) counts.img++;
+      if (it.__flags?.voice) counts.tts++;
+    }
+    filterCounts = counts;
+
+    const predicate = buildFilterPredicate(activeFilters);
+    renderedItems = predicate ? baseItems.filter(predicate) : baseItems;
 
     prepareItemTargets(renderedItems, prefs);
 
     renderThemeChrome();
     renderTabsRow();
+    renderFilterBar();
+    renderResumeBar();
 
     const anchor = preserveScroll ? captureListAnchor() : null;
     const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
@@ -8704,7 +8992,9 @@ const catalogPanel = (() => {
     if (renderedItems.length === 0) {
       const emptyMsg = !cachedIndex.regexValid
         ? '正则表达式无效'
-        : (searchQuery.trim() ? '无匹配结果' : '暂无内容');
+        : (searchQuery.trim()
+          ? '无匹配结果'
+          : (activeFilters.bm || activeFilters.img || activeFilters.tts ? '没有符合筛选的楼层' : '暂无内容'));
       refs.list.innerHTML = `<div class="stc-empty"><i class="fa-regular fa-folder-open"></i><span>${emptyMsg}</span></div>`;
       syncDockChrome();
       return;
@@ -9036,24 +9326,40 @@ const catalogPanel = (() => {
       refs.search.focus();
     });
 
-    refs.tabsRow.addEventListener('click', (e) => {
-      const bmBtn = e.target.closest('[data-bm-filter]');
-      if (bmBtn) {
-        bmOnly = !bmOnly;
+    refs.filterBar.addEventListener('click', (e) => {
+      const clearBtn = e.target.closest('[data-filter-clear]');
+      if (clearBtn) {
+        activeFilters.bm = false;
+        activeFilters.img = false;
+        activeFilters.tts = false;
         renderList({ preserveScroll: false });
         return;
       }
-      const resumeBtn = e.target.closest('[data-resume]');
-      if (resumeBtn) {
-        const mesId = Number(resumeBtn.dataset.resume);
-        close();
-        if (!Number.isNaN(mesId)) jumpToMessage(mesId);
+      const chip = e.target.closest('[data-filter]');
+      if (!chip) return;
+      const key = chip.dataset.filter;
+      if (!(key in activeFilters)) return;
+      activeFilters[key] = !activeFilters[key];
+      renderList({ preserveScroll: false });
+    });
+
+    refs.resumeBar.addEventListener('click', (e) => {
+      if (e.target.closest('[data-resume-dismiss]')) {
+        resumeDismissed = true;
+        renderResumeBar();
         return;
       }
+      const go = e.target.closest('[data-resume]');
+      if (!go) return;
+      const mesId = Number(go.dataset.resume);
+      close();
+      if (!Number.isNaN(mesId)) jumpToMessage(mesId);
+    });
+
+    refs.tabsRow.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
         activeTab = tabBtn.dataset.tab;
-        bmOnly = false;
         renderList();
         return;
       }
@@ -9243,6 +9549,7 @@ const catalogPanel = (() => {
 
     ensureMounted();
     currentChar = getCurrentCharMeta();
+    resumeDismissed = false;
 
     if (opts.viewMode === 'catalog' || opts.viewMode === 'floors') {
       store.update({ viewMode: opts.viewMode });

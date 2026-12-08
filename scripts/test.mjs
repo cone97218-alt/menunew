@@ -93,6 +93,20 @@ const bmFiltered = api.filterItems(
 );
 assert.equal(bmFiltered.map((x) => x.mesId).join(','), '3');
 
+// 6b. Custom predicate (combined marker filters)
+const predFiltered = api.filterItems(
+  [
+    { mesId: 5, tab: '', role: 'ai', isHidden: false, searchText: '5', __flags: { image: {} } },
+    { mesId: 6, tab: '', role: 'ai', isHidden: false, searchText: '6', __flags: { voice: {} } },
+    { mesId: 7, tab: '', role: 'ai', isHidden: false, searchText: '7', __flags: { image: {}, voice: {} } },
+  ],
+  {
+    query: '', activeTab: '__all__', floorFilter: 'all', sortOrder: 'asc',
+    predicate: (it) => Boolean(it.__flags?.image),
+  }
+);
+assert.equal(predFiltered.map((x) => x.mesId).join(','), '5,7');
+
 // 7. Bookmarks / progress / floor-flag probes (stateful sandbox)
 function loadStateSandbox() {
   const files = ['src/constants.js', 'src/core/bookmarks.js', 'src/core/floor-flags.js'];

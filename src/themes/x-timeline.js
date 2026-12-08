@@ -3,7 +3,6 @@
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
-  flagAnchor: '.stc-x-text',
   swatch: ['#0f1419', '#1d9bf0'],
   renderHeader: ({ prefs, isSearchOpen }) => `
     <div class="stc-x-topbar">
@@ -20,7 +19,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const isUser = item.role === 'user';
     const avSrc = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const av = avSrc
@@ -42,6 +41,7 @@ themeEngine.register({
           <div class="stc-x-actions">
             <span><i class="fa-regular fa-comment"></i> ${item.charCount} 字</span>
             ${item.tab ? `<span><i class="fa-solid fa-hashtag"></i> ${escapeHtml(item.tab)}</span>` : ''}
+            ${marksHtml || ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>

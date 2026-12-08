@@ -27,7 +27,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => {
     const q1 = isCurrent ? { cls: 'is-red', sym: 'E' } : { cls: 'is-green', sym: 'G' };
     const q2 = item.hasCustomTitle ? { cls: 'is-amber', sym: '!' } : { cls: 'is-blue', sym: '★' };
     const q3 = item.tab ? { cls: 'is-purple', sym: '✦' } : { cls: 'is-muted', sym: '·' };
@@ -49,6 +49,7 @@ themeEngine.register({
           <div class="stc-ao3-stats">
             <span>楼层: <b>${floorLabel}</b></span>
             <span>字数: <b>${item.charCount}</b></span>
+            ${marksHtml || ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>

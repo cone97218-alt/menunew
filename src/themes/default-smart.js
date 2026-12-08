@@ -45,7 +45,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-fq-row">
       <span class="stc-check">${checkInner}</span>
       ${isCurrent ? '<span class="stc-fq-pin" aria-hidden="true"><i class="fa-solid fa-location-dot"></i></span>' : ''}
@@ -55,6 +55,7 @@ themeEngine.register({
           ${isCurrent ? '<span class="stc-fq-cur-tag">当前</span>' : ''}
           ${item.tab ? `<span class="stc-fq-tag">${escapeHtml(item.tab)}</span>` : ''}
           ${item.isHidden ? '<span class="stc-fq-tag is-warn">隐藏</span>' : ''}
+          ${marksHtml || ''}
         </div>
       </div>
       <div class="stc-fq-right">

@@ -32,7 +32,7 @@ themeEngine.register({
       </div>
     `;
   },
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-wr-row">
       <span class="stc-check">${checkInner}</span>
       <div class="stc-row-body">
@@ -45,6 +45,7 @@ themeEngine.register({
           ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
           ${item.tab ? `<span>${escapeHtml(item.tab)}</span>` : ''}
           ${item.isHidden ? '<span class="stc-wr-hid">已隐藏</span>' : ''}
+          ${marksHtml || ''}
         </div>
       </div>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">

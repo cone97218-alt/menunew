@@ -3,7 +3,6 @@
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
-  flagAnchor: '.stc-pica-tile-title',
   swatch: ['#f27aa9', '#e85c93'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `
@@ -24,12 +23,13 @@ themeEngine.register({
       <button type="button" class="stc-pica-pill" data-tool="sort">${prefs.sortOrder === 'asc' ? '最新' : '最早'}</button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-pica-tile">
       <div class="stc-pica-tile-top">
         <span class="stc-check">${checkInner}</span>
         <span class="stc-pica-ep ${isCurrent ? 'is-cur' : ''}">第 ${orderNum} 话</span>
         <span class="stc-pica-fl">${floorLabel}</span>
+        ${marksHtml || ''}
         <button type="button" class="stc-row-more stc-pica-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>
       <div class="stc-pica-tile-title">${titleHtml}</div>

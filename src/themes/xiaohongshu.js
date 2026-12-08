@@ -21,7 +21,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const isUser = item.role === 'user';
     const avatar = item.avatarUrl || (isUser ? charMeta?.userAvatarUrl : charMeta?.avatarUrl) || '';
     const author = item.kind === 'floor' ? (item.name || (isUser ? '我' : charMeta?.name || '作者')) : (charMeta?.name || '作者');
@@ -40,6 +40,7 @@ themeEngine.register({
               ${avatar ? `<img class="stc-xhs-mini-ava" src="${escapeHtml(avatar)}" alt="" loading="lazy" />` : ''}
               <span class="stc-xhs-name">${escapeHtml(author)}</span>
             </span>
+            ${marksHtml ? `<span class="stc-xhs-marks">${marksHtml}</span>` : ''}
             <span class="stc-xhs-like ${isCurrent ? 'is-cur' : ''}">
               <i class="${isCurrent ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
               <span>${item.charCount > 0 ? item.charCount : item.mesId}</span>

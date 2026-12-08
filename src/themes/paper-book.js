@@ -3,7 +3,6 @@
 themeEngine.register({
   id: 'paper-book',
   name: '纸书目录',
-  flagAnchor: '.stc-pb-title',
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
@@ -18,11 +17,12 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml }) => `
+  renderRow: ({ item, itemIdx, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => `
     <div class="stc-row-main stc-pb-entry">
       <span class="stc-check">${checkInner}</span>
       <span class="stc-pb-title ${isCurrent ? 'is-cur' : ''}">${titleHtml}</span>
       <span class="stc-pb-leader" aria-hidden="true"></span>
+      ${marksHtml || ''}
       <span class="stc-pb-page ${isCurrent ? 'is-cur' : ''}">${item.mesId}</span>
       <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作">
         <i class="fa-solid fa-ellipsis"></i>

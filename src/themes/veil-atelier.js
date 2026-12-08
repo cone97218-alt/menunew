@@ -18,7 +18,7 @@ themeEngine.register({
       </div>
     `;
   },
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => {
     const num = String(orderNum).padStart(2, '0');
     const sub = [
       floorLabel,
@@ -32,7 +32,7 @@ themeEngine.register({
         <span class="stc-va-num ${isCurrent ? 'is-cur' : ''}">${num}</span>
         <div class="stc-row-body">
           <div class="stc-row-title-line"><span class="stc-row-title">${titleHtml}</span></div>
-          <div class="stc-va-sub">${escapeHtml(sub)}</div>
+          <div class="stc-va-sub">${escapeHtml(sub)}${marksHtml || ''}</div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>
       </div>

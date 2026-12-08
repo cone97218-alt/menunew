@@ -19,7 +19,7 @@ themeEngine.register({
       </div>
     </div>
   `,
-  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta }) => {
+  renderRow: ({ item, itemIdx, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, charMeta, marksHtml }) => {
     const author = item.kind === 'floor' ? item.name : (charMeta?.name || '');
     return `
       <div class="stc-row-main stc-nat-entry">
@@ -35,6 +35,7 @@ themeEngine.register({
             ${author ? `<span class="stc-nat-author">${escapeHtml(author)}</span>` : ''}
             <span>${floorLabel}</span>
             ${item.charCount > 0 ? `<span>${item.charCount} 字</span>` : ''}
+            ${marksHtml || ''}
           </div>
         </div>
         <button type="button" class="stc-row-more" data-more-idx="${itemIdx}" aria-label="操作"><i class="fa-solid fa-ellipsis"></i></button>

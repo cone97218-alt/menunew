@@ -3,7 +3,6 @@
 themeEngine.register({
   id: 'jjwxc',
   name: '晋江文学城',
-  flagAnchor: '.stc-jj-summary',
   swatch: ['#259f82', '#ffffff'],
   renderHeader: ({ prefs }) => {
     const isFloors = prefs.viewMode === 'floors';
@@ -31,7 +30,7 @@ themeEngine.register({
       </button>
     </div>
   `,
-  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml }) => {
+  renderRow: ({ item, itemIdx, orderNum, floorLabel, titleHtml, checkInner, isCurrent, snippetsHtml, marksHtml }) => {
     const chapLabel = item.kind === 'floor' ? escapeHtml(item.name) : `第 ${orderNum} 章`;
     return `
       <div class="stc-row-main stc-jj-ledger">
@@ -43,10 +42,11 @@ themeEngine.register({
         </div>
         <div class="stc-jj-col2">
           <div class="stc-jj-summary">${titleHtml}</div>
-          <div class="stc-jj-sub">
+          <div class="stc-jj-sub stc-jj-subrow">
             ${item.charCount > 0 ? `${item.charCount}字` : ''}
             ${item.tab ? ` · ${escapeHtml(item.tab)}` : ''}
             ${item.isHidden ? ' · 已隐藏' : ''}
+            ${marksHtml || ''}
           </div>
         </div>
         <span class="stc-jj-tick ${isCurrent ? 'is-cur' : ''}">
