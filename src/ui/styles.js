@@ -508,6 +508,25 @@ const STC_BASE_CSS = `
   margin-bottom: 0;
 }
 
+/* Two-column skins keep a real grid; spacer blocks span both columns so the
+   scroll height stays exact while only the visible lines are rendered. */
+#${ROOT_ID} .stc-list.is-virtual.is-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+  gap: 10px;
+}
+
+#${ROOT_ID} .stc-list.is-virtual.is-grid-2 .stc-row {
+  margin-bottom: 0;
+}
+
+#${ROOT_ID} .stc-list.is-virtual.is-grid-2 .stc-vpad {
+  grid-column: 1 / -1;
+}
+
 #${ROOT_ID} .stc-vpad {
   width: 100%;
   pointer-events: none;

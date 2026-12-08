@@ -38,6 +38,8 @@ const catalogPanel = (() => {
   let vOffsets = null;
   let vAvg = 66;
   let vGap = 8;
+  let vCols = 1;
+  let vLines = 0;
   let vStart = -1;
   let vEnd = -1;
   let vScrollRaf = 0;
@@ -765,12 +767,15 @@ const catalogPanel = (() => {
     let anchorRestored = false;
     let positioned = false;
 
-    vMode = total > VIRTUAL_THRESHOLD && !(theme?.gridLayout === 2 && density !== 'compact');
+    // Two-column skins (小红书 / ChatHub / Pica) virtualise by grid line: items at
+    // 2i and 2i+1 share one line whose height is the taller of the two.
+    vCols = (theme?.gridLayout === 2 && density !== 'compact') ? 2 : 1;
+    vMode = total > VIRTUAL_THRESHOLD;
     refs.list.classList.toggle('is-virtual', vMode);
 
     if (vMode) {
-      vAvg = density === 'compact' ? 46 : 66;
-      vGap = density === 'compact' ? 0 : 8;
+      vAvg = vCols === 2 ? 210 : (density === 'compact' ? 46 : 66);
+      vGap = vCols === 2 ? 10 : (density === 'compact' ? 0 : 8);
       vStart = -1;
       vEnd = -1;
       fillers.top = doc.createElement('div');
@@ -783,10 +788,11 @@ const catalogPanel = (() => {
 
       const targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
       if (targetIdx >= 0) {
-        refs.list.scrollTop = Math.max(0, vOffsets[targetIdx] - refs.list.clientHeight * ratio);
+        const line = Math.floor(targetIdx / vCols);
+        refs.list.scrollTop = Math.max(0, vOffsets[line] - refs.list.clientHeight * ratio);
       } else if (anchor) {
         const idx = vIndexOfMes(anchor.mesId);
-        if (idx >= 0) refs.list.scrollTop = Math.max(0, vOffsets[idx] - anchor.offset);
+        if (idx >= 0) refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - anchor.offset);
         else refs.list.scrollTop = prevScroll;
       } else {
         refs.list.scrollTop = 0;
@@ -800,7 +806,7 @@ const catalogPanel = (() => {
           if (token !== renderToken || !vMode) return;
           const idx = findCurrentIndex();
           if (idx < 0) return;
-          refs.list.scrollTop = Math.max(0, vOffsets[idx] - refs.list.clientHeight * ratio);
+          refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - refs.list.clientHeight * ratio);
           vRenderWindow(true);
         });
       }
@@ -851,14 +857,22 @@ const catalogPanel = (() => {
   // whole-list selection) costs O(viewport) instead of O(floors).
   function vUpdateOffsets() {
     const n = renderedItems.length;
-    const offs = new Float64Array(n + 1);
+    const lines = Math.max(1, Math.ceil(n / vCols));
+    const offs = new Float64Array(lines + 1);
     let acc = 0;
-    for (let i = 0; i < n; i++) {
-      offs[i] = acc;
-      acc += (vHeights.get(renderedItems[i].mesId) || vAvg) + vGap;
+    for (let line = 0; line < lines; line++) {
+      offs[line] = acc;
+      let h = 0;
+      for (let c = 0; c < vCols; c++) {
+        const idx = line * vCols + c;
+        if (idx >= n) break;
+        h = Math.max(h, vHeights.get(renderedItems[idx].mesId) || vAvg);
+      }
+      acc += (h || vAvg) + vGap;
     }
-    offs[n] = acc;
+    offs[lines] = acc;
     vOffsets = offs;
+    vLines = lines;
   }
 
   function vIndexAt(y) {
@@ -870,7 +884,7 @@ const catalogPanel = (() => {
       if (offs[mid] <= y) lo = mid;
       else hi = mid - 1;
     }
-    return Math.max(0, Math.min(lo, renderedItems.length - 1));
+    return Math.max(0, Math.min(lo, vLines - 1));
   }
 
   function vIndexOfMes(mesId) {
@@ -903,17 +917,19 @@ const catalogPanel = (() => {
     const list = refs.list;
     const total = renderedItems.length;
     const scrollTop = list.scrollTop;
-    const start = Math.max(0, vIndexAt(scrollTop) - V_BUFFER);
-    const end = Math.min(total, vIndexAt(scrollTop + list.clientHeight) + V_BUFFER + 1);
-    if (!force && start === vStart && end === vEnd) return;
+    const startLine = Math.max(0, vIndexAt(scrollTop) - V_BUFFER);
+    const endLine = Math.min(vLines, vIndexAt(scrollTop + list.clientHeight) + V_BUFFER + 1);
+    const start = startLine * vCols;
+    const end = Math.min(total, endLine * vCols);
+    if (!force && startLine === vStart && endLine === vEnd) return;
 
     const prefs = store.get();
     const theme = themeEngine.get(prefs.themeId);
     const q = searchQuery.trim();
     const density = prefs.density || 'card';
 
-    vStart = start;
-    vEnd = end;
+    vStart = startLine;
+    vEnd = endLine;
     rowByMesId.clear();
 
     const kids = Array.from(list.children);
@@ -921,8 +937,8 @@ const catalogPanel = (() => {
       const el = kids[i];
       if (el !== fillers.top && el !== fillers.bottom) el.remove();
     }
-    fillers.top.style.height = `${vOffsets[start]}px`;
-    fillers.bottom.style.height = `${Math.max(0, vOffsets[total] - vOffsets[end])}px`;
+    fillers.top.style.height = `${vOffsets[startLine]}px`;
+    fillers.bottom.style.height = `${Math.max(0, vOffsets[vLines] - vOffsets[endLine])}px`;
 
     const frag = doc.createDocumentFragment();
     const created = [];
@@ -935,8 +951,9 @@ const catalogPanel = (() => {
     }
     list.insertBefore(frag, fillers.bottom);
 
-    // Measure real heights; estimates only hold until the first paint.
-    const topPad = vOffsets[start];
+    // Measure real heights; estimates only hold until the first paint. Lines take
+    // the taller of their cells, which is what the grid row actually occupies.
+    const topPad = vOffsets[startLine];
     let changed = false;
     for (let i = 0; i < created.length; i += 2) {
       const mesId = created[i];
@@ -949,9 +966,9 @@ const catalogPanel = (() => {
     }
     if (changed) {
       vUpdateOffsets();
-      fillers.top.style.height = `${vOffsets[start]}px`;
-      fillers.bottom.style.height = `${Math.max(0, vOffsets[total] - vOffsets[end])}px`;
-      const delta = vOffsets[start] - topPad;
+      fillers.top.style.height = `${vOffsets[startLine]}px`;
+      fillers.bottom.style.height = `${Math.max(0, vOffsets[vLines] - vOffsets[endLine])}px`;
+      const delta = vOffsets[startLine] - topPad;
       if (delta) list.scrollTop = scrollTop + delta;
     }
   }
@@ -1030,7 +1047,8 @@ const catalogPanel = (() => {
       const idx = findCurrentIndex();
       if (idx < 0) return;
       vUpdateOffsets();
-      list.scrollTop = Math.max(0, vOffsets[idx] - list.clientHeight * ratio);
+      const line = Math.floor(idx / vCols);
+      list.scrollTop = Math.max(0, vOffsets[line] - list.clientHeight * ratio);
       vRenderWindow(true);
       return;
     }
