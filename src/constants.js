@@ -65,6 +65,7 @@ const DEFAULT_PREFS = {
   chatTabs: {},               // { [chatId]: string[] }
   chatBookmarks: {},          // { [chatId]: [{ mesId, note, at }] }
   readingProgress: {},        // { [chatId]: { mesId, at } }
+  chatFlags: {},              // { [chatId]: { at, kinds: [], voice: [mesId...] } } — marks seen before lazy-load
 };
 
 const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));

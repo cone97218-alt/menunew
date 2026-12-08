@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 42fa8d38 | 2026-12-08T17:15:34.461Z
+// ST-Catalog Bundle | build dd8e0ee2 | 2026-12-08T17:19:45.942Z
 (function () {
   'use strict';
-  const BUILD_HASH = '42fa8d38';
+  const BUILD_HASH = 'dd8e0ee2';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -71,6 +71,7 @@ const DEFAULT_PREFS = {
   chatTabs: {},               // { [chatId]: string[] }
   chatBookmarks: {},          // { [chatId]: [{ mesId, note, at }] }
   readingProgress: {},        // { [chatId]: { mesId, at } }
+  chatFlags: {},              // { [chatId]: { at, kinds: [], voice: [mesId...] } } — marks seen before lazy-load
 };
 
 const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));
@@ -415,6 +416,7 @@ const store = (() => {
         });
         state.chatBookmarks = pruneByRecency(state.chatBookmarks, MAX_CHAT_SCOPED_ENTRIES);
         state.readingProgress = pruneByRecency(state.readingProgress, MAX_CHAT_SCOPED_ENTRIES);
+        state.chatFlags = pruneByRecency(state.chatFlags, MAX_CHAT_SCOPED_ENTRIES);
         listeners.forEach((fn) => {
           try { fn(state, saved); } catch (e) { console.warn('[ST-Catalog] store listener error:', e); }
         });
@@ -5129,12 +5131,18 @@ function _collectDomHits(selector) {
 
 /**
  * Map<mesId, { [kind]: provider }> for one chat.
+ *
+ * `remembered` carries floors we previously observed carrying a DOM-only mark.
+ * SillyTavern lazy-loads old messages, so their nodes (and therefore the marks an
+ * extension painted into them) simply do not exist yet; without remembering what
+ * we have already seen, those floors lose their badge as soon as they scroll out.
  */
-function collectFloorFlags(chat) {
+function collectFloorFlags(chat, remembered) {
   const out = new Map();
   if (!Array.isArray(chat) || chat.length === 0 || _floorFlagProviders.length === 0) return out;
 
   const domHits = _floorFlagProviders.map((p) => _collectDomHits(p.domSelector));
+  const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
@@ -5148,6 +5156,7 @@ function collectFloorFlags(chat) {
       } catch {
         hit = false;
       }
+      if (!hit && rememberedKinds && rememberedKinds[provider.kind]?.has(mesId)) hit = true;
       if (hit) {
         if (!flags) flags = {};
         flags[provider.kind] = provider;
@@ -5156,6 +5165,49 @@ function collectFloorFlags(chat) {
     if (flags) out.set(mesId, flags);
   }
   return out;
+}
+
+// ——— Remembered marks (per chat) ———
+// Only DOM-derived kinds need this; data-backed probes (柏宝绘 extra) already know
+// about floors that were never rendered.
+function rememberedForChat(chatId) {
+  const key = String(chatId || 'default');
+  const entry = (store.get().chatFlags || {})[key];
+  const out = {};
+  if (!entry) return out;
+  for (const kind of Array.isArray(entry.kinds) ? entry.kinds : []) {
+    if (Array.isArray(entry[kind])) out[kind] = new Set(entry[kind]);
+  }
+  return out;
+}
+
+function rememberFlagsForChat(chatId, flagsMap) {
+  if (!flagsMap || flagsMap.size === 0) return false;
+  const key = String(chatId || 'default');
+  const all = store.get().chatFlags || {};
+  const entry = all[key] || { at: 0 };
+  const kinds = Array.isArray(entry.kinds) ? entry.kinds.slice() : [];
+  let dirty = false;
+
+  for (const [mesId, flags] of flagsMap) {
+    for (const kind of Object.keys(flags || {})) {
+      // Data-backed providers do not need memory; skip them to keep the blob small.
+      if (getFloorFlagProvider(kind)?.domSelector === '') continue;
+      if (!kinds.includes(kind)) kinds.push(kind);
+      const list = Array.isArray(entry[kind]) ? entry[kind] : [];
+      if (!list.includes(mesId)) {
+        entry[kind] = list.concat(mesId).slice(-5000);
+        dirty = true;
+      }
+    }
+  }
+
+  if (!dirty) return false;
+  entry.kinds = kinds;
+  entry.at = Date.now();
+  const next = Object.assign({}, all, { [key]: entry });
+  store.update({ chatFlags: next });
+  return true;
 }
 
 function getFloorFlagProvider(kind) {
@@ -9009,9 +9061,14 @@ const catalogPanel = (() => {
       invalidateFloorFlagCache();
       // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
       // which floors carry marks, and re-rendering for those would be pure waste.
-      const next = collectFloorFlags(getSTContext()?.chat || []);
+      const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
       if (sameFlagMap(floorFlags, next)) return;
       renderList({ preserveScroll: true });
+      // Extensions decorate in waves (ST loads a page of history, then paints);
+      // one more pass a moment later catches the second wave.
+      host.setTimeout(() => {
+        if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
+      }, 1200);
     }, delay);
   }
 
@@ -9292,7 +9349,11 @@ const catalogPanel = (() => {
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
     const chatId = String(ctx?.chatId || 'default');
     bookmarkMap = getBookmarkMap(chatId);
-    floorFlags = prefs.showFloorFlags === false ? new Map() : collectFloorFlags(ctx?.chat || []);
+    const rememberedFlags = rememberedForChat(chatId);
+    floorFlags = prefs.showFloorFlags === false
+      ? new Map()
+      : collectFloorFlags(ctx?.chat || [], rememberedFlags);
+    if (prefs.showFloorFlags !== false) rememberFlagsForChat(chatId, floorFlags);
 
     // Stamp bookmarks/flags onto the cached items first so the tab filter, the
     // filter counts and the row markers all work off the same pass.
@@ -10174,6 +10235,8 @@ const catalogPanel = (() => {
 
     userScrolledSinceOpen = false;
     bindFloorFlagObserver();
+    // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
+    invalidateFloorFlagCache();
     renderList({ scrollToCurrent: true });
 
     // Extensions often finish decorating a beat after the panel opens.

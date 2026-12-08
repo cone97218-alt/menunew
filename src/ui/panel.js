@@ -411,9 +411,14 @@ const catalogPanel = (() => {
       invalidateFloorFlagCache();
       // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
       // which floors carry marks, and re-rendering for those would be pure waste.
-      const next = collectFloorFlags(getSTContext()?.chat || []);
+      const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
       if (sameFlagMap(floorFlags, next)) return;
       renderList({ preserveScroll: true });
+      // Extensions decorate in waves (ST loads a page of history, then paints);
+      // one more pass a moment later catches the second wave.
+      host.setTimeout(() => {
+        if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
+      }, 1200);
     }, delay);
   }
 
@@ -694,7 +699,11 @@ const catalogPanel = (() => {
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
     const chatId = String(ctx?.chatId || 'default');
     bookmarkMap = getBookmarkMap(chatId);
-    floorFlags = prefs.showFloorFlags === false ? new Map() : collectFloorFlags(ctx?.chat || []);
+    const rememberedFlags = rememberedForChat(chatId);
+    floorFlags = prefs.showFloorFlags === false
+      ? new Map()
+      : collectFloorFlags(ctx?.chat || [], rememberedFlags);
+    if (prefs.showFloorFlags !== false) rememberFlagsForChat(chatId, floorFlags);
 
     // Stamp bookmarks/flags onto the cached items first so the tab filter, the
     // filter counts and the row markers all work off the same pass.
@@ -1576,6 +1585,8 @@ const catalogPanel = (() => {
 
     userScrolledSinceOpen = false;
     bindFloorFlagObserver();
+    // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
+    invalidateFloorFlagCache();
     renderList({ scrollToCurrent: true });
 
     // Extensions often finish decorating a beat after the panel opens.

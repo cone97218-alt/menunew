@@ -85,12 +85,18 @@ function _collectDomHits(selector) {
 
 /**
  * Map<mesId, { [kind]: provider }> for one chat.
+ *
+ * `remembered` carries floors we previously observed carrying a DOM-only mark.
+ * SillyTavern lazy-loads old messages, so their nodes (and therefore the marks an
+ * extension painted into them) simply do not exist yet; without remembering what
+ * we have already seen, those floors lose their badge as soon as they scroll out.
  */
-function collectFloorFlags(chat) {
+function collectFloorFlags(chat, remembered) {
   const out = new Map();
   if (!Array.isArray(chat) || chat.length === 0 || _floorFlagProviders.length === 0) return out;
 
   const domHits = _floorFlagProviders.map((p) => _collectDomHits(p.domSelector));
+  const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
@@ -104,6 +110,7 @@ function collectFloorFlags(chat) {
       } catch {
         hit = false;
       }
+      if (!hit && rememberedKinds && rememberedKinds[provider.kind]?.has(mesId)) hit = true;
       if (hit) {
         if (!flags) flags = {};
         flags[provider.kind] = provider;
@@ -112,6 +119,49 @@ function collectFloorFlags(chat) {
     if (flags) out.set(mesId, flags);
   }
   return out;
+}
+
+// ——— Remembered marks (per chat) ———
+// Only DOM-derived kinds need this; data-backed probes (柏宝绘 extra) already know
+// about floors that were never rendered.
+function rememberedForChat(chatId) {
+  const key = String(chatId || 'default');
+  const entry = (store.get().chatFlags || {})[key];
+  const out = {};
+  if (!entry) return out;
+  for (const kind of Array.isArray(entry.kinds) ? entry.kinds : []) {
+    if (Array.isArray(entry[kind])) out[kind] = new Set(entry[kind]);
+  }
+  return out;
+}
+
+function rememberFlagsForChat(chatId, flagsMap) {
+  if (!flagsMap || flagsMap.size === 0) return false;
+  const key = String(chatId || 'default');
+  const all = store.get().chatFlags || {};
+  const entry = all[key] || { at: 0 };
+  const kinds = Array.isArray(entry.kinds) ? entry.kinds.slice() : [];
+  let dirty = false;
+
+  for (const [mesId, flags] of flagsMap) {
+    for (const kind of Object.keys(flags || {})) {
+      // Data-backed providers do not need memory; skip them to keep the blob small.
+      if (getFloorFlagProvider(kind)?.domSelector === '') continue;
+      if (!kinds.includes(kind)) kinds.push(kind);
+      const list = Array.isArray(entry[kind]) ? entry[kind] : [];
+      if (!list.includes(mesId)) {
+        entry[kind] = list.concat(mesId).slice(-5000);
+        dirty = true;
+      }
+    }
+  }
+
+  if (!dirty) return false;
+  entry.kinds = kinds;
+  entry.at = Date.now();
+  const next = Object.assign({}, all, { [key]: entry });
+  store.update({ chatFlags: next });
+  return true;
 }
 
 function getFloorFlagProvider(kind) {

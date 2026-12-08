@@ -136,6 +136,7 @@ const store = (() => {
         });
         state.chatBookmarks = pruneByRecency(state.chatBookmarks, MAX_CHAT_SCOPED_ENTRIES);
         state.readingProgress = pruneByRecency(state.readingProgress, MAX_CHAT_SCOPED_ENTRIES);
+        state.chatFlags = pruneByRecency(state.chatFlags, MAX_CHAT_SCOPED_ENTRIES);
         listeners.forEach((fn) => {
           try { fn(state, saved); } catch (e) { console.warn('[ST-Catalog] store listener error:', e); }
         });
