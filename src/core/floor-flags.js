@@ -8,7 +8,7 @@
 const _floorFlagProviders = [];
 
 function registerFloorFlagProvider(provider) {
-  if (!provider || !provider.id || typeof provider.test !== 'function') return false;
+  if (!provider || !provider.id || (typeof provider.test !== 'function' && typeof provider.bulk !== 'function')) return false;
   if (_floorFlagProviders.some((p) => p.id === provider.id)) return false;
   _floorFlagProviders.push({
     id: provider.id,
@@ -16,7 +16,8 @@ function registerFloorFlagProvider(provider) {
     icon: provider.icon || 'fa-solid fa-circle-dot',
     label: provider.label || '',
     domSelector: provider.domSelector || '',
-    test: provider.test,
+    bulk: typeof provider.bulk === 'function' ? provider.bulk : null,
+    test: typeof provider.test === 'function' ? provider.test : null,
   });
   return true;
 }
@@ -45,14 +46,71 @@ registerFloorFlagProvider({
   },
 });
 
-// ST-iPhonie decorates each voiced line/floor with data-sttts-* marks
+// ST-iPhonie v1.3.0+ (apiVersion 5) answers from data, so floors SillyTavern has
+// not loaded are covered too. When present it is authoritative; the DOM probe
+// below is kept only for older versions.
+function iphoniApi() {
+  try {
+    const api = host.stIphonie;
+    if (api && Number(api.apiVersion) >= 5 && typeof api.hasFloorVoice === 'function') return api;
+  } catch {}
+  return null;
+}
+
+let _iphoniVoiceCache = { at: 0, set: null };
+const IPHONI_CACHE_MS = 1200;
+
+function invalidateIphonieVoiceCache() {
+  _iphoniVoiceCache = { at: 0, set: null };
+}
+
+function iphoniVoiceSet() {
+  const api = iphoniApi();
+  if (!api || typeof api.getVoicedFloors !== 'function') return null;
+  const now = Date.now();
+  if (_iphoniVoiceCache.set && now - _iphoniVoiceCache.at < IPHONI_CACHE_MS) return _iphoniVoiceCache.set;
+  try {
+    const list = api.getVoicedFloors();
+    if (Array.isArray(list)) {
+      const set = new Set();
+      for (let i = 0; i < list.length; i++) {
+        const id = Number(list[i]);
+        if (Number.isFinite(id)) set.add(id);
+      }
+      _iphoniVoiceCache = { at: now, set };
+      return set;
+    }
+  } catch (e) {
+    console.warn('[ST-Catalog] stIphonie.getVoicedFloors failed:', e);
+  }
+  return null;
+}
+
+registerFloorFlagProvider({
+  id: 'iphone-voice-api',
+  kind: 'voice',
+  icon: 'fa-solid fa-volume-high',
+  label: '本楼有语音',
+  bulk: () => iphoniVoiceSet(),
+  test: ({ mesId }) => {
+    const api = iphoniApi();
+    if (!api) return false;
+    try {
+      return api.hasFloorVoice(mesId) === true;
+    } catch {
+      return false;
+    }
+  },
+});
+
 registerFloorFlagProvider({
   id: 'iphone-voice',
   kind: 'voice',
   icon: 'fa-solid fa-volume-high',
   label: '本楼有语音',
   domSelector: '[data-sttts-action],[data-sttts-line],[data-sttts-bar]',
-  test: ({ hasDom }) => hasDom === true,
+  // Older iPhonie only paints marks into the floor DOM.
+  test: ({ hasDom }) => !iphoniApi() && hasDom === true,
 });
 
 // One query per provider selector; the closest() walk is far cheaper than a
@@ -96,7 +154,25 @@ function collectFloorFlags(chat, remembered) {
   if (!Array.isArray(chat) || chat.length === 0 || _floorFlagProviders.length === 0) return out;
 
   const domHits = _floorFlagProviders.map((p) => _collectDomHits(p.domSelector));
+  // Providers that can answer for the whole chat at once (data-backed APIs) are
+  // asked once per scan instead of once per floor.
+  const bulkHits = _floorFlagProviders.map((p) => {
+    if (!p.bulk) return null;
+    try {
+      const result = p.bulk(chat);
+      return result instanceof Set ? result : null;
+    } catch (e) {
+      console.warn('[ST-Catalog] bulk flag provider failed:', p.id, e);
+      return null;
+    }
+  });
   const rememberedKinds = remembered || null;
+  // A provider that can answer for the whole chat is authoritative for its kind —
+  // remembered DOM facts must not resurrect a badge it says is gone.
+  const authoritativeKinds = new Set();
+  for (let p = 0; p < _floorFlagProviders.length; p++) {
+    if (bulkHits[p]) authoritativeKinds.add(_floorFlagProviders[p].kind);
+  }
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
@@ -104,13 +180,20 @@ function collectFloorFlags(chat, remembered) {
     let flags = null;
     for (let p = 0; p < _floorFlagProviders.length; p++) {
       const provider = _floorFlagProviders[p];
+      const bulk = bulkHits[p];
       let hit = false;
-      try {
-        hit = Boolean(provider.test({ msg, mesId, hasDom: domHits[p].has(mesId) }));
-      } catch {
-        hit = false;
+      if (bulk) {
+        hit = bulk.has(mesId);
+      } else if (provider.test) {
+        try {
+          hit = Boolean(provider.test({ msg, mesId, hasDom: domHits[p].has(mesId) }));
+        } catch {
+          hit = false;
+        }
       }
-      if (!hit && rememberedKinds && rememberedKinds[provider.kind]?.has(mesId)) hit = true;
+      if (!hit && rememberedKinds && !authoritativeKinds.has(provider.kind) && rememberedKinds[provider.kind]?.has(mesId)) {
+        hit = true;
+      }
       if (hit) {
         if (!flags) flags = {};
         flags[provider.kind] = provider;
@@ -144,9 +227,9 @@ function rememberFlagsForChat(chatId, flagsMap) {
   let dirty = false;
 
   for (const [mesId, flags] of flagsMap) {
-    for (const kind of Object.keys(flags || {})) {
+    for (const [kind, provider] of Object.entries(flags || {})) {
       // Data-backed providers do not need memory; skip them to keep the blob small.
-      if (getFloorFlagProvider(kind)?.domSelector === '') continue;
+      if (!provider || provider.domSelector === '') continue;
       if (!kinds.includes(kind)) kinds.push(kind);
       const list = Array.isArray(entry[kind]) ? entry[kind] : [];
       if (!list.includes(mesId)) {

@@ -1534,6 +1534,16 @@ const catalogPanel = (() => {
       onPruneEmptyTabs: handlePruneEmptyTabs,
     });
 
+    // ST-iPhonie announces voice changes (v1.3.0+): drop the cached voice set and
+    // re-scan, so a freshly voiced floor lights up without waiting for a poll.
+    const onVoiceChanged = () => {
+      invalidateIphonieVoiceCache();
+      invalidateFloorFlagCache();
+      if (isOpen) scheduleFlagRefresh();
+    };
+    onHostEvent(host, 'st-iphoni:voice-changed', onVoiceChanged);
+    onHostEvent(host, 'st-iphonie:voice-changed', onVoiceChanged);
+
     onHostEvent(doc, 'keydown', (e) => {
       if (!isOpen || e.key !== 'Escape') return;
       if (rootEl.querySelector('.stc-sub-overlay')) return;
