@@ -387,6 +387,17 @@ const catalogPanel = (() => {
     }
   }
 
+  function sameFlagMap(a, b) {
+    if (a.size !== b.size) return false;
+    for (const [k, v] of a) {
+      const other = b.get(k);
+      if (!other) return false;
+      if (Boolean(v.image) !== Boolean(other.image)) return false;
+      if (Boolean(v.voice) !== Boolean(other.voice)) return false;
+    }
+    return true;
+  }
+
   function scheduleFlagRefresh() {
     if (!isOpen || lifecycle.disposed || flagRefreshTimer) return;
     const delay = Math.max(120, 500 - (Date.now() - flagLastRefresh));
@@ -395,6 +406,10 @@ const catalogPanel = (() => {
       if (!isOpen || lifecycle.disposed) return;
       flagLastRefresh = Date.now();
       invalidateFloorFlagCache();
+      // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
+      // which floors carry marks, and re-rendering for those would be pure waste.
+      const next = collectFloorFlags(getSTContext()?.chat || []);
+      if (sameFlagMap(floorFlags, next)) return;
       renderList({ preserveScroll: true });
     }, delay);
   }
