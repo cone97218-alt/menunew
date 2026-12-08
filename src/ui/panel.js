@@ -22,6 +22,9 @@ const catalogPanel = (() => {
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
+  let flagObserver = null;
+  let flagRefreshTimer = 0;
+  let flagLastRefresh = 0;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -367,6 +370,61 @@ const catalogPanel = (() => {
       return;
     }
     paintAllRows();
+  }
+
+  // Extensions decorate floors asynchronously (and ST lazy-loads old ones), so a
+  // single scan at open only sees the tail. Watch the chat for new marks and
+  // re-index, otherwise the badges and their counts stay permanently partial.
+  const FLAG_MARK_SELECTOR = '[data-sttts-action],[data-sttts-line],[data-sttts-bar],[data-bbi-slot]';
+
+  function isFlagMarkNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    try {
+      if (node.matches && node.matches(FLAG_MARK_SELECTOR)) return true;
+      return Boolean(node.querySelector && node.querySelector(FLAG_MARK_SELECTOR));
+    } catch {
+      return false;
+    }
+  }
+
+  function scheduleFlagRefresh() {
+    if (!isOpen || lifecycle.disposed || flagRefreshTimer) return;
+    const delay = Math.max(120, 500 - (Date.now() - flagLastRefresh));
+    flagRefreshTimer = host.setTimeout(() => {
+      flagRefreshTimer = 0;
+      if (!isOpen || lifecycle.disposed) return;
+      flagLastRefresh = Date.now();
+      invalidateFloorFlagCache();
+      renderList({ preserveScroll: true });
+    }, delay);
+  }
+
+  function bindFloorFlagObserver() {
+    const chatEl = doc.getElementById('chat');
+    if (!chatEl || typeof host.MutationObserver !== 'function') return;
+    if (flagObserver) {
+      try { flagObserver.disconnect(); } catch {}
+    }
+    flagObserver = new host.MutationObserver((records) => {
+      if (!isOpen) return;
+      for (let i = 0; i < records.length; i++) {
+        const rec = records[i];
+        if (rec.type !== 'childList') continue;
+        for (let j = 0; j < rec.addedNodes.length; j++) {
+          if (isFlagMarkNode(rec.addedNodes[j])) { scheduleFlagRefresh(); return; }
+        }
+        for (let j = 0; j < rec.removedNodes.length; j++) {
+          if (isFlagMarkNode(rec.removedNodes[j])) { scheduleFlagRefresh(); return; }
+        }
+      }
+    });
+    flagObserver.observe(chatEl, { childList: true, subtree: true });
+    addCleanup(() => {
+      if (flagObserver) {
+        try { flagObserver.disconnect(); } catch {}
+        flagObserver = null;
+      }
+    });
   }
 
   function renderTabsRow() {
@@ -1450,7 +1508,13 @@ const catalogPanel = (() => {
     void rootEl.offsetWidth;
 
     userScrolledSinceOpen = false;
+    bindFloorFlagObserver();
     renderList({ scrollToCurrent: true });
+
+    // Extensions often finish decorating a beat after the panel opens.
+    host.setTimeout(() => {
+      if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
+    }, 700);
 
     const chatId = String(ctx?.chatId || 'default');
     syncTTMeta(chatId).then((meta) => {
