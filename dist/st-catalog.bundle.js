@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build c58c5343 | 2026-12-08T17:36:54.720Z
+// ST-Catalog Bundle | build dc4eebc9 | 2026-12-08T17:39:54.479Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'c58c5343';
+  const BUILD_HASH = 'dc4eebc9';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5268,6 +5268,10 @@ function collectFloorFlags(chat, remembered) {
     if (authoritativeKinds.has(p.kind)) return emptyHits;
     return _collectDomHits(p.domSelector);
   });
+
+  // A DOM provider whose kind is answered by a bulk provider is superseded: don't
+  // even call it per floor (that was an inert but pointless function call ×N).
+  const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || !authoritativeKinds.has(p.kind));
   const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
@@ -5275,6 +5279,7 @@ function collectFloorFlags(chat, remembered) {
     if (!msg) continue;
     let flags = null;
     for (let p = 0; p < _floorFlagProviders.length; p++) {
+      if (!providerActive[p]) continue;
       const provider = _floorFlagProviders[p];
       const bulk = bulkHits[p];
       let hit = false;
