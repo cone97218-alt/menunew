@@ -19,6 +19,9 @@ const catalogPanel = (() => {
   const activeFilters = { bm: false, img: false, tts: false };
   let filterCounts = { bm: 0, img: 0, tts: 0 };
   let resumeDismissed = false;
+  let anchorSettleToken = 0;
+  let anchorUserScrolled = false;
+  let userScrolledSinceOpen = false;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -109,9 +112,6 @@ const catalogPanel = (() => {
           <div class="stc-tabs-row" data-ref="tabsRow"></div>
         </div>
 
-        <div class="stc-filterbar" data-ref="filterBar"></div>
-        <div class="stc-resumebar" data-ref="resumeBar"></div>
-
         <div class="stc-list" data-ref="list"></div>
         <div class="stc-footer-slot" data-ref="footerSlot"></div>
 
@@ -149,8 +149,6 @@ const catalogPanel = (() => {
       search: rootEl.querySelector('[data-ref="search"]'),
       searchClear: rootEl.querySelector('[data-ref="searchClear"]'),
       tabsRow: rootEl.querySelector('[data-ref="tabsRow"]'),
-      filterBar: rootEl.querySelector('[data-ref="filterBar"]'),
-      resumeBar: rootEl.querySelector('[data-ref="resumeBar"]'),
       list: rootEl.querySelector('[data-ref="list"]'),
       footerSlot: rootEl.querySelector('[data-ref="footerSlot"]'),
       dockCount: rootEl.querySelector('[data-ref="dockCount"]'),
@@ -373,6 +371,9 @@ const catalogPanel = (() => {
     refs.tabsRow.classList.remove('is-hidden');
     refs.controls.classList.remove('is-empty');
 
+    const tools = buildTabToolsHtml();
+    const wrap = (inner) => `<div class="stc-tabs-scroll">${inner}</div>${tools}`;
+
     if (prefs.viewMode === 'floors') {
       const filters = [
         { id: 'all', label: '全部' },
@@ -380,11 +381,11 @@ const catalogPanel = (() => {
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
-      refs.tabsRow.innerHTML = filters.map((f) => `
+      refs.tabsRow.innerHTML = wrap(filters.map((f) => `
         <button type="button" class="stc-tab-pill ${floorFilter === f.id ? 'is-active' : ''}" data-floor-filter="${f.id}">
           ${f.label}
         </button>
-      `).join('');
+      `).join(''));
       return;
     }
 
@@ -399,62 +400,46 @@ const catalogPanel = (() => {
       tabs.length ? `<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>` : '',
       `<button type="button" class="stc-tab-pill stc-tab-add" data-tab-add title="新建分组"><i class="fa-solid fa-plus"></i></button>`,
     ];
-    refs.tabsRow.innerHTML = pills.join('');
+    refs.tabsRow.innerHTML = wrap(pills.join(''));
   }
 
-  // Filter rail: 书签 / 有图 / 有语音 are independent toggles, so they get their own
-  // strip instead of crowding the group tabs.
-  function renderFilterBar() {
-    if (!refs.filterBar) return;
+  // Compact tool cluster pinned to the right of the tab strip: icon-only filter
+  // toggles (书签/有图/有音) and the resume shortcut, so the panel keeps one
+  // control row instead of stacking three.
+  function buildTabToolsHtml() {
     const defs = [
       { id: 'bm', icon: 'fa-solid fa-bookmark', label: '书签' },
       { id: 'img', icon: 'fa-regular fa-image', label: '有图' },
       { id: 'tts', icon: 'fa-solid fa-volume-high', label: '有音' },
     ];
-    const visible = defs.filter((d) => activeFilters[d.id] || filterCounts[d.id] > 0);
-    if (visible.length === 0) {
-      refs.filterBar.innerHTML = '';
-      refs.filterBar.classList.add('is-empty');
-      return;
-    }
-    refs.filterBar.classList.remove('is-empty');
-    refs.filterBar.innerHTML = visible.map((d) => `
-      <button type="button" class="stc-filter ${activeFilters[d.id] ? 'is-on' : ''}" data-filter="${d.id}" aria-pressed="${activeFilters[d.id] ? 'true' : 'false'}">
-        <i class="${d.icon}"></i>
-        <span>${d.label}</span>
-        <b>${filterCounts[d.id]}</b>
-      </button>
-    `).join('') + (Object.values(activeFilters).some(Boolean)
-      ? '<button type="button" class="stc-filter-clear" data-filter-clear="1" title="清除筛选"><i class="fa-solid fa-xmark"></i></button>'
-      : '');
-  }
 
-  // Resume rail: one quiet line above the list instead of a pill competing with tabs.
-  function renderResumeBar() {
-    if (!refs.resumeBar) return;
+    const chips = defs
+      .filter((d) => activeFilters[d.id] || filterCounts[d.id] > 0)
+      .map((d) => {
+        const on = Boolean(activeFilters[d.id]);
+        const count = filterCounts[d.id];
+        return `<button type="button" class="stc-tool ${on ? 'is-on' : ''}" data-filter="${d.id}" title="${d.label} ${count}" aria-pressed="${on ? 'true' : 'false'}">
+          <i class="${d.icon}"></i>
+          ${count > 0 ? `<b class="stc-tool-n">${count}</b>` : ''}
+        </button>`;
+      })
+      .join('');
+
     const ctx = getSTContext();
-    const chatId = String(ctx?.chatId || 'default');
-    const progress = getReadingProgress(chatId);
-    const show = progress
+    const progress = getReadingProgress(String(ctx?.chatId || 'default'));
+    const showResume = progress
       && Number(progress.mesId) !== Number(currentMesId)
       && !resumeDismissed;
-    if (!show) {
-      refs.resumeBar.innerHTML = '';
-      refs.resumeBar.classList.add('is-empty');
-      return;
-    }
-    const entry = bookmarkMap.get(Number(progress.mesId));
-    const title = entry?.note || '';
-    refs.resumeBar.classList.remove('is-empty');
-    refs.resumeBar.innerHTML = `
-      <button type="button" class="stc-resume-go" data-resume="${progress.mesId}">
-        <i class="fa-solid fa-clock-rotate-left"></i>
-        <span class="stc-resume-label">上次读到</span>
-        <b>#${progress.mesId}</b>
-        ${title ? `<span class="stc-resume-note">${escapeHtml(title)}</span>` : ''}
-      </button>
-      <button type="button" class="stc-resume-x" data-resume-dismiss="1" aria-label="忽略"><i class="fa-solid fa-xmark"></i></button>
-    `;
+    const resume = showResume
+      ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i></button>`
+      : '';
+
+    const clear = Object.values(activeFilters).some(Boolean)
+      ? '<button type="button" class="stc-tool is-clear" data-filter-clear="1" title="清除筛选"><i class="fa-solid fa-xmark"></i></button>'
+      : '';
+
+    if (!chips && !resume && !clear) return '';
+    return `<div class="stc-tab-tools">${resume}${chips}${clear}</div>`;
   }
 
   function buildFilterPredicate(filters) {
@@ -644,11 +629,10 @@ const catalogPanel = (() => {
 
     renderThemeChrome();
     renderTabsRow();
-    renderFilterBar();
-    renderResumeBar();
 
     const anchor = preserveScroll ? captureListAnchor() : null;
     const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
+    anchorUserScrolled = false;
     renderToken += 1;
     const token = renderToken;
     rowByMesId.clear();
@@ -780,15 +764,21 @@ const catalogPanel = (() => {
       list.scrollTop = Math.max(0, (idx / total) * list.scrollHeight - targetOffset);
     }
 
-    const refine = (pass) => {
+    // Settle over several frames: rows are appended in chunks and each append can
+    // still move layout, so one measurement is never enough. Any user gesture
+    // cancels the loop so the panel never yanks the list out from under them.
+    const token = ++anchorSettleToken;
+    const settle = (pass) => {
+      if (token !== anchorSettleToken || anchorUserScrolled) return;
       if (!el.isConnected || !list.isConnected) return;
       const lr = list.getBoundingClientRect();
       const r = el.getBoundingClientRect();
       const delta = (r.top - lr.top) - targetOffset;
-      if (Math.abs(delta) > 1) list.scrollTop += delta;
-      if (pass < 2) raf(() => refine(pass + 1));
+      if (Math.abs(delta) < 1.5 || pass >= 8) return;
+      list.scrollTop += delta;
+      raf(() => settle(pass + 1));
     };
-    raf(() => refine(0));
+    raf(() => settle(0));
   }
 
   const {
@@ -868,6 +858,14 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
+    // Any real gesture on the list wins over the pending scroll-anchor settle loop.
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((type) => {
+      refs.list.addEventListener(type, () => {
+        anchorUserScrolled = true;
+        userScrolledSinceOpen = true;
+      }, { passive: true });
+    });
+
     // Capture-phase image fallback replaces inline image error handlers across all themes
     rootEl.addEventListener('error', (e) => {
       if (e.target && e.target.tagName === 'IMG') {
@@ -992,7 +990,7 @@ const catalogPanel = (() => {
       refs.search.focus();
     });
 
-    refs.filterBar.addEventListener('click', (e) => {
+    refs.tabsRow.addEventListener('click', (e) => {
       const clearBtn = e.target.closest('[data-filter-clear]');
       if (clearBtn) {
         activeFilters.bm = false;
@@ -1002,27 +1000,21 @@ const catalogPanel = (() => {
         return;
       }
       const chip = e.target.closest('[data-filter]');
-      if (!chip) return;
-      const key = chip.dataset.filter;
-      if (!(key in activeFilters)) return;
-      activeFilters[key] = !activeFilters[key];
-      renderList({ preserveScroll: false });
-    });
-
-    refs.resumeBar.addEventListener('click', (e) => {
-      if (e.target.closest('[data-resume-dismiss]')) {
-        resumeDismissed = true;
-        renderResumeBar();
+      if (chip) {
+        const key = chip.dataset.filter;
+        if (key in activeFilters) {
+          activeFilters[key] = !activeFilters[key];
+          renderList({ preserveScroll: false });
+        }
         return;
       }
-      const go = e.target.closest('[data-resume]');
-      if (!go) return;
-      const mesId = Number(go.dataset.resume);
-      close();
-      if (!Number.isNaN(mesId)) jumpToMessage(mesId);
-    });
-
-    refs.tabsRow.addEventListener('click', (e) => {
+      const resumeBtn = e.target.closest('[data-resume]');
+      if (resumeBtn) {
+        const mesId = Number(resumeBtn.dataset.resume);
+        close();
+        if (!Number.isNaN(mesId)) jumpToMessage(mesId);
+        return;
+      }
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
         activeTab = tabBtn.dataset.tab;
@@ -1238,13 +1230,17 @@ const catalogPanel = (() => {
     rootEl.classList.add('is-open');
     void rootEl.offsetWidth;
 
+    userScrolledSinceOpen = false;
     renderList({ scrollToCurrent: true });
 
     const chatId = String(ctx?.chatId || 'default');
     syncTTMeta(chatId).then((meta) => {
       if (!meta || !isOpen || lifecycle.disposed) return;
       invalidateParseCache();
-      renderList({ preserveScroll: true });
+      // A late TT-meta refresh must not strand the list at the top when it lands
+      // before the opening anchor has settled.
+      if (userScrolledSinceOpen) renderList({ preserveScroll: true });
+      else renderList({ scrollToCurrent: true });
     });
   }
 

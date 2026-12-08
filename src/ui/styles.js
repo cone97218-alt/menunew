@@ -420,8 +420,27 @@ const STC_BASE_CSS = `
   display: flex;
   align-items: center;
   gap: 6px;
-  overflow-x: auto;
   padding: 2px 0;
+  min-width: 0;
+}
+
+#${ROOT_ID} .stc-tabs-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  padding-bottom: 1px;
+}
+
+#${ROOT_ID} .stc-tab-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding-left: 8px;
+  border-left: 1px solid var(--stc-line);
 }
 
 #${ROOT_ID} .stc-tab-pill {
@@ -468,7 +487,6 @@ const STC_BASE_CSS = `
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-behavior: auto;
-  overflow-anchor: none;
   padding: 10px 14px 18px;
   display: flex;
   flex-direction: column;
@@ -485,8 +503,6 @@ const STC_BASE_CSS = `
 }
 
 #${ROOT_ID}:not([data-stc-density="compact"]) .stc-list.is-grid-2 .stc-row {
-  content-visibility: visible;
-  contain-intrinsic-size: none;
   display: block;
   gap: 0;
   height: auto;
@@ -519,9 +535,7 @@ const STC_BASE_CSS = `
   background: var(--stc-card);
   border: 1px solid var(--stc-line);
   cursor: pointer;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 58px;
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
   user-select: none;
 }
 
@@ -654,161 +668,68 @@ const STC_BASE_CSS = `
   margin-left: auto;
 }
 
-/* Filter rail */
-#${ROOT_ID} .stc-filterbar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 0 14px 8px;
-  flex-shrink: 0;
-}
-
-#${ROOT_ID} .stc-filterbar.is-empty {
-  display: none;
-}
-
-#${ROOT_ID} .stc-filter {
+/* Compact tool cluster in the tab strip: icon-only toggles with a count badge */
+#${ROOT_ID} .stc-tool {
+  position: relative;
   appearance: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  width: 26px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0;
+  flex-shrink: 0;
   border-radius: var(--stc-radius-pill);
-  border: 1px solid var(--stc-line);
+  border: 1px solid transparent;
   background: transparent;
   color: var(--stc-muted);
   font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
-
-#${ROOT_ID} .stc-filter:hover {
-  background: var(--stc-pill);
-  color: var(--stc-ink);
-}
-
-#${ROOT_ID} .stc-filter i {
-  font-size: 10.5px;
-  opacity: 0.8;
-}
-
-#${ROOT_ID} .stc-filter b {
-  font-size: 10.5px;
-  font-weight: 600;
-  opacity: 0.65;
-  font-variant-numeric: tabular-nums;
-}
-
-#${ROOT_ID} .stc-filter.is-on {
-  background: color-mix(in srgb, var(--stc-accent) 14%, transparent);
-  border-color: color-mix(in srgb, var(--stc-accent) 46%, transparent);
-  color: var(--stc-accent);
-}
-
-#${ROOT_ID} .stc-filter.is-on i,
-#${ROOT_ID} .stc-filter.is-on b {
-  opacity: 1;
-}
-
-#${ROOT_ID} .stc-filter-clear {
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--stc-line);
-  background: transparent;
-  color: var(--stc-faint);
-  font-size: 9px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
-#${ROOT_ID} .stc-filter-clear:hover {
-  color: var(--stc-ink);
-  border-color: var(--stc-line-strong);
-}
-
-/* Resume rail */
-#${ROOT_ID} .stc-resumebar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 14px 8px;
-  flex-shrink: 0;
-}
-
-#${ROOT_ID} .stc-resumebar.is-empty {
-  display: none;
-}
-
-#${ROOT_ID} .stc-resume-go {
-  flex: 1;
-  min-width: 0;
-  appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 11px;
-  border-radius: var(--stc-radius-card);
-  border: 1px dashed var(--stc-line-strong);
-  background: transparent;
-  color: var(--stc-muted);
-  font-size: 12px;
-  cursor: pointer;
-  text-align: left;
-}
-
-#${ROOT_ID} .stc-resume-go:hover {
+#${ROOT_ID} .stc-tool:hover {
   background: var(--stc-pill);
   color: var(--stc-ink);
 }
 
-#${ROOT_ID} .stc-resume-go i {
-  font-size: 10.5px;
-  opacity: 0.8;
+#${ROOT_ID} .stc-tool.is-on {
+  background: color-mix(in srgb, var(--stc-accent) 15%, transparent);
+  border-color: color-mix(in srgb, var(--stc-accent) 42%, transparent);
+  color: var(--stc-accent);
 }
 
-#${ROOT_ID} .stc-resume-go b {
-  color: var(--stc-ink);
-  font-weight: 600;
+#${ROOT_ID} .stc-tool-n {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--stc-solid);
+  color: var(--stc-solid-ink);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 
-#${ROOT_ID} .stc-resume-note {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.78;
+#${ROOT_ID} .stc-tool-resume {
+  color: var(--stc-accent);
 }
 
-#${ROOT_ID} .stc-resume-x {
-  appearance: none;
+#${ROOT_ID} .stc-tool.is-clear {
   width: 22px;
   height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--stc-faint);
-  font-size: 10px;
-  cursor: pointer;
+  font-size: 9px;
+  border-color: var(--stc-line);
 }
 
-#${ROOT_ID} .stc-resume-x:hover {
-  color: var(--stc-ink);
-}
-
-#${ROOT_ID}[data-stc-density="compact"] .stc-filterbar,
-#${ROOT_ID}[data-stc-density="compact"] .stc-resumebar {
-  padding-left: 12px;
-  padding-right: 12px;
+#${ROOT_ID} .stc-tool.is-clear:hover {
+  border-color: var(--stc-line-strong);
 }
 
 /* Per-skin placement voices for the floor markers */
