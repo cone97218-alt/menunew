@@ -13,10 +13,6 @@ function addCleanup(fn) {
   if (typeof fn === 'function') lifecycle.cleanups.push(fn);
 }
 
-function getSignal() {
-  return lifecycle.ac.signal;
-}
-
 function onHostEvent(target, type, listener, options) {
   if (!target || typeof target.addEventListener !== 'function') return;
   const opts = typeof options === 'boolean'

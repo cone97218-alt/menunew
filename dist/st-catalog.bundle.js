@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 51925da5 | 2026-12-08T17:33:57.071Z
+// ST-Catalog Bundle | build c58c5343 | 2026-12-08T17:36:54.720Z
 (function () {
   'use strict';
-  const BUILD_HASH = '51925da5';
+  const BUILD_HASH = 'c58c5343';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -102,10 +102,6 @@ const lifecycle = {
 
 function addCleanup(fn) {
   if (typeof fn === 'function') lifecycle.cleanups.push(fn);
-}
-
-function getSignal() {
-  return lifecycle.ac.signal;
 }
 
 function onHostEvent(target, type, listener, options) {
@@ -4513,6 +4509,39 @@ function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// A reparse re-derives the same strings for every message that did not change.
+// Keying the memos by the text itself (V8 caches the string hash) turns those
+// rewrites into map lookups; both maps are capped so they cannot grow forever.
+const DERIVE_CACHE_MAX = 4000;
+const _flatCache = new Map();
+const _charCacheRoot = new Map();
+
+function flatTextCached(text) {
+  if (!text) return '';
+  let value = _flatCache.get(text);
+  if (value === undefined) {
+    value = singleLineText(text);
+    if (_flatCache.size >= DERIVE_CACHE_MAX) _flatCache.clear();
+    _flatCache.set(text, value);
+  }
+  return value;
+}
+
+function charCountCached(raw, settingsKey, prefs, tagMatchers) {
+  let bucket = _charCacheRoot.get(settingsKey);
+  if (!bucket) {
+    bucket = new Map();
+    _charCacheRoot.set(settingsKey, bucket);
+  }
+  let value = bucket.get(raw);
+  if (value === undefined) {
+    value = countEffectiveChars(raw, prefs, tagMatchers);
+    if (bucket.size >= DERIVE_CACHE_MAX) bucket.clear();
+    bucket.set(raw, value);
+  }
+  return value;
+}
+
 function toChineseNumber(num) {
   const n = Math.floor(Number(num));
   if (!Number.isFinite(n) || n <= 0) return String(num);
@@ -4649,7 +4678,9 @@ function computeChatSignature(ctx, prefs) {
     prefs.wordCountExcludeTags || '',
     prefs.wordCountIncludeTags || '',
     prefs.ignoreHiddenContent !== false ? 1 : 0,
-    doc.querySelectorAll('#chat .mes').length,
+    // Cheap O(1) stand-in for "how many floor nodes exist": a full querySelectorAll
+    // ran on every render just to invalidate a cache.
+    doc.getElementById('chat')?.children.length || 0,
     getTTMetaVersion(),
   ].join('|');
 }
@@ -4674,6 +4705,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const floorItems = [];
   const floorByMesId = new Array(chat.length);
   const catalogItems = [];
+  const countKey = `${prefs.wordCountMode || 'clean'}|${prefs.wordCountExcludeTags || ''}|${prefs.wordCountIncludeTags || ''}`;
 
   for (let i = 0; i < chat.length; i++) {
     const msg = chat[i];
@@ -4687,11 +4719,11 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const visibleText = getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
-    const flatText = singleLineText(visibleText);
+    const flatText = flatTextCached(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
-    const charCount = countEffectiveChars(rawText, prefs, tagMatchers);
+    const charCount = charCountCached(rawText, countKey, prefs, tagMatchers);
 
     const floorEntry = {
       kind: 'floor',
@@ -4704,7 +4736,6 @@ function buildChatIndex(ctx, prefs, force = false) {
       title: customTitle || (flatText ? flatText.slice(0, 72) : '空消息'),
       preview: flatText.slice(0, 120),
       fullText: visibleText,
-      searchText: `${i} ${name} ${customTitle} ${flatText}`.toLowerCase(),
       isHidden,
       isToolCall: isTool,
       hasCustomTitle: Boolean(customTitle),
@@ -4791,7 +4822,7 @@ function buildChatIndex(ctx, prefs, force = false) {
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cachedFloor = floorByMesId[i];
     const visibleText = cachedFloor ? cachedFloor.fullText : getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
-    const flatVisible = cachedFloor ? singleLineText(cachedFloor.fullText) : singleLineText(visibleText);
+    const flatVisible = flatTextCached(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
@@ -4822,13 +4853,12 @@ function buildChatIndex(ctx, prefs, force = false) {
       title: displayTitle,
       preview: cachedFloor ? cachedFloor.preview : flatVisible.slice(0, 120),
       fullText: visibleText,
-      searchText: `${i} ${name} ${displayTitle} ${flatVisible}`.toLowerCase(),
       isHidden,
       isToolCall: false,
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: cachedFloor ? cachedFloor.charCount : countEffectiveChars(rawText, prefs, tagMatchers),
+      charCount: cachedFloor ? cachedFloor.charCount : charCountCached(rawText, countKey, prefs, tagMatchers),
     });
   }
 
@@ -4895,6 +4925,17 @@ function highlightQueryHtml(text, query) {
   return safe.replace(re, (m) => `<mark class="stc-mark">${m}</mark>`);
 }
 
+// Search text is the lowercased whole message — building it for every floor on
+// every reindex was pure waste until someone actually types a query.
+function ensureSearchText(items) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.searchText !== undefined) continue;
+    const title = it.hasCustomTitle ? it.title : '';
+    it.searchText = `${it.mesId} ${it.name || ''} ${title} ${it.fullText || ''}`.toLowerCase();
+  }
+}
+
 function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmarkOnly, predicate }) {
   const q = (query || '').trim().toLowerCase();
   const out = [];
@@ -4925,7 +4966,7 @@ function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmark
 
     // Search filter
     if (q) {
-      if (!item.searchText.includes(q)) continue;
+      if (!(item.searchText || '').includes(q)) continue;
     }
 
     out.push(item);
@@ -5199,7 +5240,6 @@ function collectFloorFlags(chat, remembered) {
   const out = new Map();
   if (!Array.isArray(chat) || chat.length === 0 || _floorFlagProviders.length === 0) return out;
 
-  const domHits = _floorFlagProviders.map((p) => _collectDomHits(p.domSelector));
   // Providers that can answer for the whole chat at once (data-backed APIs) are
   // asked once per scan instead of once per floor.
   const bulkHits = _floorFlagProviders.map((p) => {
@@ -5212,13 +5252,23 @@ function collectFloorFlags(chat, remembered) {
       return null;
     }
   });
-  const rememberedKinds = remembered || null;
+
   // A provider that can answer for the whole chat is authoritative for its kind —
   // remembered DOM facts must not resurrect a badge it says is gone.
   const authoritativeKinds = new Set();
   for (let p = 0; p < _floorFlagProviders.length; p++) {
     if (bulkHits[p]) authoritativeKinds.add(_floorFlagProviders[p].kind);
   }
+
+  // Skip the chat-wide DOM query for kinds already answered by data, and for
+  // providers that never look at the DOM.
+  const emptyHits = new Set();
+  const domHits = _floorFlagProviders.map((p) => {
+    if (!p.domSelector) return emptyHits;
+    if (authoritativeKinds.has(p.kind)) return emptyHits;
+    return _collectDomHits(p.domSelector);
+  });
+  const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
@@ -5291,10 +5341,6 @@ function rememberFlagsForChat(chatId, flagsMap) {
   const next = Object.assign({}, all, { [key]: entry });
   store.update({ chatFlags: next });
   return true;
-}
-
-function getFloorFlagProvider(kind) {
-  return _floorFlagProviders.find((p) => p.kind === kind) || null;
 }
 
 function listFloorFlagProviders() {
@@ -9455,6 +9501,9 @@ const catalogPanel = (() => {
       it.__flags = floorFlags.get(it.mesId) || null;
       it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
     }
+
+    // Only pay for lowercased full-text search when a query is actually typed.
+    if (searchQuery.trim()) ensureSearchText(source);
 
     const baseItems = filterItems(source, {
       query: searchQuery,

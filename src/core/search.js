@@ -37,6 +37,17 @@ function highlightQueryHtml(text, query) {
   return safe.replace(re, (m) => `<mark class="stc-mark">${m}</mark>`);
 }
 
+// Search text is the lowercased whole message — building it for every floor on
+// every reindex was pure waste until someone actually types a query.
+function ensureSearchText(items) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (it.searchText !== undefined) continue;
+    const title = it.hasCustomTitle ? it.title : '';
+    it.searchText = `${it.mesId} ${it.name || ''} ${title} ${it.fullText || ''}`.toLowerCase();
+  }
+}
+
 function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmarkOnly, predicate }) {
   const q = (query || '').trim().toLowerCase();
   const out = [];
@@ -67,7 +78,7 @@ function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmark
 
     // Search filter
     if (q) {
-      if (!item.searchText.includes(q)) continue;
+      if (!(item.searchText || '').includes(q)) continue;
     }
 
     out.push(item);

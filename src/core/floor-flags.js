@@ -153,7 +153,6 @@ function collectFloorFlags(chat, remembered) {
   const out = new Map();
   if (!Array.isArray(chat) || chat.length === 0 || _floorFlagProviders.length === 0) return out;
 
-  const domHits = _floorFlagProviders.map((p) => _collectDomHits(p.domSelector));
   // Providers that can answer for the whole chat at once (data-backed APIs) are
   // asked once per scan instead of once per floor.
   const bulkHits = _floorFlagProviders.map((p) => {
@@ -166,13 +165,23 @@ function collectFloorFlags(chat, remembered) {
       return null;
     }
   });
-  const rememberedKinds = remembered || null;
+
   // A provider that can answer for the whole chat is authoritative for its kind —
   // remembered DOM facts must not resurrect a badge it says is gone.
   const authoritativeKinds = new Set();
   for (let p = 0; p < _floorFlagProviders.length; p++) {
     if (bulkHits[p]) authoritativeKinds.add(_floorFlagProviders[p].kind);
   }
+
+  // Skip the chat-wide DOM query for kinds already answered by data, and for
+  // providers that never look at the DOM.
+  const emptyHits = new Set();
+  const domHits = _floorFlagProviders.map((p) => {
+    if (!p.domSelector) return emptyHits;
+    if (authoritativeKinds.has(p.kind)) return emptyHits;
+    return _collectDomHits(p.domSelector);
+  });
+  const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
@@ -245,10 +254,6 @@ function rememberFlagsForChat(chatId, flagsMap) {
   const next = Object.assign({}, all, { [key]: entry });
   store.update({ chatFlags: next });
   return true;
-}
-
-function getFloorFlagProvider(kind) {
-  return _floorFlagProviders.find((p) => p.kind === kind) || null;
 }
 
 function listFloorFlagProviders() {

@@ -723,6 +723,9 @@ const catalogPanel = (() => {
       it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
     }
 
+    // Only pay for lowercased full-text search when a query is actually typed.
+    if (searchQuery.trim()) ensureSearchText(source);
+
     const baseItems = filterItems(source, {
       query: searchQuery,
       activeTab: prefs.viewMode === 'catalog' ? activeTab : '__all__',

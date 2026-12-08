@@ -166,6 +166,39 @@ function singleLineText(text) {
   return String(text || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// A reparse re-derives the same strings for every message that did not change.
+// Keying the memos by the text itself (V8 caches the string hash) turns those
+// rewrites into map lookups; both maps are capped so they cannot grow forever.
+const DERIVE_CACHE_MAX = 4000;
+const _flatCache = new Map();
+const _charCacheRoot = new Map();
+
+function flatTextCached(text) {
+  if (!text) return '';
+  let value = _flatCache.get(text);
+  if (value === undefined) {
+    value = singleLineText(text);
+    if (_flatCache.size >= DERIVE_CACHE_MAX) _flatCache.clear();
+    _flatCache.set(text, value);
+  }
+  return value;
+}
+
+function charCountCached(raw, settingsKey, prefs, tagMatchers) {
+  let bucket = _charCacheRoot.get(settingsKey);
+  if (!bucket) {
+    bucket = new Map();
+    _charCacheRoot.set(settingsKey, bucket);
+  }
+  let value = bucket.get(raw);
+  if (value === undefined) {
+    value = countEffectiveChars(raw, prefs, tagMatchers);
+    if (bucket.size >= DERIVE_CACHE_MAX) bucket.clear();
+    bucket.set(raw, value);
+  }
+  return value;
+}
+
 function toChineseNumber(num) {
   const n = Math.floor(Number(num));
   if (!Number.isFinite(n) || n <= 0) return String(num);
@@ -302,7 +335,9 @@ function computeChatSignature(ctx, prefs) {
     prefs.wordCountExcludeTags || '',
     prefs.wordCountIncludeTags || '',
     prefs.ignoreHiddenContent !== false ? 1 : 0,
-    doc.querySelectorAll('#chat .mes').length,
+    // Cheap O(1) stand-in for "how many floor nodes exist": a full querySelectorAll
+    // ran on every render just to invalidate a cache.
+    doc.getElementById('chat')?.children.length || 0,
     getTTMetaVersion(),
   ].join('|');
 }
@@ -327,6 +362,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const floorItems = [];
   const floorByMesId = new Array(chat.length);
   const catalogItems = [];
+  const countKey = `${prefs.wordCountMode || 'clean'}|${prefs.wordCountExcludeTags || ''}|${prefs.wordCountIncludeTags || ''}`;
 
   for (let i = 0; i < chat.length; i++) {
     const msg = chat[i];
@@ -340,11 +376,11 @@ function buildChatIndex(ctx, prefs, force = false) {
 
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const visibleText = getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
-    const flatText = singleLineText(visibleText);
+    const flatText = flatTextCached(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
     const name = msg.name || (isUser ? '用户' : '角色');
-    const charCount = countEffectiveChars(rawText, prefs, tagMatchers);
+    const charCount = charCountCached(rawText, countKey, prefs, tagMatchers);
 
     const floorEntry = {
       kind: 'floor',
@@ -357,7 +393,6 @@ function buildChatIndex(ctx, prefs, force = false) {
       title: customTitle || (flatText ? flatText.slice(0, 72) : '空消息'),
       preview: flatText.slice(0, 120),
       fullText: visibleText,
-      searchText: `${i} ${name} ${customTitle} ${flatText}`.toLowerCase(),
       isHidden,
       isToolCall: isTool,
       hasCustomTitle: Boolean(customTitle),
@@ -444,7 +479,7 @@ function buildChatIndex(ctx, prefs, force = false) {
     const rawText = typeof msg.mes === 'string' ? msg.mes : '';
     const cachedFloor = floorByMesId[i];
     const visibleText = cachedFloor ? cachedFloor.fullText : getSearchableText(rawText, ignoreHidden, tagMatchers, domTextMap, i);
-    const flatVisible = cachedFloor ? singleLineText(cachedFloor.fullText) : singleLineText(visibleText);
+    const flatVisible = flatTextCached(visibleText);
     const ttTitle = ttMeta?.titles?.[String(i)];
     const customTitle = ttTitle ? singleLineText(ttTitle) : (msg.extra?.twtMuluTitle ? singleLineText(msg.extra.twtMuluTitle) : '');
 
@@ -475,13 +510,12 @@ function buildChatIndex(ctx, prefs, force = false) {
       title: displayTitle,
       preview: cachedFloor ? cachedFloor.preview : flatVisible.slice(0, 120),
       fullText: visibleText,
-      searchText: `${i} ${name} ${displayTitle} ${flatVisible}`.toLowerCase(),
       isHidden,
       isToolCall: false,
       toolCount: 0,
       hasCustomTitle: Boolean(customTitle),
       tab,
-      charCount: cachedFloor ? cachedFloor.charCount : countEffectiveChars(rawText, prefs, tagMatchers),
+      charCount: cachedFloor ? cachedFloor.charCount : charCountCached(rawText, countKey, prefs, tagMatchers),
     });
   }
 
