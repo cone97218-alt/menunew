@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build f4bc25b2 | 2026-12-08T16:23:05.980Z
+// ST-Catalog Bundle | build c677d65c | 2026-12-08T16:26:29.746Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'f4bc25b2';
+  const BUILD_HASH = 'c677d65c';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -6407,8 +6407,14 @@ const STC_BASE_CSS = `
 }
 
 #${ROOT_ID} .stc-bm-note i {
-  font-size: 9px;
-  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: calc(11px * 1.4);
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1;
   color: var(--stc-accent);
   flex-shrink: 0;
 }

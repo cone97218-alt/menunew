@@ -749,8 +749,14 @@ const STC_BASE_CSS = `
 }
 
 #${ROOT_ID} .stc-bm-note i {
-  font-size: 9px;
-  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: calc(11px * 1.4);
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1;
   color: var(--stc-accent);
   flex-shrink: 0;
 }
