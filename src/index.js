@@ -117,6 +117,7 @@ function bootstrap() {
       toggle: (mesId) => toggleChatBookmark(String(getSTContext()?.chatId || 'default'), mesId),
       isBookmarked: (mesId) => isChatBookmarked(String(getSTContext()?.chatId || 'default'), mesId),
       list: () => getChatBookmarks(String(getSTContext()?.chatId || 'default')),
+      note: (mesId, text) => setBookmarkNote(String(getSTContext()?.chatId || 'default'), mesId, text),
     },
     checkUpdate: () => checkAndHotReload({ silent: false }),
     profile: (on = true) => {

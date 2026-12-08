@@ -76,6 +76,17 @@ async function setMessagesHiddenBatch(targetIds, unhide) {
   if (!ids.length) return 0;
 
   const chatEl = doc.getElementById('chat');
+  // One DOM read for the whole batch: a per-message querySelector made this O(N²)
+  // and showed up as lag once a chat passed a few hundred floors.
+  const elByMesId = new Map();
+  if (chatEl) {
+    const nodes = chatEl.querySelectorAll('.mes[mesid]');
+    for (let i = 0; i < nodes.length; i++) {
+      const mid = parseInt(nodes[i].getAttribute('mesid'), 10);
+      if (!Number.isNaN(mid)) elByMesId.set(mid, nodes[i]);
+    }
+  }
+
   let changed = 0;
 
   for (let i = 0; i < ids.length; i++) {
@@ -85,10 +96,8 @@ async function setMessagesHiddenBatch(targetIds, unhide) {
     if (Boolean(msg.is_system) === hide) continue;
     msg.is_system = hide;
     changed++;
-    if (chatEl) {
-      const el = chatEl.querySelector(`.mes[mesid="${id}"]`);
-      if (el) el.setAttribute('is_system', String(hide));
-    }
+    const el = elByMesId.get(id);
+    if (el) el.setAttribute('is_system', String(hide));
   }
 
   if (changed === 0) return 0;

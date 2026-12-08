@@ -21,3 +21,12 @@ SillyTavern 酒馆助手（JS-Slash-Runner）独立脚本：融合**章节目录
 npm run build
 ```
 生成 `dist/st-catalog.bundle.js` 与 `dist/version.json`，并自动执行 `node --check` 语法校验。
+
+## 测试
+```bash
+npm test                 # 纯函数回归，零依赖
+npm i -D jsdom           # 只在跑集成测试时需要
+node scripts/sim.mjs     # 用 jsdom 起一个假聊天，真实点击跑删除/隐藏/连选/书签
+node scripts/sim.mjs --bench   # 100→1200 楼的规模基准
+```
+集成测试在合成数据上运行，不会碰到真实存档。
