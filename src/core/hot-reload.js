@@ -72,6 +72,15 @@ async function writeLoaderCache(code, hash) {
   } catch {}
 }
 
+// The bundle's first line is `// ST-Catalog Bundle | build <hash> | <iso>`. Matching
+// it against version.json turns a weak "contains STCatalog" check into a real
+// integrity check: a truncated or tampered file cannot claim the advertised hash.
+function bundleBuildHash(code) {
+  const head = String(code || '').slice(0, 240);
+  const m = /ST-Catalog Bundle[^|]*\|\s*build\s+([0-9a-f]{6,40})/i.exec(head);
+  return m ? m[1].toLowerCase() : '';
+}
+
 async function checkAndHotReload({ silent = true, onAfterCheck = null } = {}) {
   if (_reloadInFlight) return false;
   _reloadInFlight = true;
@@ -92,13 +101,19 @@ async function checkAndHotReload({ silent = true, onAfterCheck = null } = {}) {
     if (!code || code.length < 200 || !code.includes('STCatalog')) {
       throw new Error('远端脚本校验失败');
     }
+    if (bundleBuildHash(code) !== remoteHash.toLowerCase()) {
+      throw new Error('远端脚本与版本号不匹配，已拒绝更新');
+    }
 
     const wasOpen = Boolean(doc.getElementById(ROOT_ID)?.classList.contains('is-open'));
-    await writeLoaderCache(code, remoteHash);
 
-    disposeRuntime();
+    // The new bundle disposes the previous runtime itself during bootstrap, so we
+    // no longer tear down first. The cache is written only after the new build has
+    // started successfully: if it throws, the next load still has the last good one.
     const runner = new Function(code);
     runner();
+
+    await writeLoaderCache(code, remoteHash);
 
     if (wasOpen && host.STCatalog && typeof host.STCatalog.open === 'function') {
       host.STCatalog.open();

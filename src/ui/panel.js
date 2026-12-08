@@ -18,11 +18,12 @@ const catalogPanel = (() => {
   let searchTimer = null;
   const activeFilters = { bm: false, img: false, tts: false };
   let filterCounts = { bm: 0, img: 0, tts: 0 };
-  let resumeDismissed = false;
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
+  let lastFocus = null;
   let flagObserver = null;
+  let flagObserverCleanupRegistered = false;
   let flagRefreshTimer = 0;
   let flagLastRefresh = 0;
   let bookmarkMap = new Map();
@@ -110,7 +111,7 @@ const catalogPanel = (() => {
 
     rootEl.innerHTML = `
       <div class="stc-backdrop" data-act="close"></div>
-      <div class="stc-shell" role="dialog" aria-modal="true">
+      <div class="stc-shell" role="dialog" aria-modal="true" tabindex="-1">
         <div class="stc-hero-bg-slot" data-ref="heroSlot"></div>
         <div class="stc-header" data-ref="header"></div>
         <div class="stc-subbar-slot" data-ref="subbarSlot"></div>
@@ -133,7 +134,7 @@ const catalogPanel = (() => {
 
         <div class="stc-batch-dock" data-ref="batchDock">
           <div class="stc-dock-top">
-            <span class="stc-dock-count" data-ref="dockCount">已选 0</span>
+            <span class="stc-dock-count" data-ref="dockCount" role="status" aria-live="polite">已选 0</span>
             <div class="stc-dock-helpers">
               <button type="button" class="stc-btn stc-btn-xs" data-batch="scope" data-ref="scopeBtn">整章</button>
               <button type="button" class="stc-btn stc-btn-xs" data-batch="all">全选</button>
@@ -434,12 +435,17 @@ const catalogPanel = (() => {
       }
     });
     flagObserver.observe(chatEl, { childList: true, subtree: true });
-    addCleanup(() => {
-      if (flagObserver) {
-        try { flagObserver.disconnect(); } catch {}
-        flagObserver = null;
-      }
-    });
+    // Registered once for the whole runtime: re-opening the panel used to push a
+    // fresh cleanup closure every time, so the cleanup list grew without bound.
+    if (!flagObserverCleanupRegistered) {
+      flagObserverCleanupRegistered = true;
+      addCleanup(() => {
+        if (flagObserver) {
+          try { flagObserver.disconnect(); } catch {}
+          flagObserver = null;
+        }
+      });
+    }
   }
 
   function renderTabsRow() {
@@ -507,9 +513,7 @@ const catalogPanel = (() => {
 
     const ctx = getSTContext();
     const progress = getReadingProgress(String(ctx?.chatId || 'default'));
-    const showResume = progress
-      && Number(progress.mesId) !== Number(currentMesId)
-      && !resumeDismissed;
+    const showResume = Boolean(progress) && Number(progress.mesId) !== Number(currentMesId);
     const resume = showResume
       ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i><b class="stc-tool-n">${progress.mesId}</b></button>`
       : '';
@@ -1135,6 +1139,32 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
+    // Modal focus handling: Tab stays inside the dialog and closing returns the
+    // caret to whatever had it before, which screen-reader users rely on.
+    const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    rootEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !isOpen) return;
+      const nodes = Array.from(rootEl.querySelectorAll(FOCUSABLE))
+        .filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0);
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = doc.activeElement;
+      if (!rootEl.contains(active)) {
+        e.preventDefault();
+        first.focus();
+        return;
+      }
+      if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
     // Any real gesture on the list wins over the pending scroll-anchor settle loop.
     ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((type) => {
       refs.list.addEventListener(type, () => {
@@ -1499,7 +1529,7 @@ const catalogPanel = (() => {
 
     ensureMounted();
     currentChar = getCurrentCharMeta();
-    resumeDismissed = false;
+    lastFocus = doc.activeElement;
 
     if (opts.viewMode === 'catalog' || opts.viewMode === 'floors') {
       store.update({ viewMode: opts.viewMode });
@@ -1521,6 +1551,10 @@ const catalogPanel = (() => {
     isOpen = true;
     rootEl.classList.add('is-open');
     void rootEl.offsetWidth;
+    const shell = rootEl.querySelector('.stc-shell');
+    if (shell) {
+      try { shell.focus({ preventScroll: true }); } catch {}
+    }
 
     userScrolledSinceOpen = false;
     bindFloorFlagObserver();
@@ -1554,6 +1588,11 @@ const catalogPanel = (() => {
     if (ctx && readingId != null) {
       setReadingProgress(String(ctx.chatId || 'default'), readingId);
     }
+
+    if (lastFocus && lastFocus.isConnected) {
+      try { lastFocus.focus({ preventScroll: true }); } catch {}
+    }
+    lastFocus = null;
   }
 
   function toggle(opts = {}) {

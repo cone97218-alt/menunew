@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build baff12a4 | 2026-12-08T17:05:06.983Z
+// ST-Catalog Bundle | build ab5a4480 | 2026-12-08T17:13:26.204Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'baff12a4';
+  const BUILD_HASH = 'ab5a4480';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -322,8 +322,30 @@ async function idbSet(key, val) {
   });
 }
 
-function loadSyncPrefs() {
-  try {
+// Chat-scoped maps (bookmarks, progress) grow by one entry per chat forever. Keep
+// the N most recently touched and drop the rest, otherwise the prefs blob that we
+// re-serialise on every change keeps growing for years.
+const MAX_CHAT_SCOPED_ENTRIES = 150;
+
+function pruneByRecency(map, limit) {
+  const keys = Object.keys(map || {});
+  if (keys.length <= limit) return map;
+  const scored = keys.map((key) => {
+    const value = map[key];
+    const at = Array.isArray(value)
+      ? value.reduce((max, e) => Math.max(max, Number(e?.at) || 0), 0)
+      : (Number(value?.at) || 0);
+    return { key, at };
+  }).sort((a, b) => b.at - a.at);
+  const keep = new Set(scored.slice(0, limit).map((s) => s.key));
+  const out = {};
+  for (const key of keys) {
+    if (keep.has(key)) out[key] = map[key];
+  }
+  return out;
+}
+
+function loadSyncPrefs() {  try {
     const raw = host.localStorage?.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -391,12 +413,16 @@ const store = (() => {
         state = Object.assign({}, DEFAULT_PREFS, state, saved, {
           chatTabs: Object.assign({}, state.chatTabs || {}, saved.chatTabs || {}),
         });
+        state.chatBookmarks = pruneByRecency(state.chatBookmarks, MAX_CHAT_SCOPED_ENTRIES);
+        state.readingProgress = pruneByRecency(state.readingProgress, MAX_CHAT_SCOPED_ENTRIES);
         listeners.forEach((fn) => {
-          try { fn(state, saved); } catch {}
+          try { fn(state, saved); } catch (e) { console.warn('[ST-Catalog] store listener error:', e); }
         });
         return true;
       }
-    } catch {}
+    } catch (e) {
+      console.warn('[ST-Catalog] prefs hydrate failed:', e);
+    }
     return false;
   }
 
@@ -5484,12 +5510,25 @@ async function deleteMessagesBatch(targetIds) {
   if (ctx.eventSource && ctx.eventTypes?.MESSAGE_DELETED) {
     ctx.eventSource.emit(ctx.eventTypes.MESSAGE_DELETED, chat.length);
   }
-  if (typeof ctx.saveChat === 'function') {
-    await ctx.saveChat();
-  }
+  await commitChatChanges('删除');
 
   invalidateParseCache();
   return deleteSet.size;
+}
+
+// Persist chat mutations and surface failure. A silent save error means the panel
+// claims a change that exists only in memory, so it must reach the user.
+async function commitChatChanges(label) {
+  const ctx = getSTContext();
+  if (!ctx || typeof ctx.saveChat !== 'function') return false;
+  try {
+    await ctx.saveChat();
+    return true;
+  } catch (e) {
+    console.warn(`[ST-Catalog] save after ${label} failed:`, e);
+    notify('error', `${label}已生效，但保存聊天失败，请刷新后确认`);
+    return false;
+  }
 }
 
 // Saving a chat serialises the entire log and POSTs it; on a phone that is easily
@@ -5527,6 +5566,9 @@ function deferChatPersist(ids, hide) {
       }
     } catch (e) {
       console.warn('[ST-Catalog] chat save failed:', e);
+      // A silent failure here means the UI says "已隐藏" while the log on disk did
+      // not change — the worst possible outcome, so the user must hear about it.
+      notify('error', '保存聊天失败，改动可能未写入磁盘，请稍后重试');
     }
   }, 60);
 }
@@ -5617,8 +5659,8 @@ async function setMessagesTabBatch(targetIds, tabName) {
     }
   }
 
-  if (changed > 0 && typeof ctx.saveChat === 'function') {
-    await ctx.saveChat();
+  if (changed > 0) {
+    await commitChatChanges('分组改动');
   }
   invalidateParseCache();
   return changed;
@@ -5644,9 +5686,7 @@ async function renameMessageTitle(mesId, newTitle) {
     msg.extra.twtMuluTitle = trimmed;
   }
 
-  if (typeof ctx.saveChat === 'function') {
-    await ctx.saveChat();
-  }
+  await commitChatChanges('重命名');
   invalidateParseCache();
   return true;
 }
@@ -5726,6 +5766,15 @@ async function writeLoaderCache(code, hash) {
   } catch {}
 }
 
+// The bundle's first line is `// ST-Catalog Bundle | build <hash> | <iso>`. Matching
+// it against version.json turns a weak "contains STCatalog" check into a real
+// integrity check: a truncated or tampered file cannot claim the advertised hash.
+function bundleBuildHash(code) {
+  const head = String(code || '').slice(0, 240);
+  const m = /ST-Catalog Bundle[^|]*\|\s*build\s+([0-9a-f]{6,40})/i.exec(head);
+  return m ? m[1].toLowerCase() : '';
+}
+
 async function checkAndHotReload({ silent = true, onAfterCheck = null } = {}) {
   if (_reloadInFlight) return false;
   _reloadInFlight = true;
@@ -5746,13 +5795,19 @@ async function checkAndHotReload({ silent = true, onAfterCheck = null } = {}) {
     if (!code || code.length < 200 || !code.includes('STCatalog')) {
       throw new Error('远端脚本校验失败');
     }
+    if (bundleBuildHash(code) !== remoteHash.toLowerCase()) {
+      throw new Error('远端脚本与版本号不匹配，已拒绝更新');
+    }
 
     const wasOpen = Boolean(doc.getElementById(ROOT_ID)?.classList.contains('is-open'));
-    await writeLoaderCache(code, remoteHash);
 
-    disposeRuntime();
+    // The new bundle disposes the previous runtime itself during bootstrap, so we
+    // no longer tear down first. The cache is written only after the new build has
+    // started successfully: if it throws, the next load still has the last good one.
     const runner = new Function(code);
     runner();
+
+    await writeLoaderCache(code, remoteHash);
 
     if (wasOpen && host.STCatalog && typeof host.STCatalog.open === 'function') {
       host.STCatalog.open();
@@ -5844,6 +5899,22 @@ const STC_BASE_CSS = `
 #${ROOT_ID}.is-open {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* The dialog container receives focus on open; it is not itself interactive. */
+#${ROOT_ID} .stc-shell:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #${ROOT_ID},
+  #${ROOT_ID} *,
+  #${ROOT_ID} *::before,
+  #${ROOT_ID} *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 #${ROOT_ID} *, #${ROOT_ID} *::before, #${ROOT_ID} *::after {
@@ -8526,11 +8597,12 @@ const catalogPanel = (() => {
   let searchTimer = null;
   const activeFilters = { bm: false, img: false, tts: false };
   let filterCounts = { bm: 0, img: 0, tts: 0 };
-  let resumeDismissed = false;
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
+  let lastFocus = null;
   let flagObserver = null;
+  let flagObserverCleanupRegistered = false;
   let flagRefreshTimer = 0;
   let flagLastRefresh = 0;
   let bookmarkMap = new Map();
@@ -8618,7 +8690,7 @@ const catalogPanel = (() => {
 
     rootEl.innerHTML = `
       <div class="stc-backdrop" data-act="close"></div>
-      <div class="stc-shell" role="dialog" aria-modal="true">
+      <div class="stc-shell" role="dialog" aria-modal="true" tabindex="-1">
         <div class="stc-hero-bg-slot" data-ref="heroSlot"></div>
         <div class="stc-header" data-ref="header"></div>
         <div class="stc-subbar-slot" data-ref="subbarSlot"></div>
@@ -8641,7 +8713,7 @@ const catalogPanel = (() => {
 
         <div class="stc-batch-dock" data-ref="batchDock">
           <div class="stc-dock-top">
-            <span class="stc-dock-count" data-ref="dockCount">已选 0</span>
+            <span class="stc-dock-count" data-ref="dockCount" role="status" aria-live="polite">已选 0</span>
             <div class="stc-dock-helpers">
               <button type="button" class="stc-btn stc-btn-xs" data-batch="scope" data-ref="scopeBtn">整章</button>
               <button type="button" class="stc-btn stc-btn-xs" data-batch="all">全选</button>
@@ -8942,12 +9014,17 @@ const catalogPanel = (() => {
       }
     });
     flagObserver.observe(chatEl, { childList: true, subtree: true });
-    addCleanup(() => {
-      if (flagObserver) {
-        try { flagObserver.disconnect(); } catch {}
-        flagObserver = null;
-      }
-    });
+    // Registered once for the whole runtime: re-opening the panel used to push a
+    // fresh cleanup closure every time, so the cleanup list grew without bound.
+    if (!flagObserverCleanupRegistered) {
+      flagObserverCleanupRegistered = true;
+      addCleanup(() => {
+        if (flagObserver) {
+          try { flagObserver.disconnect(); } catch {}
+          flagObserver = null;
+        }
+      });
+    }
   }
 
   function renderTabsRow() {
@@ -9015,9 +9092,7 @@ const catalogPanel = (() => {
 
     const ctx = getSTContext();
     const progress = getReadingProgress(String(ctx?.chatId || 'default'));
-    const showResume = progress
-      && Number(progress.mesId) !== Number(currentMesId)
-      && !resumeDismissed;
+    const showResume = Boolean(progress) && Number(progress.mesId) !== Number(currentMesId);
     const resume = showResume
       ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i><b class="stc-tool-n">${progress.mesId}</b></button>`
       : '';
@@ -9643,6 +9718,32 @@ const catalogPanel = (() => {
   }
 
   function bindPanelEvents() {
+    // Modal focus handling: Tab stays inside the dialog and closing returns the
+    // caret to whatever had it before, which screen-reader users rely on.
+    const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    rootEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || !isOpen) return;
+      const nodes = Array.from(rootEl.querySelectorAll(FOCUSABLE))
+        .filter((el) => el.tabIndex >= 0 && el.getClientRects().length > 0);
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = doc.activeElement;
+      if (!rootEl.contains(active)) {
+        e.preventDefault();
+        first.focus();
+        return;
+      }
+      if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
     // Any real gesture on the list wins over the pending scroll-anchor settle loop.
     ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((type) => {
       refs.list.addEventListener(type, () => {
@@ -10007,7 +10108,7 @@ const catalogPanel = (() => {
 
     ensureMounted();
     currentChar = getCurrentCharMeta();
-    resumeDismissed = false;
+    lastFocus = doc.activeElement;
 
     if (opts.viewMode === 'catalog' || opts.viewMode === 'floors') {
       store.update({ viewMode: opts.viewMode });
@@ -10029,6 +10130,10 @@ const catalogPanel = (() => {
     isOpen = true;
     rootEl.classList.add('is-open');
     void rootEl.offsetWidth;
+    const shell = rootEl.querySelector('.stc-shell');
+    if (shell) {
+      try { shell.focus({ preventScroll: true }); } catch {}
+    }
 
     userScrolledSinceOpen = false;
     bindFloorFlagObserver();
@@ -10062,6 +10167,11 @@ const catalogPanel = (() => {
     if (ctx && readingId != null) {
       setReadingProgress(String(ctx.chatId || 'default'), readingId);
     }
+
+    if (lastFocus && lastFocus.isConnected) {
+      try { lastFocus.focus({ preventScroll: true }); } catch {}
+    }
+    lastFocus = null;
   }
 
   function toggle(opts = {}) {

@@ -51,12 +51,25 @@ async function deleteMessagesBatch(targetIds) {
   if (ctx.eventSource && ctx.eventTypes?.MESSAGE_DELETED) {
     ctx.eventSource.emit(ctx.eventTypes.MESSAGE_DELETED, chat.length);
   }
-  if (typeof ctx.saveChat === 'function') {
-    await ctx.saveChat();
-  }
+  await commitChatChanges('删除');
 
   invalidateParseCache();
   return deleteSet.size;
+}
+
+// Persist chat mutations and surface failure. A silent save error means the panel
+// claims a change that exists only in memory, so it must reach the user.
+async function commitChatChanges(label) {
+  const ctx = getSTContext();
+  if (!ctx || typeof ctx.saveChat !== 'function') return false;
+  try {
+    await ctx.saveChat();
+    return true;
+  } catch (e) {
+    console.warn(`[ST-Catalog] save after ${label} failed:`, e);
+    notify('error', `${label}已生效，但保存聊天失败，请刷新后确认`);
+    return false;
+  }
 }
 
 // Saving a chat serialises the entire log and POSTs it; on a phone that is easily
@@ -94,6 +107,9 @@ function deferChatPersist(ids, hide) {
       }
     } catch (e) {
       console.warn('[ST-Catalog] chat save failed:', e);
+      // A silent failure here means the UI says "已隐藏" while the log on disk did
+      // not change — the worst possible outcome, so the user must hear about it.
+      notify('error', '保存聊天失败，改动可能未写入磁盘，请稍后重试');
     }
   }, 60);
 }
@@ -184,8 +200,8 @@ async function setMessagesTabBatch(targetIds, tabName) {
     }
   }
 
-  if (changed > 0 && typeof ctx.saveChat === 'function') {
-    await ctx.saveChat();
+  if (changed > 0) {
+    await commitChatChanges('分组改动');
   }
   invalidateParseCache();
   return changed;
@@ -211,9 +227,7 @@ async function renameMessageTitle(mesId, newTitle) {
     msg.extra.twtMuluTitle = trimmed;
   }
 
-  if (typeof ctx.saveChat === 'function') {
-    await ctx.saveChat();
-  }
+  await commitChatChanges('重命名');
   invalidateParseCache();
   return true;
 }

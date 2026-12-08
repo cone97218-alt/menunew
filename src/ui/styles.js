@@ -74,6 +74,22 @@ const STC_BASE_CSS = `
   pointer-events: auto;
 }
 
+/* The dialog container receives focus on open; it is not itself interactive. */
+#${ROOT_ID} .stc-shell:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #${ROOT_ID},
+  #${ROOT_ID} *,
+  #${ROOT_ID} *::before,
+  #${ROOT_ID} *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
 #${ROOT_ID} *, #${ROOT_ID} *::before, #${ROOT_ID} *::after {
   box-sizing: border-box;
 }

@@ -152,6 +152,14 @@
     fn();
   }
 
+  // `// ST-Catalog Bundle | build <hash> | ...` — must match version.json, otherwise
+  // the file is truncated, stale or not the file we think it is.
+  function bundleBuildHash(code) {
+    const head = String(code || '').slice(0, 240);
+    const m = /ST-Catalog Bundle[^|]*\|\s*build\s+([0-9a-f]{6,40})/i.exec(head);
+    return m ? m[1].toLowerCase() : '';
+  }
+
   async function main() {
     const cachedCode = await idbGet(KEY_CODE);
     const cachedHash = (await idbGet(KEY_HASH)) || host.localStorage?.getItem(LS_HASH_KEY) || '';
@@ -179,6 +187,9 @@
       const code = await fetchRemote(BUNDLE_PATH, sha);
       if (!code || code.length < 200 || !code.includes('STCatalog')) {
         throw new Error('远端脚本内容异常');
+      }
+      if (remoteHash && bundleBuildHash(code) !== remoteHash.toLowerCase()) {
+        throw new Error('远端脚本与版本号不匹配');
       }
 
       runBundle(code);

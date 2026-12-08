@@ -43,8 +43,30 @@ async function idbSet(key, val) {
   });
 }
 
-function loadSyncPrefs() {
-  try {
+// Chat-scoped maps (bookmarks, progress) grow by one entry per chat forever. Keep
+// the N most recently touched and drop the rest, otherwise the prefs blob that we
+// re-serialise on every change keeps growing for years.
+const MAX_CHAT_SCOPED_ENTRIES = 150;
+
+function pruneByRecency(map, limit) {
+  const keys = Object.keys(map || {});
+  if (keys.length <= limit) return map;
+  const scored = keys.map((key) => {
+    const value = map[key];
+    const at = Array.isArray(value)
+      ? value.reduce((max, e) => Math.max(max, Number(e?.at) || 0), 0)
+      : (Number(value?.at) || 0);
+    return { key, at };
+  }).sort((a, b) => b.at - a.at);
+  const keep = new Set(scored.slice(0, limit).map((s) => s.key));
+  const out = {};
+  for (const key of keys) {
+    if (keep.has(key)) out[key] = map[key];
+  }
+  return out;
+}
+
+function loadSyncPrefs() {  try {
     const raw = host.localStorage?.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -112,12 +134,16 @@ const store = (() => {
         state = Object.assign({}, DEFAULT_PREFS, state, saved, {
           chatTabs: Object.assign({}, state.chatTabs || {}, saved.chatTabs || {}),
         });
+        state.chatBookmarks = pruneByRecency(state.chatBookmarks, MAX_CHAT_SCOPED_ENTRIES);
+        state.readingProgress = pruneByRecency(state.readingProgress, MAX_CHAT_SCOPED_ENTRIES);
         listeners.forEach((fn) => {
-          try { fn(state, saved); } catch {}
+          try { fn(state, saved); } catch (e) { console.warn('[ST-Catalog] store listener error:', e); }
         });
         return true;
       }
-    } catch {}
+    } catch (e) {
+      console.warn('[ST-Catalog] prefs hydrate failed:', e);
+    }
     return false;
   }
 

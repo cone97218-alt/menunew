@@ -168,4 +168,47 @@ const flags2 = bm.api.collectFloorFlags([{ extra: { voiced: true } }, {}]);
 assert.equal(Boolean(flags2.get(0)?.voice), true);
 assert.equal(flags2.has(1), false);
 
+// 8. Store pruning keeps the most recently touched chats
+function loadStoreSandbox() {
+  const files = ['src/constants.js', 'src/store.js'];
+  const src = files
+    .map((rel) => fs.readFileSync(path.join(rootDir, rel), 'utf8').replace(/^\uFEFF/, ''))
+    .join('\n\n');
+  const sandbox = {
+    host: { localStorage: { getItem: () => null, setItem() {} } },
+    window: {},
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(`${src}\nthis.__x = { pruneByRecency, MAX_CHAT_SCOPED_ENTRIES };`, sandbox);
+  return sandbox.__x;
+}
+const storeApi = loadStoreSandbox();
+const pruned = storeApi.pruneByRecency(
+  {
+    old: { at: 1000 },
+    mid: { at: 3000 },
+    fresh: { at: 9000 },
+    arr: [{ at: 5000 }],
+  },
+  2
+);
+assert.equal(Object.keys(pruned).sort().join(','), 'arr,fresh');
+assert.equal(typeof storeApi.MAX_CHAT_SCOPED_ENTRIES, 'number');
+
+// 9. Bundle/version integrity check rejects mismatched payloads
+function loadHotReloadSandbox() {
+  const src = fs.readFileSync(path.join(rootDir, 'src/core/hot-reload.js'), 'utf8').replace(/^\uFEFF/, '');
+  const sandbox = {};
+  vm.createContext(sandbox);
+  vm.runInContext(`${src}\nthis.__x = { bundleBuildHash };`, sandbox);
+  return sandbox.__x;
+}
+const hr = loadHotReloadSandbox();
+assert.equal(
+  hr.bundleBuildHash('// ST-Catalog Bundle | build ab5a4480 | 2026-12-09T00:00:00.000Z\n(function(){})();'),
+  'ab5a4480'
+);
+assert.equal(hr.bundleBuildHash('// some other script\nSTCatalog.open()'), '');
+assert.equal(hr.bundleBuildHash(''), '');
+
 console.log('[test] All assertions passed!');

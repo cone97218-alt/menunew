@@ -70,7 +70,7 @@ function boot(chat, opts = {}) {
     chatEl.appendChild(el);
   }
 
-  const state = { saves: 0, emitted: [] };
+  const state = { saves: 0, emitted: [], errors: [], successes: [] };
   const ctx = {
     chat,
     chatId: 'sim-chat',
@@ -91,7 +91,10 @@ function boot(chat, opts = {}) {
 
   window.SillyTavern = { getContext: () => ctx };
   window.toastr = {
-    info() {}, success() {}, error() {}, warning() {},
+    info() {},
+    success(msg) { state.successes.push(msg); },
+    error(msg) { state.errors.push(msg); },
+    warning() {},
   };
   if (opts.saveChatConditional) {
     window.__stcSimSaveConditional = true;
@@ -294,11 +297,29 @@ async function scenarioFilters() {
   eq(rowsOf(window).length, 20, '取消筛选恢复 20 条');
 }
 
+async function scenarioSaveFailure() {
+  console.log('\n[scenario] 写盘失败必须提示用户');
+  const chat = makeChat(12);
+  const { window, ctx, state } = boot(chat);
+  await openBatch(window);
+
+  // make the write fail the way a full disk / dropped server would
+  ctx.saveChat = async () => { throw new Error('disk full'); };
+
+  await click(window, window.document.querySelector('[data-batch="all"]'));
+  window.document.querySelector('[data-op="hide"]').click();
+  await new Promise((r) => setTimeout(r, 400));
+
+  ok(state.errors.some((m) => String(m).includes('保存聊天失败')), '写盘失败时弹出错误提示', state.errors);
+  eq(ctx.chat.filter((m) => m.is_system).length, 12, '内存中的改动仍然生效');
+}
+
 const scenarios = [
   scenarioDeleteMiddle,
   scenarioDeleteAll,
   scenarioHideShow,
   scenarioSaveCoalescing,
+  scenarioSaveFailure,
   scenarioRangeSelect,
   scenarioChapterScope,
   scenarioFilters,

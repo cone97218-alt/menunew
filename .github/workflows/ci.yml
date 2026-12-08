@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # The project has no runtime dependencies, so there is nothing to install
+      # before the pure-function suite runs.
+      - name: Unit tests
+        run: node scripts/test.mjs
+
+      - name: Build bundle (includes node --check)
+        run: node scripts/build.mjs
