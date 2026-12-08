@@ -3,6 +3,7 @@
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
+  flagAnchor: '.stc-pica-tile-title',
   swatch: ['#f27aa9', '#e85c93'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `

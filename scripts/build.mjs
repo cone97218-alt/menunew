@@ -30,6 +30,8 @@ const MODULE_ORDER = [
   'src/core/tt-bridge.js',
   'src/core/parser.js',
   'src/core/search.js',
+  'src/core/bookmarks.js',
+  'src/core/floor-flags.js',
   'src/core/navigator.js',
   'src/core/batch-ops.js',
   'src/core/hot-reload.js',

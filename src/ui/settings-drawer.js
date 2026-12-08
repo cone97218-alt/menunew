@@ -58,6 +58,13 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'dark', label: '深色' },
   ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
 
+  const anchorBtns = [
+    { id: 'top', label: '顶部' },
+    { id: 'upper', label: '中上' },
+    { id: 'center', label: '居中' },
+    { id: 'lower', label: '偏下' },
+  ].map((a) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.scrollAnchor || 'upper') === a.id ? 'is-active' : ''}" data-anchor="${a.id}">${a.label}</button>`).join('');
+
   const skinCards = themeEngine.list().map((t) => {
     const active = (prefs.themeId || 'smart-default') === t.id;
     const c1 = t.swatch?.[0] || '#3b82f6';
@@ -112,7 +119,12 @@ function buildSettingsDrawerHtml(prefs) {
           <span class="stc-setting-label">明暗色彩</span>
           <div class="stc-chip-group">${colorBtns}</div>
         </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">定位位置</span>
+          <div class="stc-chip-group">${anchorBtns}</div>
+        </div>
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+        ${switchRow('showFloorFlags', '楼层标记', prefs.showFloorFlags !== false)}
         ${switchRow('showHiddenInCatalog', '目录隐藏标记', prefs.showHiddenInCatalog !== false)}
       </div>
 
@@ -274,6 +286,16 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       return;
     }
 
+    const anchorBtn = e.target.closest('button[data-anchor]');
+    if (anchorBtn) {
+      store.update({ scrollAnchor: anchorBtn.dataset.anchor });
+      drawerEl.querySelectorAll('button[data-anchor]').forEach((b) => {
+        b.classList.toggle('is-active', b === anchorBtn);
+      });
+      if (typeof callbacks.onAnchorChanged === 'function') callbacks.onAnchorChanged();
+      return;
+    }
+
     const tabAct = e.target.closest('button[data-tab-act]');
     if (tabAct) {
       if (tabAct.dataset.tabAct === 'add') {
@@ -305,6 +327,8 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       invalidateParseCache();
       callbacks.onDataChanged();
     } else if (key === 'showHiddenInCatalog') {
+      callbacks.onDataChanged();
+    } else if (key === 'showFloorFlags') {
       callbacks.onDataChanged();
     } else {
       callbacks.onEntryChanged();

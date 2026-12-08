@@ -467,6 +467,8 @@ const STC_BASE_CSS = `
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-behavior: auto;
+  overflow-anchor: none;
   padding: 10px 14px 18px;
   display: flex;
   flex-direction: column;
@@ -611,6 +613,56 @@ const STC_BASE_CSS = `
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Floor markers: bookmarks + extension badges (theme-agnostic, ride inside the title line) */
+#${ROOT_ID} .stc-row-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-left: 2px;
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--stc-muted);
+  opacity: 0.75;
+}
+
+#${ROOT_ID} .stc-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+}
+
+#${ROOT_ID} .stc-row.is-current .stc-flag {
+  opacity: 1;
+}
+
+#${ROOT_ID} .stc-flag.is-bm {
+  color: var(--stc-accent);
+}
+
+#${ROOT_ID} .stc-flag.is-img {
+  color: color-mix(in srgb, var(--stc-accent) 68%, var(--stc-ink));
+}
+
+#${ROOT_ID} .stc-flag.is-voice {
+  color: color-mix(in srgb, var(--stc-accent) 38%, var(--stc-ink));
+}
+
+#${ROOT_ID} .stc-tab-bm {
+  gap: 4px;
+}
+
+#${ROOT_ID} .stc-tab-count {
+  font-size: 10px;
+  opacity: 0.82;
+}
+
+#${ROOT_ID} .stc-tab-resume {
+  gap: 4px;
+  border-style: dashed;
 }
 
 #${ROOT_ID} .stc-row-meta {

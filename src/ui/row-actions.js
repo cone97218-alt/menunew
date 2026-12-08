@@ -8,6 +8,10 @@ function createRowActions({
   closePanel,
   renderList,
   startRangeFrom,
+  getBookmark = () => null,
+  toggleBookmark = () => false,
+  saveBookmarkNote = () => false,
+  onMessagesDeleted = () => {},
 }) {
   async function handleCreateTab() {
     const name = await openPromptDialog({
@@ -94,26 +98,54 @@ function createRowActions({
   }
 
   async function openRowSheet(item) {
+    const bookmark = getBookmark(item.mesId);
+    const items = [
+      { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
+      item.kind === 'floor' || item.kind === 'catalog'
+        ? {
+            key: 'bookmark',
+            label: bookmark ? '移除书签' : '加入书签',
+            icon: bookmark ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark',
+          }
+        : null,
+      bookmark
+        ? { key: 'bookmark-note', label: bookmark.note ? '编辑书签备注' : '添加书签备注', icon: 'fa-regular fa-pen-to-square' }
+        : null,
+      { key: 'rename', label: '重命名', icon: 'fa-regular fa-pen-to-square' },
+      { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
+      {
+        key: 'toggle-hide',
+        label: item.isHidden ? '显示楼层' : '隐藏楼层',
+        icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
+      },
+      { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
+      { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
+    ].filter(Boolean);
+
     const choice = await openActionSheet({
       title: `#${item.mesId} · ${item.title}`,
-      items: [
-        { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
-        { key: 'rename', label: '重命名', icon: 'fa-regular fa-pen-to-square' },
-        { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
-        {
-          key: 'toggle-hide',
-          label: item.isHidden ? '显示楼层' : '隐藏楼层',
-          icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
-        },
-        { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
-        { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
-      ],
+      items,
     });
     if (!choice) return;
 
     if (choice === 'jump') {
       closePanel();
       await jumpToMessage(item.mesId);
+    } else if (choice === 'bookmark') {
+      const added = toggleBookmark(item.mesId);
+      notify('success', added ? '已加入书签' : '已移除书签');
+      renderList({ preserveScroll: true });
+    } else if (choice === 'bookmark-note') {
+      const next = await openPromptDialog({
+        title: '书签备注',
+        placeholder: '写点什么…',
+        defaultValue: bookmark?.note || '',
+        confirmText: '保存',
+      });
+      if (next !== null) {
+        saveBookmarkNote(item.mesId, next);
+        renderList({ preserveScroll: true });
+      }
     } else if (choice === 'rename') {
       const next = await openPromptDialog({
         title: '重命名',
@@ -142,6 +174,7 @@ function createRowActions({
       });
       if (!ok) return;
       await deleteMessagesBatch([item.mesId]);
+      onMessagesDeleted([item.mesId]);
       notify('success', '已删除');
       renderList({ preserveScroll: true });
     }

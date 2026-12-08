@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build c409b294 | 2026-12-08T04:04:32.905Z
+// ST-Catalog Bundle | build da29475b | 2026-12-08T15:58:14.232Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'c409b294';
+  const BUILD_HASH = 'da29475b';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -51,6 +51,7 @@ const DEFAULT_PREFS = {
   density: 'card',            // 'card' | 'compact'
   windowMode: 'modal',        // 'modal' | 'fullscreen'
   sortOrder: 'asc',           // 'asc' | 'desc'
+  scrollAnchor: 'upper',      // 'top' | 'upper' | 'center' | 'lower' — where the current floor lands on open
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
@@ -66,7 +67,10 @@ const DEFAULT_PREFS = {
   showQrJump: false,
   hideScrollbar: true,
   showHiddenInCatalog: true,
+  showFloorFlags: true,       // per-floor badges (柏宝绘 image / ST-iPhonie voice)
   chatTabs: {},               // { [chatId]: string[] }
+  chatBookmarks: {},          // { [chatId]: [{ mesId, note, at }] }
+  readingProgress: {},        // { [chatId]: { mesId, at } }
 };
 
 const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));
@@ -914,6 +918,7 @@ themeEngine.register({
 themeEngine.register({
   id: 'jjwxc',
   name: '晋江文学城',
+  flagAnchor: '.stc-jj-summary',
   swatch: ['#259f82', '#ffffff'],
   renderHeader: ({ prefs }) => {
     const isFloors = prefs.viewMode === 'floors';
@@ -1479,6 +1484,7 @@ themeEngine.register({
 themeEngine.register({
   id: 'paper-book',
   name: '纸书目录',
+  flagAnchor: '.stc-pb-title',
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">
@@ -2887,6 +2893,7 @@ themeEngine.register({
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
+  flagAnchor: '.stc-x-text',
   swatch: ['#0f1419', '#1d9bf0'],
   renderHeader: ({ prefs, isSearchOpen }) => `
     <div class="stc-x-topbar">
@@ -3692,6 +3699,7 @@ themeEngine.register({
 themeEngine.register({
   id: 'pica-comic',
   name: 'Pica Comic',
+  flagAnchor: '.stc-pica-tile-title',
   swatch: ['#f27aa9', '#e85c93'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `
@@ -3897,6 +3905,7 @@ themeEngine.register({
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
+  flagAnchor: '.stc-ph-title',
   swatch: ['#111111', '#ff9000'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `
@@ -4336,7 +4345,28 @@ function collectVisibleText(node, out) {
   }
 }
 
+const _domTextCache = { key: '', map: null };
+
+// Walking every rendered message's text nodes is the single most expensive step of a
+// full reindex. Hiding/renaming/grouping never touches message text, so a cheap
+// content signature lets those rebuilds reuse the previous map.
+function _domTextSignature() {
+  const chat = getSTContext()?.chat || [];
+  let sum = 0;
+  let last = 0;
+  for (let i = 0; i < chat.length; i++) {
+    const mes = chat[i]?.mes;
+    const len = typeof mes === 'string' ? mes.length : 0;
+    sum += len;
+    last = len;
+  }
+  return `${chat.length}|${sum}|${last}|${doc.querySelectorAll('#chat .mes').length}`;
+}
+
 function getVisibleDomTextMap() {
+  const key = _domTextSignature();
+  if (_domTextCache.map && _domTextCache.key === key) return _domTextCache.map;
+
   const map = new Map();
   const nodes = doc.querySelectorAll('#chat .mes');
   for (let i = 0; i < nodes.length; i++) {
@@ -4349,6 +4379,8 @@ function getVisibleDomTextMap() {
     collectVisibleText(mesText, parts);
     map.set(id, parts.join(' ').replace(/\s+/g, ' ').trim());
   }
+  _domTextCache.key = key;
+  _domTextCache.map = map;
   return map;
 }
 
@@ -4767,12 +4799,15 @@ function highlightQueryHtml(text, query) {
   return safe.replace(re, (m) => `<mark class="stc-mark">${m}</mark>`);
 }
 
-function filterItems(items, { query, activeTab, floorFilter, sortOrder }) {
+function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmarkOnly }) {
   const q = (query || '').trim().toLowerCase();
   const out = [];
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
+
+    // Bookmark-only mode (orthogonal to tabs/floors)
+    if (bookmarkOnly && !item.__bookmarked) continue;
 
     // Tab filter (catalog mode)
     if (activeTab && activeTab !== '__all__') {
@@ -4805,6 +4840,234 @@ function filterItems(items, { query, activeTab, floorFilter, sortOrder }) {
   }
 
   return out;
+}
+
+// === src/core/bookmarks.js ===
+// Per-chat floor bookmarks & reading progress — prefs-backed, never touches chat records
+
+function _stcChatKey(chatId) {
+  return String(chatId || 'default');
+}
+
+function getChatBookmarks(chatId) {
+  const all = store.get().chatBookmarks || {};
+  const list = all[_stcChatKey(chatId)];
+  return Array.isArray(list) ? list : [];
+}
+
+function getBookmarkMap(chatId) {
+  const map = new Map();
+  const list = getChatBookmarks(chatId);
+  for (let i = 0; i < list.length; i++) {
+    const entry = list[i];
+    if (!entry || entry.mesId == null) continue;
+    const id = Number(entry.mesId);
+    if (!Number.isNaN(id)) map.set(id, entry);
+  }
+  return map;
+}
+
+function setChatBookmarks(chatId, list) {
+  const key = _stcChatKey(chatId);
+  const next = Object.assign({}, store.get().chatBookmarks || {});
+  if (Array.isArray(list) && list.length > 0) next[key] = list;
+  else delete next[key];
+  store.update({ chatBookmarks: next });
+}
+
+function isChatBookmarked(chatId, mesId) {
+  const id = Number(mesId);
+  if (Number.isNaN(id)) return false;
+  return getChatBookmarks(chatId).some((e) => Number(e.mesId) === id);
+}
+
+// Returns true when the floor ended up bookmarked, false when it was removed.
+function toggleChatBookmark(chatId, mesId, note) {
+  const id = Number(mesId);
+  if (Number.isNaN(id)) return false;
+  const list = getChatBookmarks(chatId);
+  const idx = list.findIndex((e) => Number(e.mesId) === id);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+    setChatBookmarks(chatId, list);
+    return false;
+  }
+  list.push({ mesId: id, note: typeof note === 'string' ? note : '', at: Date.now() });
+  setChatBookmarks(chatId, list);
+  return true;
+}
+
+function setBookmarkNote(chatId, mesId, note) {
+  const id = Number(mesId);
+  if (Number.isNaN(id)) return false;
+  const list = getChatBookmarks(chatId);
+  const entry = list.find((e) => Number(e.mesId) === id);
+  if (!entry) return false;
+  entry.note = typeof note === 'string' ? note.slice(0, 200) : '';
+  setChatBookmarks(chatId, list);
+  return true;
+}
+
+// Deleting floors renumbers every later message, so saved bookmarks must shift with them.
+function remapChatBookmarks(chatId, deletedIds) {
+  const list = getChatBookmarks(chatId);
+  if (!list.length) return;
+  const sorted = Array.from(new Set(Array.from(deletedIds, Number).filter((n) => !Number.isNaN(n)))).sort((a, b) => a - b);
+  if (!sorted.length) return;
+  const kept = [];
+  for (let i = 0; i < list.length; i++) {
+    const entry = list[i];
+    const id = Number(entry.mesId);
+    if (Number.isNaN(id) || sorted.includes(id)) continue;
+    let shift = 0;
+    for (let k = 0; k < sorted.length; k++) if (sorted[k] < id) shift++;
+    kept.push(Object.assign({}, entry, { mesId: id - shift }));
+  }
+  setChatBookmarks(chatId, kept);
+}
+
+function getReadingProgress(chatId) {  const all = store.get().readingProgress || {};
+  const entry = all[_stcChatKey(chatId)];
+  if (!entry || entry.mesId == null) return null;
+  const id = Number(entry.mesId);
+  if (Number.isNaN(id)) return null;
+  return { mesId: id, at: entry.at || 0, pos: entry.pos || null };
+}
+
+function setReadingProgress(chatId, mesId) {
+  const id = Number(mesId);
+  if (Number.isNaN(id) || id < 0) return;
+  const key = _stcChatKey(chatId);
+  const prev = (store.get().readingProgress || {})[key];
+  if (prev && Number(prev.mesId) === id) return;
+  const next = Object.assign({}, store.get().readingProgress || {});
+  next[key] = { mesId: id, at: Date.now() };
+  store.update({ readingProgress: next });
+}
+
+// === src/core/floor-flags.js ===
+// Floor feature probes (柏宝绘 images / ST-iPhonie voice / third-party extensions)
+//
+// Two cheap sources, in order:
+//   1. message.extra — authoritative, works even for floors SillyTavern has not rendered
+//   2. one DOM pass per provider selector — for marks that only exist live
+// Providers are pluggable, so a new extension needs no edit here.
+
+const _floorFlagProviders = [];
+
+function registerFloorFlagProvider(provider) {
+  if (!provider || !provider.id || typeof provider.test !== 'function') return false;
+  if (_floorFlagProviders.some((p) => p.id === provider.id)) return false;
+  _floorFlagProviders.push({
+    id: provider.id,
+    kind: provider.kind || provider.id,
+    icon: provider.icon || 'fa-solid fa-circle-dot',
+    label: provider.label || '',
+    domSelector: provider.domSelector || '',
+    test: provider.test,
+  });
+  return true;
+}
+
+// 柏宝绘 stores floor images as extra.bbiImage[swipeId][promptHash] = Entry[]
+function _bbiHasImages(entry, swipeId) {
+  if (!entry || typeof entry !== 'object') return false;
+  const bucket = entry[String(swipeId)];
+  if (!bucket || typeof bucket !== 'object') return false;
+  for (const key in bucket) {
+    if (!Object.prototype.hasOwnProperty.call(bucket, key)) continue;
+    const list = bucket[key];
+    if (Array.isArray(list) && list.length > 0) return true;
+  }
+  return false;
+}
+
+registerFloorFlagProvider({
+  id: 'baibai-image',
+  kind: 'image',
+  icon: 'fa-regular fa-image',
+  label: '本楼有柏宝绘生图',
+  test: ({ msg }) => {
+    const swipeId = Number.isFinite(Number(msg?.swipe_id)) ? Number(msg.swipe_id) : 0;
+    return _bbiHasImages(msg?.extra?.bbiImage, swipeId);
+  },
+});
+
+// ST-iPhonie decorates each voiced line/floor with data-sttts-* marks
+registerFloorFlagProvider({
+  id: 'iphone-voice',
+  kind: 'voice',
+  icon: 'fa-solid fa-volume-high',
+  label: '本楼有语音',
+  domSelector: '[data-sttts-action],[data-sttts-line],[data-sttts-bar]',
+  test: ({ hasDom }) => hasDom === true,
+});
+
+// One query per provider selector; the closest() walk is far cheaper than a
+// per-message querySelector loop on long chats. Results are cached briefly because
+// extensions decorate floors asynchronously and every render would otherwise rescan.
+const _domHitCache = new Map();
+const DOM_HIT_TTL_MS = 2000;
+
+function invalidateFloorFlagCache() {
+  _domHitCache.clear();
+}
+
+function _collectDomHits(selector) {
+  if (!selector) return new Set();
+  const now = Date.now();
+  const cached = _domHitCache.get(selector);
+  if (cached && now - cached.at < DOM_HIT_TTL_MS) return cached.hits;
+
+  const hits = new Set();
+  const nodes = doc.querySelectorAll(`#chat ${selector}`);
+  for (let i = 0; i < nodes.length; i++) {
+    const mes = nodes[i].closest('.mes[mesid]');
+    if (!mes) continue;
+    const id = parseInt(mes.getAttribute('mesid'), 10);
+    if (!Number.isNaN(id)) hits.add(id);
+  }
+  _domHitCache.set(selector, { at: now, hits });
+  return hits;
+}
+
+/**
+ * Map<mesId, { [kind]: provider }> for one chat.
+ */
+function collectFloorFlags(chat) {
+  const out = new Map();
+  if (!Array.isArray(chat) || chat.length === 0 || _floorFlagProviders.length === 0) return out;
+
+  const domHits = _floorFlagProviders.map((p) => _collectDomHits(p.domSelector));
+
+  for (let mesId = 0; mesId < chat.length; mesId++) {
+    const msg = chat[mesId];
+    if (!msg) continue;
+    let flags = null;
+    for (let p = 0; p < _floorFlagProviders.length; p++) {
+      const provider = _floorFlagProviders[p];
+      let hit = false;
+      try {
+        hit = Boolean(provider.test({ msg, mesId, hasDom: domHits[p].has(mesId) }));
+      } catch {
+        hit = false;
+      }
+      if (hit) {
+        if (!flags) flags = {};
+        flags[provider.kind] = provider;
+      }
+    }
+    if (flags) out.set(mesId, flags);
+  }
+  return out;
+}
+
+function getFloorFlagProvider(kind) {
+  return _floorFlagProviders.find((p) => p.kind === kind) || null;
+}
+
+function listFloorFlagProviders() {
+  return _floorFlagProviders.slice();
 }
 
 // === src/core/navigator.js ===
@@ -5839,6 +6102,8 @@ const STC_BASE_CSS = `
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-behavior: auto;
+  overflow-anchor: none;
   padding: 10px 14px 18px;
   display: flex;
   flex-direction: column;
@@ -5983,6 +6248,56 @@ const STC_BASE_CSS = `
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Floor markers: bookmarks + extension badges (theme-agnostic, ride inside the title line) */
+#${ROOT_ID} .stc-row-flags {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-left: 2px;
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--stc-muted);
+  opacity: 0.75;
+}
+
+#${ROOT_ID} .stc-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+}
+
+#${ROOT_ID} .stc-row.is-current .stc-flag {
+  opacity: 1;
+}
+
+#${ROOT_ID} .stc-flag.is-bm {
+  color: var(--stc-accent);
+}
+
+#${ROOT_ID} .stc-flag.is-img {
+  color: color-mix(in srgb, var(--stc-accent) 68%, var(--stc-ink));
+}
+
+#${ROOT_ID} .stc-flag.is-voice {
+  color: color-mix(in srgb, var(--stc-accent) 38%, var(--stc-ink));
+}
+
+#${ROOT_ID} .stc-tab-bm {
+  gap: 4px;
+}
+
+#${ROOT_ID} .stc-tab-count {
+  font-size: 10px;
+  opacity: 0.82;
+}
+
+#${ROOT_ID} .stc-tab-resume {
+  gap: 4px;
+  border-style: dashed;
 }
 
 #${ROOT_ID} .stc-row-meta {
@@ -7249,6 +7564,10 @@ function createRowActions({
   closePanel,
   renderList,
   startRangeFrom,
+  getBookmark = () => null,
+  toggleBookmark = () => false,
+  saveBookmarkNote = () => false,
+  onMessagesDeleted = () => {},
 }) {
   async function handleCreateTab() {
     const name = await openPromptDialog({
@@ -7335,26 +7654,54 @@ function createRowActions({
   }
 
   async function openRowSheet(item) {
+    const bookmark = getBookmark(item.mesId);
+    const items = [
+      { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
+      item.kind === 'floor' || item.kind === 'catalog'
+        ? {
+            key: 'bookmark',
+            label: bookmark ? '移除书签' : '加入书签',
+            icon: bookmark ? 'fa-solid fa-bookmark' : 'fa-regular fa-bookmark',
+          }
+        : null,
+      bookmark
+        ? { key: 'bookmark-note', label: bookmark.note ? '编辑书签备注' : '添加书签备注', icon: 'fa-regular fa-pen-to-square' }
+        : null,
+      { key: 'rename', label: '重命名', icon: 'fa-regular fa-pen-to-square' },
+      { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
+      {
+        key: 'toggle-hide',
+        label: item.isHidden ? '显示楼层' : '隐藏楼层',
+        icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
+      },
+      { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
+      { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
+    ].filter(Boolean);
+
     const choice = await openActionSheet({
       title: `#${item.mesId} · ${item.title}`,
-      items: [
-        { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
-        { key: 'rename', label: '重命名', icon: 'fa-regular fa-pen-to-square' },
-        { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
-        {
-          key: 'toggle-hide',
-          label: item.isHidden ? '显示楼层' : '隐藏楼层',
-          icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
-        },
-        { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
-        { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
-      ],
+      items,
     });
     if (!choice) return;
 
     if (choice === 'jump') {
       closePanel();
       await jumpToMessage(item.mesId);
+    } else if (choice === 'bookmark') {
+      const added = toggleBookmark(item.mesId);
+      notify('success', added ? '已加入书签' : '已移除书签');
+      renderList({ preserveScroll: true });
+    } else if (choice === 'bookmark-note') {
+      const next = await openPromptDialog({
+        title: '书签备注',
+        placeholder: '写点什么…',
+        defaultValue: bookmark?.note || '',
+        confirmText: '保存',
+      });
+      if (next !== null) {
+        saveBookmarkNote(item.mesId, next);
+        renderList({ preserveScroll: true });
+      }
     } else if (choice === 'rename') {
       const next = await openPromptDialog({
         title: '重命名',
@@ -7383,6 +7730,7 @@ function createRowActions({
       });
       if (!ok) return;
       await deleteMessagesBatch([item.mesId]);
+      onMessagesDeleted([item.mesId]);
       notify('success', '已删除');
       renderList({ preserveScroll: true });
     }
@@ -7457,6 +7805,13 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'dark', label: '深色' },
   ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
 
+  const anchorBtns = [
+    { id: 'top', label: '顶部' },
+    { id: 'upper', label: '中上' },
+    { id: 'center', label: '居中' },
+    { id: 'lower', label: '偏下' },
+  ].map((a) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.scrollAnchor || 'upper') === a.id ? 'is-active' : ''}" data-anchor="${a.id}">${a.label}</button>`).join('');
+
   const skinCards = themeEngine.list().map((t) => {
     const active = (prefs.themeId || 'smart-default') === t.id;
     const c1 = t.swatch?.[0] || '#3b82f6';
@@ -7511,7 +7866,12 @@ function buildSettingsDrawerHtml(prefs) {
           <span class="stc-setting-label">明暗色彩</span>
           <div class="stc-chip-group">${colorBtns}</div>
         </div>
+        <div class="stc-setting-row">
+          <span class="stc-setting-label">定位位置</span>
+          <div class="stc-chip-group">${anchorBtns}</div>
+        </div>
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
+        ${switchRow('showFloorFlags', '楼层标记', prefs.showFloorFlags !== false)}
         ${switchRow('showHiddenInCatalog', '目录隐藏标记', prefs.showHiddenInCatalog !== false)}
       </div>
 
@@ -7673,6 +8033,16 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       return;
     }
 
+    const anchorBtn = e.target.closest('button[data-anchor]');
+    if (anchorBtn) {
+      store.update({ scrollAnchor: anchorBtn.dataset.anchor });
+      drawerEl.querySelectorAll('button[data-anchor]').forEach((b) => {
+        b.classList.toggle('is-active', b === anchorBtn);
+      });
+      if (typeof callbacks.onAnchorChanged === 'function') callbacks.onAnchorChanged();
+      return;
+    }
+
     const tabAct = e.target.closest('button[data-tab-act]');
     if (tabAct) {
       if (tabAct.dataset.tabAct === 'add') {
@@ -7704,6 +8074,8 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       invalidateParseCache();
       callbacks.onDataChanged();
     } else if (key === 'showHiddenInCatalog') {
+      callbacks.onDataChanged();
+    } else if (key === 'showFloorFlags') {
       callbacks.onDataChanged();
     } else {
       callbacks.onEntryChanged();
@@ -7755,10 +8127,21 @@ const catalogPanel = (() => {
   let renderedItems = [];
   let renderToken = 0;
   let searchTimer = null;
+  let bmOnly = false;
+  let bookmarkMap = new Map();
+  let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
   const selectedIds = new Set();
+  const rowByMesId = new Map();
+  let dockRaf = 0;
 
   const CHUNK_SIZE = 120;
+  // Where the current floor lands inside the list on open (fraction of viewport height)
+  const SCROLL_RATIOS = { top: 0, upper: 0.3, center: 0.5, lower: 0.72 };
+
+  const raf = typeof host.requestAnimationFrame === 'function'
+    ? (cb) => host.requestAnimationFrame(cb)
+    : (cb) => host.setTimeout(cb, 16);
 
   function buildDefaultHeaderHtml(theme, prefs, totalCount) {
     const badgeHtml = typeof theme?.renderBadge === 'function' ? theme.renderBadge(currentChar, prefs) : '';
@@ -7968,23 +8351,45 @@ const catalogPanel = (() => {
     refs.drawer?.classList.remove('is-open');
   }
 
+  // Target id arrays are precomputed once per item per render (see prepareItemTargets),
+  // so a selection toggle never has to rebuild ranges in the hot path.
   function getItemTargetIds(item) {
-    const prefs = store.get();
-    if (prefs.viewMode === 'catalog' && prefs.chapterSelectScope === 'chapter' && !item.isToolCall) {
-      const ids = [];
-      for (let k = item.chapterStartId; k <= item.chapterEndId; k++) ids.push(k);
-      return ids;
+    return item.__targets || item.__selfIds || [item.mesId];
+  }
+
+  function prepareItemTargets(items, prefs) {
+    const chapterScope = prefs.viewMode === 'catalog' && prefs.chapterSelectScope === 'chapter';
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (!item.__selfIds) {
+        if (item.endMesId > item.mesId) {
+          const ids = [];
+          for (let k = item.mesId; k <= item.endMesId; k++) ids.push(k);
+          item.__selfIds = ids;
+        } else {
+          item.__selfIds = [item.mesId];
+        }
+      }
+      if (chapterScope && !item.isToolCall) {
+        if (!item.__chapterIds) {
+          if (item.chapterEndId > item.chapterStartId) {
+            const ids = [];
+            for (let k = item.chapterStartId; k <= item.chapterEndId; k++) ids.push(k);
+            item.__chapterIds = ids;
+          } else {
+            item.__chapterIds = item.__selfIds;
+          }
+        }
+        item.__targets = item.__chapterIds;
+      } else {
+        item.__targets = item.__selfIds;
+      }
     }
-    if (item.endMesId > item.mesId) {
-      const ids = [];
-      for (let k = item.mesId; k <= item.endMesId; k++) ids.push(k);
-      return ids;
-    }
-    return [item.mesId];
   }
 
   function getRowSelectionState(item) {
     const ids = getItemTargetIds(item);
+    if (ids.length === 1) return selectedIds.has(ids[0]) ? 'all' : 'none';
     let hits = 0;
     for (let i = 0; i < ids.length; i++) {
       if (selectedIds.has(ids[i])) hits++;
@@ -7994,7 +8399,31 @@ const catalogPanel = (() => {
     return 'partial';
   }
 
-  function patchSelectionUI() {
+  function paintRowSelection(row, item) {
+    if (!row || !item || !row.isConnected) return;
+    const selState = isBatch ? getRowSelectionState(item) : 'none';
+    const isStartStr = (isBatch && rangeMode && rangeStart === item.mesId) ? '1' : '0';
+    if (row.dataset.selState === selState && row.dataset.isStart === isStartStr) return;
+
+    if (row.dataset.isStart !== isStartStr) {
+      row.dataset.isStart = isStartStr;
+      row.classList.toggle('is-range-start', isStartStr === '1');
+    }
+
+    if (row.dataset.selState !== selState) {
+      row.dataset.selState = selState;
+      row.classList.toggle('is-selected', selState === 'all');
+      row.classList.toggle('is-partial', selState === 'partial');
+      const checkEl = row.querySelector('.stc-check');
+      if (checkEl) {
+        checkEl.innerHTML = selState === 'all'
+          ? '<i class="fa-solid fa-check"></i>'
+          : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
+      }
+    }
+  }
+
+  function syncDockChrome() {
     if (!rootEl) return;
     const prefs = store.get();
     const isCatalog = prefs.viewMode === 'catalog';
@@ -8005,43 +8434,38 @@ const catalogPanel = (() => {
     refs.scopeBtn.style.display = isCatalog ? '' : 'none';
     refs.scopeBtn.textContent = prefs.chapterSelectScope === 'chapter' ? '整章' : '单楼';
     refs.scopeBtn.classList.toggle('is-active', prefs.chapterSelectScope === 'chapter');
-    refs.dockCount.textContent = `已选 ${selectedIds.size}`;
+    const label = `已选 ${selectedIds.size}`;
+    if (refs.dockCount.textContent !== label) refs.dockCount.textContent = label;
+  }
 
-    const rows = refs.list.querySelectorAll('.stc-row');
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const idx = Number(row.dataset.itemIdx);
-      const item = renderedItems[idx];
-      if (!item) continue;
-
-      const selState = isBatch ? getRowSelectionState(item) : 'none';
-      const isStartStr = (isBatch && rangeMode && rangeStart === item.mesId) ? '1' : '0';
-
-      if (row.dataset.selState === selState && row.dataset.isStart === isStartStr) {
-        continue;
-      }
-
-      if (row.dataset.isStart !== isStartStr) {
-        row.dataset.isStart = isStartStr;
-        row.classList.toggle('is-range-start', isStartStr === '1');
-      }
-
-      if (row.dataset.selState !== selState) {
-        row.dataset.selState = selState;
-        row.classList.toggle('is-selected', selState === 'all');
-        row.classList.toggle('is-partial', selState === 'partial');
-        const checkEl = row.querySelector('.stc-check');
-        if (checkEl) {
-          if (selState === 'all') {
-            checkEl.innerHTML = '<i class="fa-solid fa-check"></i>';
-          } else if (selState === 'partial') {
-            checkEl.innerHTML = '<i class="fa-solid fa-minus"></i>';
-          } else {
-            checkEl.innerHTML = '';
-          }
-        }
-      }
+  function paintAllRows() {
+    if (!rootEl) return;
+    const kids = refs.list.children;
+    for (let i = 0; i < kids.length; i++) {
+      const row = kids[i];
+      if (!row.classList.contains('stc-row')) continue;
+      const item = renderedItems[Number(row.dataset.itemIdx)];
+      if (item) paintRowSelection(row, item);
     }
+  }
+
+  function scheduleDockSync() {
+    if (dockRaf) return;
+    dockRaf = raf(() => {
+      dockRaf = 0;
+      syncDockChrome();
+    });
+  }
+
+  // only: single-row fast path ({ row, item }) — avoids an O(N) walk on every tap
+  function patchSelectionUI(opts = {}) {
+    if (!rootEl) return;
+    scheduleDockSync();
+    if (opts.only) {
+      paintRowSelection(opts.only.row, opts.only.item);
+      return;
+    }
+    paintAllRows();
   }
 
   function renderTabsRow() {
@@ -8050,6 +8474,22 @@ const catalogPanel = (() => {
     refs.searchRow.classList.toggle('is-open', searchVisible);
     rootEl.querySelectorAll('[data-act="toggle-search"]').forEach((b) => b.classList.toggle('is-active', searchVisible));
 
+    const ctx = getSTContext();
+    const chatId = String(ctx?.chatId || 'default');
+    const bookmarkCount = getChatBookmarks(chatId).length;
+    const progress = getReadingProgress(chatId);
+    const showResume = progress && Number(progress.mesId) !== Number(currentMesId);
+
+    const leading = [
+      showResume
+        ? `<button type="button" class="stc-tab-pill stc-tab-resume" data-resume="${progress.mesId}" title="回到上次读到的位置"><i class="fa-solid fa-clock-rotate-left"></i>继续 #${progress.mesId}</button>`
+        : '',
+      `<button type="button" class="stc-tab-pill stc-tab-bm ${bmOnly ? 'is-active' : ''}" data-bm-filter="1" title="只看书签"><i class="fa-solid fa-bookmark"></i>${bookmarkCount > 0 ? `<span class="stc-tab-count">${bookmarkCount}</span>` : ''}</button>`,
+    ].join('');
+
+    refs.tabsRow.classList.remove('is-hidden');
+    refs.controls.classList.remove('is-empty');
+
     if (prefs.viewMode === 'floors') {
       const filters = [
         { id: 'all', label: '全部' },
@@ -8057,13 +8497,11 @@ const catalogPanel = (() => {
         { id: 'user', label: '用户' },
         { id: 'hidden', label: '已隐藏' },
       ];
-      refs.tabsRow.classList.remove('is-hidden');
-      refs.tabsRow.innerHTML = filters.map((f) => `
+      refs.tabsRow.innerHTML = leading + filters.map((f) => `
         <button type="button" class="stc-tab-pill ${floorFilter === f.id ? 'is-active' : ''}" data-floor-filter="${f.id}">
           ${f.label}
         </button>
       `).join('');
-      refs.controls.classList.remove('is-empty');
       return;
     }
 
@@ -8072,26 +8510,46 @@ const catalogPanel = (() => {
       activeTab = '__all__';
     }
 
-    if (tabs.length === 0) {
-      refs.tabsRow.innerHTML = '';
-      refs.tabsRow.classList.add('is-hidden');
-      refs.controls.classList.toggle('is-empty', !searchVisible);
-      return;
-    }
-
-    refs.tabsRow.classList.remove('is-hidden');
-    refs.controls.classList.remove('is-empty');
     const pills = [
       `<button type="button" class="stc-tab-pill ${activeTab === '__all__' ? 'is-active' : ''}" data-tab="__all__">全部</button>`,
       ...tabs.map((t) => `<button type="button" class="stc-tab-pill ${activeTab === t ? 'is-active' : ''}" data-tab="${escapeHtml(t)}">${escapeHtml(t)}</button>`),
-      `<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>`,
+      tabs.length ? `<button type="button" class="stc-tab-pill ${activeTab === '__uncat__' ? 'is-active' : ''}" data-tab="__uncat__">未分组</button>` : '',
       `<button type="button" class="stc-tab-pill stc-tab-add" data-tab-add title="新建分组"><i class="fa-solid fa-plus"></i></button>`,
     ];
-    refs.tabsRow.innerHTML = pills.join('');
+    refs.tabsRow.innerHTML = leading + pills.join('');
   }
 
-  function createRowElement(item, itemIdx, q, theme, density) {
-    const prefsNow = store.get();
+  // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
+  // produced, so no theme needs to know about bookmarks or extension badges.
+  function decorateRow(row, item, theme) {
+    const marks = [];
+    if (item.__bookmarked) marks.push({ cls: 'is-bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
+    const f = item.__flags;
+    if (f?.image) marks.push({ cls: 'is-img', icon: f.image.icon, title: f.image.label || '生图' });
+    if (f?.voice) marks.push({ cls: 'is-voice', icon: f.voice.icon, title: f.voice.label || '语音' });
+    if (marks.length === 0) return;
+
+    const html = `<span class="stc-row-flags">${marks
+      .map((m) => `<i class="stc-flag ${m.cls} ${m.icon}" title="${escapeHtml(m.title)}"></i>`)
+      .join('')}</span>`;
+
+    const line = row.querySelector('.stc-row-title-line');
+    if (line) {
+      line.insertAdjacentHTML('beforeend', html);
+      return;
+    }
+    // Skins that roll their own title markup declare where the markers belong.
+    const anchorSel = theme?.flagAnchor || '.stc-row-title';
+    const anchor = row.querySelector(anchorSel);
+    if (anchor) {
+      anchor.insertAdjacentHTML('afterend', html);
+      return;
+    }
+    row.insertAdjacentHTML('beforeend', html);
+  }
+
+  function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
+    prefsNow = prefsNow || store.get();
     const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
     const displayItem = showHiddenMark === Boolean(item.isHidden) ? item : { ...item, isHidden: false };
 
@@ -8110,6 +8568,8 @@ const catalogPanel = (() => {
     ].filter(Boolean).join(' ');
     row.dataset.itemIdx = String(itemIdx);
     row.dataset.mesId = String(item.mesId);
+    row.dataset.selState = selState;
+    row.dataset.isStart = isStart ? '1' : '0';
 
     const floorLabel = item.endMesId > item.mesId ? `#${item.mesId}-${item.endMesId}` : `#${item.mesId}`;
     const prefixStyle = prefsNow.chapterPrefixStyle || 'none';
@@ -8153,6 +8613,7 @@ const catalogPanel = (() => {
         snippetsHtml,
         charMeta: currentChar,
       });
+      decorateRow(row, item, theme);
       return row;
     }
 
@@ -8186,6 +8647,7 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
+    decorateRow(row, item, theme);
     return row;
   }
 
@@ -8197,19 +8659,46 @@ const catalogPanel = (() => {
     cachedIndex = buildChatIndex(ctx, prefs);
 
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
+    const chatId = String(ctx?.chatId || 'default');
+    bookmarkMap = getBookmarkMap(chatId);
+    floorFlags = prefs.showFloorFlags === false ? new Map() : collectFloorFlags(ctx?.chat || []);
+
+    // Stamp flags onto the cached items before filtering so both the bookmark
+    // filter and the row decorator work off the same pass.
+    const bmIds = bookmarkMap.size ? new Set(bookmarkMap.keys()) : null;
+    for (let i = 0; i < source.length; i++) {
+      const it = source[i];
+      let marked = false;
+      if (bmIds) {
+        const start = Math.min(it.mesId, it.endMesId, it.chapterStartId);
+        const end = Math.max(it.endMesId, it.chapterEndId, it.mesId);
+        for (let k = start; k <= end; k++) {
+          if (bmIds.has(k)) { marked = true; break; }
+        }
+      }
+      it.__bookmarked = marked;
+      it.__flags = floorFlags.get(it.mesId) || null;
+    }
+
     renderedItems = filterItems(source, {
       query: searchQuery,
       activeTab: prefs.viewMode === 'catalog' ? activeTab : '__all__',
       floorFilter: prefs.viewMode === 'floors' ? floorFilter : 'all',
       sortOrder: prefs.sortOrder,
+      bookmarkOnly: bmOnly,
     });
+
+    prepareItemTargets(renderedItems, prefs);
 
     renderThemeChrome();
     renderTabsRow();
 
+    const anchor = preserveScroll ? captureListAnchor() : null;
     const prevScroll = preserveScroll ? refs.list.scrollTop : 0;
     renderToken += 1;
     const token = renderToken;
+    rowByMesId.clear();
+    refs.list.scrollTop = 0;
     refs.list.innerHTML = '';
 
     if (renderedItems.length === 0) {
@@ -8217,42 +8706,133 @@ const catalogPanel = (() => {
         ? '正则表达式无效'
         : (searchQuery.trim() ? '无匹配结果' : '暂无内容');
       refs.list.innerHTML = `<div class="stc-empty"><i class="fa-regular fa-folder-open"></i><span>${emptyMsg}</span></div>`;
-      patchSelectionUI();
+      syncDockChrome();
       return;
     }
 
     const q = searchQuery.trim();
     const total = renderedItems.length;
     const density = prefs.density || 'card';
+    const ratio = SCROLL_RATIOS[prefs.scrollAnchor] ?? SCROLL_RATIOS.upper;
+    let anchorRestored = false;
+    let positioned = false;
 
     const appendChunk = (startIdx) => {
       if (token !== renderToken || lifecycle.disposed) return;
       const frag = doc.createDocumentFragment();
       const endIdx = Math.min(total, startIdx + CHUNK_SIZE);
       for (let i = startIdx; i < endIdx; i++) {
-        frag.appendChild(createRowElement(renderedItems[i], i, q, theme, density));
+        const item = renderedItems[i];
+        const row = createRowElement(item, i, q, theme, density, prefs);
+        rowByMesId.set(item.mesId, row);
+        frag.appendChild(row);
       }
       refs.list.appendChild(frag);
 
-      if (startIdx === 0) {
-        if (preserveScroll) {
-          refs.list.scrollTop = prevScroll;
-        } else if (scrollToCurrent && currentMesId != null) {
-          const curEl = refs.list.querySelector('.stc-row.is-current');
-          if (curEl) curEl.scrollIntoView({ block: 'center' });
+      if (anchor && !anchorRestored && restoreListAnchor(anchor)) anchorRestored = true;
+
+      // Jump as soon as the current row exists instead of waiting for the last chunk —
+      // otherwise long chats flash the top of the list before settling.
+      if (scrollToCurrent && !positioned && currentMesId != null) {
+        if (refs.list.querySelector('.stc-row.is-current')) {
+          positioned = true;
+          anchorToCurrent(ratio);
         }
       }
 
       if (endIdx < total) {
         host.setTimeout(() => appendChunk(endIdx), 0);
-      } else if (scrollToCurrent && currentMesId != null && !preserveScroll) {
-        const curEl = refs.list.querySelector('.stc-row.is-current');
-        if (curEl) curEl.scrollIntoView({ block: 'center' });
+      } else {
+        const restored = anchor ? restoreListAnchor(anchor) : false;
+        if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
+        else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
       }
     };
 
     appendChunk(0);
-    patchSelectionUI();
+    syncDockChrome();
+  }
+
+  // ——— Scroll anchoring ———
+  // The current floor must land at a stable spot instead of drifting, so we anchor by
+  // element rect (not scrollTop) and refine twice: browsers estimate heights for
+  // content-visibility:auto rows, so the first measurement can be off by hundreds of px.
+  function captureListAnchor() {
+    const list = refs.list;
+    if (!list) return null;
+    const lr = list.getBoundingClientRect();
+    const kids = list.children;
+    for (let i = 0; i < kids.length; i++) {
+      const el = kids[i];
+      if (!el.classList || !el.classList.contains('stc-row')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > lr.top + 1) {
+        return { mesId: Number(el.dataset.mesId), offset: r.top - lr.top };
+      }
+    }
+    return { mesId: null, offset: 0, scrollTop: list.scrollTop };
+  }
+
+  function restoreListAnchor(anchor) {
+    const list = refs.list;
+    if (!list || !anchor) return false;
+    if (anchor.mesId == null || Number.isNaN(anchor.mesId)) {
+      list.scrollTop = anchor.scrollTop || 0;
+      return true;
+    }
+    const el = rowByMesId.get(anchor.mesId);
+    if (!el || !el.isConnected) return false;
+    const lr = list.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const delta = (r.top - lr.top) - anchor.offset;
+    if (Math.abs(delta) > 0.5) list.scrollTop += delta;
+    return true;
+  }
+
+  // The floor at the top of the chat view may be a user message or fall between
+  // chapters, so fall back to the nearest catalogue row at or above it.
+  function findCurrentRow() {
+    const list = refs.list;
+    if (!list) return null;
+    const exact = list.querySelector('.stc-row.is-current');
+    if (exact) return exact;
+    if (currentMesId == null) return null;
+
+    let best = null;
+    let bestStart = -Infinity;
+    for (let i = 0; i < renderedItems.length; i++) {
+      const it = renderedItems[i];
+      if (it.chapterStartId > currentMesId) continue;
+      if (it.chapterStartId > bestStart) {
+        bestStart = it.chapterStartId;
+        best = it;
+      }
+    }
+    return best ? rowByMesId.get(best.mesId) || null : null;
+  }
+
+  function anchorToCurrent(ratio) {
+    const list = refs.list;
+    if (!list || currentMesId == null) return;
+    const el = findCurrentRow();
+    if (!el) return;
+
+    const targetOffset = list.clientHeight * ratio;
+    const total = renderedItems.length || 1;
+    const idx = Number(el.dataset.itemIdx);
+    if (Number.isFinite(idx) && list.scrollHeight > list.clientHeight + 1) {
+      list.scrollTop = Math.max(0, (idx / total) * list.scrollHeight - targetOffset);
+    }
+
+    const refine = (pass) => {
+      if (!el.isConnected || !list.isConnected) return;
+      const lr = list.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const delta = (r.top - lr.top) - targetOffset;
+      if (Math.abs(delta) > 1) list.scrollTop += delta;
+      if (pass < 2) raf(() => refine(pass + 1));
+    };
+    raf(() => refine(0));
   }
 
   const {
@@ -8275,9 +8855,22 @@ const catalogPanel = (() => {
       patchSelectionUI();
       notify('info', `起点 #${item.mesId}，请点击终点`);
     },
+    getBookmark: (mesId) => bookmarkMap.get(Number(mesId)) || null,
+    toggleBookmark: (mesId) => {
+      const chatId = String(getSTContext()?.chatId || 'default');
+      return toggleChatBookmark(chatId, mesId);
+    },
+    saveBookmarkNote: (mesId, note) => {
+      const chatId = String(getSTContext()?.chatId || 'default');
+      return setBookmarkNote(chatId, mesId, note);
+    },
+    onMessagesDeleted: (ids) => {
+      const chatId = String(getSTContext()?.chatId || 'default');
+      remapChatBookmarks(chatId, ids);
+    },
   });
 
-  function toggleRowSelection(item, shiftKey) {
+  function toggleRowSelection(item, shiftKey, row) {
     if (rangeMode) {
       if (rangeStart === null) {
         rangeStart = item.mesId;
@@ -8304,14 +8897,18 @@ const catalogPanel = (() => {
     }
 
     const ids = getItemTargetIds(item);
-    const allSelected = ids.every((id) => selectedIds.has(id));
+    let allSelected = true;
+    for (let i = 0; i < ids.length; i++) {
+      if (!selectedIds.has(ids[i])) { allSelected = false; break; }
+    }
     if (allSelected) {
       ids.forEach((id) => selectedIds.delete(id));
     } else {
       ids.forEach((id) => selectedIds.add(id));
     }
     rangeStart = item.mesId;
-    patchSelectionUI();
+    // Only this row changed — no full-list walk.
+    patchSelectionUI({ only: { row, item } });
   }
 
   function bindPanelEvents() {
@@ -8440,9 +9037,23 @@ const catalogPanel = (() => {
     });
 
     refs.tabsRow.addEventListener('click', (e) => {
+      const bmBtn = e.target.closest('[data-bm-filter]');
+      if (bmBtn) {
+        bmOnly = !bmOnly;
+        renderList({ preserveScroll: false });
+        return;
+      }
+      const resumeBtn = e.target.closest('[data-resume]');
+      if (resumeBtn) {
+        const mesId = Number(resumeBtn.dataset.resume);
+        close();
+        if (!Number.isNaN(mesId)) jumpToMessage(mesId);
+        return;
+      }
       const tabBtn = e.target.closest('[data-tab]');
       if (tabBtn) {
         activeTab = tabBtn.dataset.tab;
+        bmOnly = false;
         renderList();
         return;
       }
@@ -8508,7 +9119,7 @@ const catalogPanel = (() => {
       if (!item) return;
 
       if (isBatch) {
-        toggleRowSelection(item, e.shiftKey);
+        toggleRowSelection(item, e.shiftKey, row);
       } else {
         close();
         await jumpToMessage(item.mesId);
@@ -8533,6 +9144,8 @@ const catalogPanel = (() => {
         if (act === 'scope') {
           const next = store.get().chapterSelectScope === 'chapter' ? 'single' : 'chapter';
           store.update({ chapterSelectScope: next });
+          // Target ranges just changed for every item — rebuild once, then repaint.
+          prepareItemTargets(renderedItems, store.get());
           patchSelectionUI();
         } else if (act === 'all') {
           renderedItems.forEach((it) => getItemTargetIds(it).forEach((id) => selectedIds.add(id)));
@@ -8587,6 +9200,8 @@ const catalogPanel = (() => {
         });
         if (!ok) return;
         const n = await deleteMessagesBatch(ids);
+        const chatId = String(getSTContext()?.chatId || 'default');
+        remapChatBookmarks(chatId, ids);
         selectedIds.clear();
         rangeStart = null;
         rangeMode = false;
@@ -8600,6 +9215,7 @@ const catalogPanel = (() => {
       closeDrawer,
       onDataChanged: () => renderList({ preserveScroll: true }),
       onThemeChanged: () => renderList({ preserveScroll: true }),
+      onAnchorChanged: () => renderList({ scrollToCurrent: true }),
       onEntryChanged: () => syncHostEntries(),
       onCreateTab: handleCreateTab,
       onPruneEmptyTabs: handlePruneEmptyTabs,
@@ -8642,6 +9258,13 @@ const catalogPanel = (() => {
     }
 
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
+
+    // Open the shell first: the entrance transform would otherwise skew every
+    // measurement taken while positioning the current row.
+    isOpen = true;
+    rootEl.classList.add('is-open');
+    void rootEl.offsetWidth;
+
     renderList({ scrollToCurrent: true });
 
     const chatId = String(ctx?.chatId || 'default');
@@ -8650,10 +9273,6 @@ const catalogPanel = (() => {
       invalidateParseCache();
       renderList({ preserveScroll: true });
     });
-
-    isOpen = true;
-    void rootEl.offsetWidth;
-    rootEl.classList.add('is-open');
   }
 
   function close() {
@@ -8662,6 +9281,12 @@ const catalogPanel = (() => {
     closeDrawer();
     collapseToolbar();
     rootEl.classList.remove('is-open');
+
+    const ctx = getSTContext();
+    const readingId = getCurrentReadingMesId();
+    if (ctx && readingId != null) {
+      setReadingProgress(String(ctx.chatId || 'default'), readingId);
+    }
   }
 
   function toggle(opts = {}) {
@@ -8843,6 +9468,7 @@ function bindSTEvents() {
   const onChatChange = () => {
     invalidateParseCache();
     invalidateTTCache();
+    invalidateFloorFlagCache();
     findBar.close();
   };
   const events = [
@@ -8944,6 +9570,13 @@ function bootstrap() {
     setJumpHandler,
     setMarkFocusHandler: (fn) => findBar.setMarkFocusHandler(fn),
     registerTheme: (theme) => themeEngine.register(theme),
+    registerFloorFlag: (provider) => registerFloorFlagProvider(provider),
+    floorFlags: () => listFloorFlagProviders(),
+    bookmark: {
+      toggle: (mesId) => toggleChatBookmark(String(getSTContext()?.chatId || 'default'), mesId),
+      isBookmarked: (mesId) => isChatBookmarked(String(getSTContext()?.chatId || 'default'), mesId),
+      list: () => getChatBookmarks(String(getSTContext()?.chatId || 'default')),
+    },
     checkUpdate: () => checkAndHotReload({ silent: false }),
     dispose: disposeRuntime,
   };

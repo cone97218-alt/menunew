@@ -3,6 +3,7 @@
 themeEngine.register({
   id: 'x-timeline',
   name: 'X Timeline',
+  flagAnchor: '.stc-x-text',
   swatch: ['#0f1419', '#1d9bf0'],
   renderHeader: ({ prefs, isSearchOpen }) => `
     <div class="stc-x-topbar">

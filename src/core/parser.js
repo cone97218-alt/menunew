@@ -64,7 +64,28 @@ function collectVisibleText(node, out) {
   }
 }
 
+const _domTextCache = { key: '', map: null };
+
+// Walking every rendered message's text nodes is the single most expensive step of a
+// full reindex. Hiding/renaming/grouping never touches message text, so a cheap
+// content signature lets those rebuilds reuse the previous map.
+function _domTextSignature() {
+  const chat = getSTContext()?.chat || [];
+  let sum = 0;
+  let last = 0;
+  for (let i = 0; i < chat.length; i++) {
+    const mes = chat[i]?.mes;
+    const len = typeof mes === 'string' ? mes.length : 0;
+    sum += len;
+    last = len;
+  }
+  return `${chat.length}|${sum}|${last}|${doc.querySelectorAll('#chat .mes').length}`;
+}
+
 function getVisibleDomTextMap() {
+  const key = _domTextSignature();
+  if (_domTextCache.map && _domTextCache.key === key) return _domTextCache.map;
+
   const map = new Map();
   const nodes = doc.querySelectorAll('#chat .mes');
   for (let i = 0; i < nodes.length; i++) {
@@ -77,6 +98,8 @@ function getVisibleDomTextMap() {
     collectVisibleText(mesText, parts);
     map.set(id, parts.join(' ').replace(/\s+/g, ' ').trim());
   }
+  _domTextCache.key = key;
+  _domTextCache.map = map;
   return map;
 }
 

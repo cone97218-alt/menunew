@@ -37,12 +37,15 @@ function highlightQueryHtml(text, query) {
   return safe.replace(re, (m) => `<mark class="stc-mark">${m}</mark>`);
 }
 
-function filterItems(items, { query, activeTab, floorFilter, sortOrder }) {
+function filterItems(items, { query, activeTab, floorFilter, sortOrder, bookmarkOnly }) {
   const q = (query || '').trim().toLowerCase();
   const out = [];
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
+
+    // Bookmark-only mode (orthogonal to tabs/floors)
+    if (bookmarkOnly && !item.__bookmarked) continue;
 
     // Tab filter (catalog mode)
     if (activeTab && activeTab !== '__all__') {

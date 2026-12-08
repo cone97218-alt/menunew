@@ -3,6 +3,7 @@
 themeEngine.register({
   id: 'ph-hub',
   name: 'ChatHub',
+  flagAnchor: '.stc-ph-title',
   swatch: ['#111111', '#ff9000'],
   gridLayout: 2,
   renderHeader: ({ isSearchOpen }) => `

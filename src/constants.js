@@ -45,6 +45,7 @@ const DEFAULT_PREFS = {
   density: 'card',            // 'card' | 'compact'
   windowMode: 'modal',        // 'modal' | 'fullscreen'
   sortOrder: 'asc',           // 'asc' | 'desc'
+  scrollAnchor: 'upper',      // 'top' | 'upper' | 'center' | 'lower' — where the current floor lands on open
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
@@ -60,7 +61,10 @@ const DEFAULT_PREFS = {
   showQrJump: false,
   hideScrollbar: true,
   showHiddenInCatalog: true,
+  showFloorFlags: true,       // per-floor badges (柏宝绘 image / ST-iPhonie voice)
   chatTabs: {},               // { [chatId]: string[] }
+  chatBookmarks: {},          // { [chatId]: [{ mesId, note, at }] }
+  readingProgress: {},        // { [chatId]: { mesId, at } }
 };
 
 const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));

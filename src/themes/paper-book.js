@@ -3,6 +3,7 @@
 themeEngine.register({
   id: 'paper-book',
   name: '纸书目录',
+  flagAnchor: '.stc-pb-title',
   swatch: ['#9e3a32', '#f7f2e8'],
   renderHeader: ({ prefs }) => `
     <div class="stc-pb-head">

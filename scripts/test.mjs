@@ -83,4 +83,67 @@ const filtered = api.filterItems(
 );
 assert.equal(filtered.map((x) => x.mesId).join(','), '2,1');
 
+// 6. Bookmark-only filter
+const bmFiltered = api.filterItems(
+  [
+    { mesId: 3, tab: '', role: 'ai', isHidden: false, searchText: '3', __bookmarked: true },
+    { mesId: 4, tab: '', role: 'ai', isHidden: false, searchText: '4', __bookmarked: false },
+  ],
+  { query: '', activeTab: '__all__', floorFilter: 'all', sortOrder: 'asc', bookmarkOnly: true }
+);
+assert.equal(bmFiltered.map((x) => x.mesId).join(','), '3');
+
+// 7. Bookmarks / progress / floor-flag probes (stateful sandbox)
+function loadStateSandbox() {
+  const files = ['src/constants.js', 'src/core/bookmarks.js', 'src/core/floor-flags.js'];
+  const src = files
+    .map((rel) => fs.readFileSync(path.join(rootDir, rel), 'utf8').replace(/^\uFEFF/, ''))
+    .join('\n\n');
+  const state = { chatBookmarks: {}, readingProgress: {} };
+  const sandbox = {
+    doc: { querySelectorAll: () => [] },
+    store: {
+      get: () => state,
+      update: (patch) => Object.assign(state, patch),
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${src}\nthis.__x = { toggleChatBookmark, getChatBookmarks, remapChatBookmarks, getReadingProgress, setReadingProgress, registerFloorFlagProvider, collectFloorFlags };`,
+    sandbox
+  );
+  return { api: sandbox.__x, state };
+}
+
+const bm = loadStateSandbox();
+assert.equal(bm.api.toggleChatBookmark('c1', 5), true);
+assert.equal(bm.api.getChatBookmarks('c1').length, 1);
+assert.equal(bm.api.toggleChatBookmark('c1', 5), false);
+assert.equal(bm.api.getChatBookmarks('c1').length, 0);
+
+bm.api.toggleChatBookmark('c1', 2);
+bm.api.toggleChatBookmark('c1', 4);
+bm.api.toggleChatBookmark('c1', 7);
+bm.api.remapChatBookmarks('c1', [3, 5]);
+assert.equal(bm.api.getChatBookmarks('c1').map((e) => e.mesId).join(','), '2,3,5');
+
+bm.api.setReadingProgress('c1', 9);
+assert.equal(bm.api.getReadingProgress('c1').mesId, 9);
+
+// built-in 柏宝绘 probe reads extra.bbiImage[swipeId]
+const flags = bm.api.collectFloorFlags([
+  { swipe_id: 0, extra: { bbiImage: { 0: { h1: [{}] } } } },
+  { swipe_id: 1, extra: { bbiImage: { 0: { h1: [{}] } } } },
+  { swipe_id: 0, extra: {} },
+]);
+assert.equal(Boolean(flags.get(0)?.image), true);
+assert.equal(flags.has(1), false);
+assert.equal(flags.has(2), false);
+
+// pluggable provider
+bm.api.registerFloorFlagProvider({ id: 'probe-x', kind: 'voice', test: ({ msg }) => msg.extra?.voiced === true });
+const flags2 = bm.api.collectFloorFlags([{ extra: { voiced: true } }, {}]);
+assert.equal(Boolean(flags2.get(0)?.voice), true);
+assert.equal(flags2.has(1), false);
+
 console.log('[test] All assertions passed!');

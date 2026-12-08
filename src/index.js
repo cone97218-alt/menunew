@@ -9,6 +9,7 @@ function bindSTEvents() {
   const onChatChange = () => {
     invalidateParseCache();
     invalidateTTCache();
+    invalidateFloorFlagCache();
     findBar.close();
   };
   const events = [
@@ -110,6 +111,13 @@ function bootstrap() {
     setJumpHandler,
     setMarkFocusHandler: (fn) => findBar.setMarkFocusHandler(fn),
     registerTheme: (theme) => themeEngine.register(theme),
+    registerFloorFlag: (provider) => registerFloorFlagProvider(provider),
+    floorFlags: () => listFloorFlagProviders(),
+    bookmark: {
+      toggle: (mesId) => toggleChatBookmark(String(getSTContext()?.chatId || 'default'), mesId),
+      isBookmarked: (mesId) => isChatBookmarked(String(getSTContext()?.chatId || 'default'), mesId),
+      list: () => getChatBookmarks(String(getSTContext()?.chatId || 'default')),
+    },
     checkUpdate: () => checkAndHotReload({ silent: false }),
     dispose: disposeRuntime,
   };

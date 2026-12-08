@@ -3,6 +3,7 @@
 themeEngine.register({
   id: 'jjwxc',
   name: '晋江文学城',
+  flagAnchor: '.stc-jj-summary',
   swatch: ['#259f82', '#ffffff'],
   renderHeader: ({ prefs }) => {
     const isFloors = prefs.viewMode === 'floors';
