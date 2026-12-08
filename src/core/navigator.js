@@ -194,3 +194,95 @@ function scrollToChatEdge(edge) {
     behavior: 'auto',
   });
 }
+
+// === Return-to-origin support ===
+// Snapshot the reader position *before* a search jump. Prefers ST-PageRed's exact
+// position API (message + page/scroll); otherwise falls back to the plain chat scroll
+// offset of the topmost visible message, which survives arbitrary re-layouts.
+function captureViewPosition() {
+  try {
+    const reader = host.STReader;
+    if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled()) {
+      if (typeof reader.getPosition === 'function') {
+        const pos = reader.getPosition();
+        if (pos && pos.mesId != null) return { kind: 'reader', pos };
+      }
+      // 旧版阅读器没有 getPosition：至少记住楼层，返回时跳回该楼
+      if (typeof reader.getStatus === 'function') {
+        const status = reader.getStatus();
+        if (status && status.mesId != null) {
+          const id = Number(status.mesId);
+          if (Number.isFinite(id)) return { kind: 'readerLegacy', mesId: id };
+        }
+      }
+    }
+  } catch {}
+
+  const chatEl = doc.getElementById('chat');
+  if (!chatEl) return null;
+  const chatRect = chatEl.getBoundingClientRect();
+  let topMes = null;
+  const nodes = chatEl.querySelectorAll('.mes');
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) continue;
+    if (rect.bottom <= chatRect.top + 1) continue;
+    const id = parseInt(el.getAttribute('mesid'), 10);
+    if (Number.isNaN(id)) continue;
+    topMes = { mesId: id, offset: rect.top - chatRect.top };
+    break;
+  }
+  return {
+    kind: 'plain',
+    scrollTop: chatEl.scrollTop,
+    mesId: topMes ? topMes.mesId : null,
+    offset: topMes ? topMes.offset : 0,
+  };
+}
+
+async function restoreViewPosition(point) {
+  if (!point) return false;
+
+  if (point.kind === 'readerLegacy') {
+    try {
+      return Boolean(await jumpToMessage(point.mesId));
+    } catch {
+      return false;
+    }
+  }
+
+  if (point.kind === 'reader') {
+    try {
+      const reader = host.STReader;
+      if (reader && typeof reader.isEnabled === 'function' && reader.isEnabled() && typeof reader.restorePosition === 'function') {
+        await ensureMessageLoaded(Number(point.pos.mesId));
+        const ok = await reader.restorePosition(point.pos);
+        if (ok) return true;
+      }
+    } catch (e) {
+      console.warn('[ST-Catalog] restore reading position failed:', e);
+    }
+    // 阅读器已关闭或恢复失败：至少跳回原来那一楼
+    try {
+      return Boolean(await jumpToMessage(point.pos.mesId));
+    } catch {
+      return false;
+    }
+  }
+
+  const chatEl = doc.getElementById('chat');
+  if (!chatEl) return false;
+  if (point.mesId != null) {
+    const mes = await ensureMessageLoaded(Number(point.mesId));
+    if (mes) {
+      const chatRect = chatEl.getBoundingClientRect();
+      const rect = mes.getBoundingClientRect();
+      const delta = (rect.top - chatRect.top) - Number(point.offset || 0);
+      if (Number.isFinite(delta) && Math.abs(delta) > 2) chatEl.scrollTop += delta;
+      return true;
+    }
+  }
+  chatEl.scrollTop = Number(point.scrollTop) || 0;
+  return true;
+}

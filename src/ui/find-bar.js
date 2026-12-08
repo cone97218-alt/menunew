@@ -9,6 +9,8 @@ const findBar = (() => {
   let markedMarks = [];
   let onReopenCatalog = null;
   let customMarkFocusHandler = null;
+  // 定位前的位置快照，用于「回到原处」
+  let returnPoint = null;
 
   function setMarkFocusHandler(fn) {
     customMarkFocusHandler = typeof fn === 'function' ? fn : null;
@@ -160,6 +162,25 @@ const findBar = (() => {
     }
   }
 
+  function syncReturnBtn() {
+    if (!barEl) return;
+    const btn = barEl.querySelector('[data-fb-act="return"]');
+    if (btn) btn.style.display = returnPoint ? '' : 'none';
+  }
+
+  async function returnToOrigin() {
+    if (!returnPoint) return;
+    const point = returnPoint;
+    clearDomHighlights();
+    const ok = await restoreViewPosition(point);
+    if (!ok) {
+      notify('warning', '无法回到定位前的位置，该楼层可能已不在当前聊天中');
+      return;
+    }
+    close();
+    notify('success', '已回到定位前的位置');
+  }
+
   function ensureBar() {
     if (barEl && doc.body.contains(barEl)) return barEl;
     barEl = doc.createElement('div');
@@ -171,6 +192,7 @@ const findBar = (() => {
       <span class="stc-fb-sep"></span>
       <button type="button" class="stc-fb-btn" data-fb-act="prev" title="上一处"><i class="fa-solid fa-chevron-up"></i></button>
       <button type="button" class="stc-fb-btn" data-fb-act="next" title="下一处"><i class="fa-solid fa-chevron-down"></i></button>
+      <button type="button" class="stc-fb-btn" data-fb-act="return" title="回到定位前的位置"><i class="fa-solid fa-rotate-left"></i></button>
       <button type="button" class="stc-fb-btn stc-fb-toc" data-fb-act="toc" title="返回目录"><i class="fa-solid fa-bars"></i></button>
       <button type="button" class="stc-fb-btn" data-fb-act="close" title="关闭查找"><i class="fa-solid fa-xmark"></i></button>
     `;
@@ -179,7 +201,7 @@ const findBar = (() => {
       barEl.addEventListener(evt, (e) => e.stopPropagation(), { signal: lifecycle.signal });
     });
 
-    barEl.addEventListener('click', (e) => {
+    barEl.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-fb-act]');
       if (!btn) return;
       const act = btn.dataset.fbAct;
@@ -189,6 +211,8 @@ const findBar = (() => {
       } else if (act === 'next' && entries.length > 0) {
         cursor = (cursor + 1) % entries.length;
         focusCurrent();
+      } else if (act === 'return') {
+        await returnToOrigin();
       } else if (act === 'toc') {
         const reopen = onReopenCatalog;
         if (typeof reopen === 'function') reopen();
@@ -206,6 +230,8 @@ const findBar = (() => {
     if (!q) return;
     onReopenCatalog = reopenCatalog || null;
     activeQuery = q;
+    // 记录“定位前”的位置（每次新搜索都重新记录）
+    returnPoint = captureViewPosition();
     entries = buildEntriesFromItems(items, q);
     if (entries.length === 0) {
       entries = [{ mesId: Number(targetMesId), occInMes: 0, charIndex: targetCharIndex, totalLength: 0 }];
@@ -225,6 +251,7 @@ const findBar = (() => {
     cursor = bestIdx;
 
     ensureBar();
+    syncReturnBtn();
     themeEngine.syncFindBar(barEl, store.get());
     barEl.classList.add('is-open');
     await focusCurrent();
@@ -235,6 +262,7 @@ const findBar = (() => {
     activeQuery = '';
     entries = [];
     cursor = -1;
+    returnPoint = null;
     if (barEl) {
       barEl.remove();
       barEl = null;
