@@ -59,30 +59,59 @@ async function deleteMessagesBatch(targetIds) {
   return deleteSet.size;
 }
 
+// ST's hideChatMessageRange() runs a jQuery lookup per message AND calls
+// saveChatConditional() at the end of every contiguous run — selecting 100 floors
+// meant 100 selector walks plus one full chat serialisation per run. We already
+// have ctx.chat, so do one pass, one DOM write and one save.
 async function setMessagesHiddenBatch(targetIds, unhide) {
   if (!targetIds || targetIds.length === 0) return 0;
-  const sorted = Array.from(new Set(targetIds)).sort((a, b) => a - b);
-  const chatsMod = await importST('/scripts/chats.js');
 
-  if (chatsMod && typeof chatsMod.hideChatMessageRange === 'function') {
-    let start = sorted[0];
-    let prev = sorted[0];
-    for (let i = 1; i <= sorted.length; i++) {
-      const cur = sorted[i];
-      if (cur === prev + 1) {
-        prev = cur;
-      } else {
-        await chatsMod.hideChatMessageRange(start, prev, unhide);
-        start = cur;
-        prev = cur;
-      }
+  const ctx = getSTContext();
+  const chat = ctx?.chat;
+  if (!chat || !chat.length) return 0;
+
+  const hide = !unhide;
+  const ids = Array.from(new Set(targetIds.map(Number)))
+    .filter((id) => !Number.isNaN(id) && id >= 0 && id < chat.length);
+  if (!ids.length) return 0;
+
+  const chatEl = doc.getElementById('chat');
+  let changed = 0;
+
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    const msg = chat[id];
+    if (!msg) continue;
+    if (Boolean(msg.is_system) === hide) continue;
+    msg.is_system = hide;
+    changed++;
+    if (chatEl) {
+      const el = chatEl.querySelector(`.mes[mesid="${id}"]`);
+      if (el) el.setAttribute('is_system', String(hide));
     }
-    invalidateParseCache();
-    return sorted.length;
   }
 
-  notify('error', '无法调用隐藏接口');
-  return 0;
+  if (changed === 0) return 0;
+
+  // Same side effect ST performs once per call, minus the per-run save.
+  const scriptMod = await importST('/script.js');
+  if (scriptMod && typeof scriptMod.refreshSwipeButtons === 'function') {
+    try { scriptMod.refreshSwipeButtons(); } catch {}
+  }
+
+  // Keep ST's own save semantics (it no-ops while generating); only the per-run
+  // repetition was the problem.
+  const chatsMod = await importST('/scripts/chats.js');
+  if (chatsMod && typeof chatsMod.saveChatConditional === 'function') {
+    try { await chatsMod.saveChatConditional(); } catch {}
+  } else if (typeof ctx.saveChat === 'function') {
+    try { await ctx.saveChat(); } catch {}
+  }
+
+  // Patch the parsed index in place; a full reparse would re-run the regex word
+  // counter over every message in the chat for what is a boolean flip.
+  if (!patchCachedHiddenState(ids, hide)) invalidateParseCache();
+  return changed;
 }
 
 async function setMessagesTabBatch(targetIds, tabName) {

@@ -119,6 +119,11 @@ function bootstrap() {
       list: () => getChatBookmarks(String(getSTContext()?.chatId || 'default')),
     },
     checkUpdate: () => checkAndHotReload({ silent: false }),
+    profile: (on = true) => {
+      stcPerf.enabled = Boolean(on);
+      console.log(`[ST-Catalog] profiling ${stcPerf.enabled ? 'on' : 'off'}`);
+      return stcPerf.enabled;
+    },
     dispose: disposeRuntime,
   };
 

@@ -10,6 +10,36 @@ function invalidateParseCache() {
   _parseCache.data = null;
 }
 
+// Hiding/unhiding only flips is_system — nothing about titles, text or counts
+// changes, so the parsed index can be patched instead of thrown away and rebuilt.
+function patchCachedHiddenState(ids, hide) {
+  const data = _parseCache.data;
+  if (!data) return false;
+  const set = new Set(Array.from(ids, Number).filter((n) => !Number.isNaN(n)));
+
+  if (Array.isArray(data.floorItems)) {
+    for (let i = 0; i < data.floorItems.length; i++) {
+      const it = data.floorItems[i];
+      if (set.has(it.mesId)) it.isHidden = hide;
+    }
+  }
+  if (Array.isArray(data.catalogItems)) {
+    for (let i = 0; i < data.catalogItems.length; i++) {
+      const it = data.catalogItems[i];
+      if (set.has(it.mesId)) {
+        it.isHidden = hide;
+        continue;
+      }
+      if (it.endMesId > it.mesId) {
+        for (let k = it.mesId + 1; k <= it.endMesId; k++) {
+          if (set.has(k)) { it.isHidden = hide; break; }
+        }
+      }
+    }
+  }
+  return true;
+}
+
 function isToolCallMessage(msg) {
   if (!msg) return false;
   if (Array.isArray(msg.extra?.tool_invocations) && msg.extra.tool_invocations.length > 0) return true;

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build c677d65c | 2026-12-08T16:26:29.746Z
+// ST-Catalog Bundle | build 5cd1262c | 2026-12-08T16:30:43.233Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'c677d65c';
+  const BUILD_HASH = '5cd1262c';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -231,8 +231,25 @@ function stopOverlayBubble(el) {
   });
 }
 
-function fetchTextWithTimeout(url, timeoutMs = 6000) {
-  return new Promise((resolve, reject) => {
+// Opt-in timing: window.STCatalog.profile(true) turns these into console lines,
+// so a slow interaction can be attributed to a specific stage instead of guessed at.
+const stcPerf = {
+  enabled: false,
+  now() {
+    try {
+      return (host.performance || performance).now();
+    } catch {
+      return Date.now();
+    }
+  },
+  log(label, start, extra) {
+    if (!stcPerf.enabled) return;
+    const ms = (stcPerf.now() - start).toFixed(1);
+    console.log(`[ST-Catalog perf] ${label} ${ms}ms`, extra == null ? '' : extra);
+  },
+};
+
+function fetchTextWithTimeout(url, timeoutMs = 6000) {  return new Promise((resolve, reject) => {
     let settled = false;
     const timer = host.setTimeout(() => {
       if (settled) return;
@@ -4312,6 +4329,36 @@ function invalidateParseCache() {
   _parseCache.data = null;
 }
 
+// Hiding/unhiding only flips is_system — nothing about titles, text or counts
+// changes, so the parsed index can be patched instead of thrown away and rebuilt.
+function patchCachedHiddenState(ids, hide) {
+  const data = _parseCache.data;
+  if (!data) return false;
+  const set = new Set(Array.from(ids, Number).filter((n) => !Number.isNaN(n)));
+
+  if (Array.isArray(data.floorItems)) {
+    for (let i = 0; i < data.floorItems.length; i++) {
+      const it = data.floorItems[i];
+      if (set.has(it.mesId)) it.isHidden = hide;
+    }
+  }
+  if (Array.isArray(data.catalogItems)) {
+    for (let i = 0; i < data.catalogItems.length; i++) {
+      const it = data.catalogItems[i];
+      if (set.has(it.mesId)) {
+        it.isHidden = hide;
+        continue;
+      }
+      if (it.endMesId > it.mesId) {
+        for (let k = it.mesId + 1; k <= it.endMesId; k++) {
+          if (set.has(k)) { it.isHidden = hide; break; }
+        }
+      }
+    }
+  }
+  return true;
+}
+
 function isToolCallMessage(msg) {
   if (!msg) return false;
   if (Array.isArray(msg.extra?.tool_invocations) && msg.extra.tool_invocations.length > 0) return true;
@@ -5445,30 +5492,59 @@ async function deleteMessagesBatch(targetIds) {
   return deleteSet.size;
 }
 
+// ST's hideChatMessageRange() runs a jQuery lookup per message AND calls
+// saveChatConditional() at the end of every contiguous run — selecting 100 floors
+// meant 100 selector walks plus one full chat serialisation per run. We already
+// have ctx.chat, so do one pass, one DOM write and one save.
 async function setMessagesHiddenBatch(targetIds, unhide) {
   if (!targetIds || targetIds.length === 0) return 0;
-  const sorted = Array.from(new Set(targetIds)).sort((a, b) => a - b);
-  const chatsMod = await importST('/scripts/chats.js');
 
-  if (chatsMod && typeof chatsMod.hideChatMessageRange === 'function') {
-    let start = sorted[0];
-    let prev = sorted[0];
-    for (let i = 1; i <= sorted.length; i++) {
-      const cur = sorted[i];
-      if (cur === prev + 1) {
-        prev = cur;
-      } else {
-        await chatsMod.hideChatMessageRange(start, prev, unhide);
-        start = cur;
-        prev = cur;
-      }
+  const ctx = getSTContext();
+  const chat = ctx?.chat;
+  if (!chat || !chat.length) return 0;
+
+  const hide = !unhide;
+  const ids = Array.from(new Set(targetIds.map(Number)))
+    .filter((id) => !Number.isNaN(id) && id >= 0 && id < chat.length);
+  if (!ids.length) return 0;
+
+  const chatEl = doc.getElementById('chat');
+  let changed = 0;
+
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i];
+    const msg = chat[id];
+    if (!msg) continue;
+    if (Boolean(msg.is_system) === hide) continue;
+    msg.is_system = hide;
+    changed++;
+    if (chatEl) {
+      const el = chatEl.querySelector(`.mes[mesid="${id}"]`);
+      if (el) el.setAttribute('is_system', String(hide));
     }
-    invalidateParseCache();
-    return sorted.length;
   }
 
-  notify('error', '无法调用隐藏接口');
-  return 0;
+  if (changed === 0) return 0;
+
+  // Same side effect ST performs once per call, minus the per-run save.
+  const scriptMod = await importST('/script.js');
+  if (scriptMod && typeof scriptMod.refreshSwipeButtons === 'function') {
+    try { scriptMod.refreshSwipeButtons(); } catch {}
+  }
+
+  // Keep ST's own save semantics (it no-ops while generating); only the per-run
+  // repetition was the problem.
+  const chatsMod = await importST('/scripts/chats.js');
+  if (chatsMod && typeof chatsMod.saveChatConditional === 'function') {
+    try { await chatsMod.saveChatConditional(); } catch {}
+  } else if (typeof ctx.saveChat === 'function') {
+    try { await ctx.saveChat(); } catch {}
+  }
+
+  // Patch the parsed index in place; a full reparse would re-run the regex word
+  // counter over every message in the chat for what is a boolean flip.
+  if (!patchCachedHiddenState(ids, hide)) invalidateParseCache();
+  return changed;
 }
 
 async function setMessagesTabBatch(targetIds, tabName) {
@@ -8958,10 +9034,12 @@ const catalogPanel = (() => {
 
   function renderList({ preserveScroll = false, scrollToCurrent = false } = {}) {
     if (!rootEl) return;
+    const tStart = stcPerf.now();
     const ctx = getSTContext();
     const prefs = store.get();
     const theme = themeEngine.get(prefs.themeId);
     cachedIndex = buildChatIndex(ctx, prefs);
+    stcPerf.log('buildChatIndex', tStart, `${ctx?.chat?.length || 0} msgs`);
 
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
     const chatId = String(ctx?.chatId || 'default');
@@ -9068,6 +9146,7 @@ const catalogPanel = (() => {
         const restored = anchor ? restoreListAnchor(anchor) : false;
         if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
         else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
+        stcPerf.log('renderList', tStart, `${total} rows`);
       }
     };
 
@@ -9530,11 +9609,15 @@ const catalogPanel = (() => {
       if (op === 'tab') {
         await pickTabForIds(ids);
       } else if (op === 'hide') {
+        const tOp = stcPerf.now();
         const n = await setMessagesHiddenBatch(ids, false);
+        stcPerf.log('hideBatch', tOp, `${n}/${ids.length}`);
         if (n > 0) notify('success', `已隐藏 ${n} 条`);
         renderList({ preserveScroll: true });
       } else if (op === 'show') {
+        const tOp = stcPerf.now();
         const n = await setMessagesHiddenBatch(ids, true);
+        stcPerf.log('unhideBatch', tOp, `${n}/${ids.length}`);
         if (n > 0) notify('success', `已显示 ${n} 条`);
         renderList({ preserveScroll: true });
       } else if (op === 'delete') {
@@ -9932,6 +10015,11 @@ function bootstrap() {
       list: () => getChatBookmarks(String(getSTContext()?.chatId || 'default')),
     },
     checkUpdate: () => checkAndHotReload({ silent: false }),
+    profile: (on = true) => {
+      stcPerf.enabled = Boolean(on);
+      console.log(`[ST-Catalog] profiling ${stcPerf.enabled ? 'on' : 'off'}`);
+      return stcPerf.enabled;
+    },
     dispose: disposeRuntime,
   };
 

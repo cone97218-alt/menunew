@@ -596,10 +596,12 @@ const catalogPanel = (() => {
 
   function renderList({ preserveScroll = false, scrollToCurrent = false } = {}) {
     if (!rootEl) return;
+    const tStart = stcPerf.now();
     const ctx = getSTContext();
     const prefs = store.get();
     const theme = themeEngine.get(prefs.themeId);
     cachedIndex = buildChatIndex(ctx, prefs);
+    stcPerf.log('buildChatIndex', tStart, `${ctx?.chat?.length || 0} msgs`);
 
     const source = prefs.viewMode === 'floors' ? cachedIndex.floorItems : cachedIndex.catalogItems;
     const chatId = String(ctx?.chatId || 'default');
@@ -706,6 +708,7 @@ const catalogPanel = (() => {
         const restored = anchor ? restoreListAnchor(anchor) : false;
         if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
         else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
+        stcPerf.log('renderList', tStart, `${total} rows`);
       }
     };
 
@@ -1168,11 +1171,15 @@ const catalogPanel = (() => {
       if (op === 'tab') {
         await pickTabForIds(ids);
       } else if (op === 'hide') {
+        const tOp = stcPerf.now();
         const n = await setMessagesHiddenBatch(ids, false);
+        stcPerf.log('hideBatch', tOp, `${n}/${ids.length}`);
         if (n > 0) notify('success', `已隐藏 ${n} 条`);
         renderList({ preserveScroll: true });
       } else if (op === 'show') {
+        const tOp = stcPerf.now();
         const n = await setMessagesHiddenBatch(ids, true);
+        stcPerf.log('unhideBatch', tOp, `${n}/${ids.length}`);
         if (n > 0) notify('success', `已显示 ${n} 条`);
         renderList({ preserveScroll: true });
       } else if (op === 'delete') {

@@ -141,8 +141,25 @@ function stopOverlayBubble(el) {
   });
 }
 
-function fetchTextWithTimeout(url, timeoutMs = 6000) {
-  return new Promise((resolve, reject) => {
+// Opt-in timing: window.STCatalog.profile(true) turns these into console lines,
+// so a slow interaction can be attributed to a specific stage instead of guessed at.
+const stcPerf = {
+  enabled: false,
+  now() {
+    try {
+      return (host.performance || performance).now();
+    } catch {
+      return Date.now();
+    }
+  },
+  log(label, start, extra) {
+    if (!stcPerf.enabled) return;
+    const ms = (stcPerf.now() - start).toFixed(1);
+    console.log(`[ST-Catalog perf] ${label} ${ms}ms`, extra == null ? '' : extra);
+  },
+};
+
+function fetchTextWithTimeout(url, timeoutMs = 6000) {  return new Promise((resolve, reject) => {
     let settled = false;
     const timer = host.setTimeout(() => {
       if (settled) return;
