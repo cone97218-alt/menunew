@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build dc522c1b | 2026-12-08T16:16:36.748Z
+// ST-Catalog Bundle | build f4bc25b2 | 2026-12-08T16:23:05.980Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'dc522c1b';
+  const BUILD_HASH = 'f4bc25b2';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -51,7 +51,7 @@ const DEFAULT_PREFS = {
   density: 'card',            // 'card' | 'compact'
   windowMode: 'modal',        // 'modal' | 'fullscreen'
   sortOrder: 'asc',           // 'asc' | 'desc'
-  scrollAnchor: 'upper',      // 'top' | 'upper' | 'center' | 'lower' — where the current floor lands on open
+  scrollAnchor: 30,           // percent of viewport height where the current floor lands on open
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
@@ -74,6 +74,18 @@ const DEFAULT_PREFS = {
 };
 
 const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));
+
+// Anchor prefs used to be words ('top' | 'upper' | 'center' | 'lower'); keep old
+// installs working by mapping them to the newer percentage value.
+const ANCHOR_LEGACY = { top: 0, upper: 30, center: 50, lower: 72 };
+
+function normalizeAnchorPercent(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.min(70, Math.max(0, Math.round(value)));
+  }
+  if (typeof value === 'string' && value in ANCHOR_LEGACY) return ANCHOR_LEGACY[value];
+  return 30;
+}
 
 // === src/host.js ===
 // Host iframe bridge, lifecycle cleanup registry, and ST ESM dynamic loader
@@ -6347,20 +6359,22 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-tool-n {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 3px;
-  border-radius: 7px;
-  background: var(--stc-solid);
-  color: var(--stc-solid-ink);
-  font-size: 8.5px;
+  top: -2px;
+  right: -3px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 9px;
   font-weight: 700;
-  line-height: 13px;
-  text-align: center;
+  line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
+#${ROOT_ID} .stc-tool.is-on .stc-tool-n {
+  color: var(--stc-accent);
 }
 
 #${ROOT_ID} .stc-tool-resume {
@@ -6376,6 +6390,94 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-tool.is-clear:hover {
   border-color: var(--stc-line-strong);
+}
+
+/* Bookmark note line (only on bookmarked rows) */
+#${ROOT_ID} .stc-bm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--stc-accent) 7%, transparent);
+  color: var(--stc-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#${ROOT_ID} .stc-bm-note i {
+  font-size: 9px;
+  margin-top: 2px;
+  color: var(--stc-accent);
+  flex-shrink: 0;
+}
+
+#${ROOT_ID} .stc-bm-note span {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* Anchor slider in the settings drawer */
+#${ROOT_ID} .stc-anchor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+#${ROOT_ID} .stc-range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 110px;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#${ROOT_ID} .stc-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--stc-line-strong);
+}
+
+#${ROOT_ID} .stc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--stc-accent);
+  border: 2px solid var(--stc-drawer-bg);
+}
+
+#${ROOT_ID} .stc-range::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--stc-line-strong);
+}
+
+#${ROOT_ID} .stc-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--stc-accent);
+  border: 2px solid var(--stc-drawer-bg);
+}
+
+#${ROOT_ID} .stc-range-val {
+  min-width: 32px;
+  text-align: right;
+  font-family: var(--stc-mono);
+  font-size: 11px;
+  color: var(--stc-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Per-skin placement voices for the floor markers */
@@ -7949,12 +8051,7 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'dark', label: '深色' },
   ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
 
-  const anchorBtns = [
-    { id: 'top', label: '顶部' },
-    { id: 'upper', label: '中上' },
-    { id: 'center', label: '居中' },
-    { id: 'lower', label: '偏下' },
-  ].map((a) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.scrollAnchor || 'upper') === a.id ? 'is-active' : ''}" data-anchor="${a.id}">${a.label}</button>`).join('');
+  const anchorPct = normalizeAnchorPercent(prefs.scrollAnchor);
 
   const skinCards = themeEngine.list().map((t) => {
     const active = (prefs.themeId || 'smart-default') === t.id;
@@ -8012,7 +8109,10 @@ function buildSettingsDrawerHtml(prefs) {
         </div>
         <div class="stc-setting-row">
           <span class="stc-setting-label">定位位置</span>
-          <div class="stc-chip-group">${anchorBtns}</div>
+          <div class="stc-anchor-row">
+            <input type="range" class="stc-range" data-anchor-range min="0" max="70" step="5" value="${anchorPct}" />
+            <span class="stc-range-val" data-anchor-val>${anchorPct}%</span>
+          </div>
         </div>
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
         ${switchRow('showFloorFlags', '楼层标记', prefs.showFloorFlags !== false)}
@@ -8177,16 +8277,6 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       return;
     }
 
-    const anchorBtn = e.target.closest('button[data-anchor]');
-    if (anchorBtn) {
-      store.update({ scrollAnchor: anchorBtn.dataset.anchor });
-      drawerEl.querySelectorAll('button[data-anchor]').forEach((b) => {
-        b.classList.toggle('is-active', b === anchorBtn);
-      });
-      if (typeof callbacks.onAnchorChanged === 'function') callbacks.onAnchorChanged();
-      return;
-    }
-
     const tabAct = e.target.closest('button[data-tab-act]');
     if (tabAct) {
       if (tabAct.dataset.tabAct === 'add') {
@@ -8227,6 +8317,17 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
   });
 
   drawerEl.addEventListener('input', (e) => {
+    const anchorInput = e.target.closest('[data-anchor-range]');
+    if (anchorInput) {
+      const pct = normalizeAnchorPercent(Number(anchorInput.value));
+      const label = drawerEl.querySelector('[data-anchor-val]');
+      if (label) label.textContent = `${pct}%`;
+      store.update({ scrollAnchor: pct });
+      // Live preview: the list behind the drawer follows the slider.
+      if (typeof callbacks.onAnchorChanged === 'function') callbacks.onAnchorChanged(pct);
+      return;
+    }
+
     const regexInput = e.target.closest('[data-regex-input]');
     const wcExInput = e.target.closest('[data-wc-exclude]');
     const wcInInput = e.target.closest('[data-wc-include]');
@@ -8285,8 +8386,6 @@ const catalogPanel = (() => {
   let dockRaf = 0;
 
   const CHUNK_SIZE = 120;
-  // Where the current floor lands inside the list on open (fraction of viewport height)
-  const SCROLL_RATIOS = { top: 0, upper: 0.3, center: 0.5, lower: 0.72 };
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -8686,7 +8785,7 @@ const catalogPanel = (() => {
       && Number(progress.mesId) !== Number(currentMesId)
       && !resumeDismissed;
     const resume = showResume
-      ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i></button>`
+      ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i><b class="stc-tool-n">${progress.mesId}</b></button>`
       : '';
 
     const clear = Object.values(activeFilters).some(Boolean)
@@ -8714,7 +8813,14 @@ const catalogPanel = (() => {
   // decides where they sit and how they look.
   function buildMarksHtml(item) {
     const marks = [];
-    if (item.__bookmarked) marks.push({ kind: 'bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
+    if (item.__bookmarked) {
+      const note = String(item.__bmNote || '').trim();
+      marks.push({
+        kind: 'bm',
+        icon: 'fa-solid fa-bookmark',
+        title: note ? `书签 · ${note}` : '已加书签',
+      });
+    }
     const f = item.__flags;
     if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
@@ -8726,6 +8832,18 @@ const catalogPanel = (() => {
 
   // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
   // produced, so no theme needs to know about bookmarks or extension badges.
+  // The bookmark note finally has a home: a quiet line under the title, inside the
+  // row body every skin already provides.
+  function appendBookmarkNote(row, item) {
+    const note = String(item.__bmNote || '').trim();
+    if (!note) return;
+    const body = row.querySelector('.stc-row-body') || row;
+    body.insertAdjacentHTML(
+      'beforeend',
+      `<div class="stc-bm-note"><i class="fa-solid fa-bookmark"></i><span>${escapeHtml(note)}</span></div>`
+    );
+  }
+
   function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
     prefsNow = prefsNow || store.get();
     const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
@@ -8793,6 +8911,7 @@ const catalogPanel = (() => {
         charMeta: currentChar,
         marksHtml: marksHtml,
       });
+      appendBookmarkNote(row, item);
       return row;
     }
 
@@ -8827,6 +8946,7 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
+    appendBookmarkNote(row, item);
     return row;
   }
 
@@ -8857,6 +8977,7 @@ const catalogPanel = (() => {
       }
       it.__bookmarked = marked;
       it.__flags = floorFlags.get(it.mesId) || null;
+      it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
     }
 
     const baseItems = filterItems(source, {
@@ -8908,7 +9029,7 @@ const catalogPanel = (() => {
     const q = searchQuery.trim();
     const total = renderedItems.length;
     const density = prefs.density || 'card';
-    const ratio = SCROLL_RATIOS[prefs.scrollAnchor] ?? SCROLL_RATIOS.upper;
+    const ratio = normalizeAnchorPercent(prefs.scrollAnchor) / 100;
     let anchorRestored = false;
     let positioned = false;
 
@@ -9434,7 +9555,10 @@ const catalogPanel = (() => {
       closeDrawer,
       onDataChanged: () => renderList({ preserveScroll: true }),
       onThemeChanged: () => renderList({ preserveScroll: true }),
-      onAnchorChanged: () => renderList({ scrollToCurrent: true }),
+      onAnchorChanged: (pct) => {
+        anchorUserScrolled = false;
+        if (currentMesId != null) anchorToCurrent(normalizeAnchorPercent(pct) / 100);
+      },
       onEntryChanged: () => syncHostEntries(),
       onCreateTab: handleCreateTab,
       onPruneEmptyTabs: handlePruneEmptyTabs,

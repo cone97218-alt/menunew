@@ -45,7 +45,7 @@ const DEFAULT_PREFS = {
   density: 'card',            // 'card' | 'compact'
   windowMode: 'modal',        // 'modal' | 'fullscreen'
   sortOrder: 'asc',           // 'asc' | 'desc'
-  scrollAnchor: 'upper',      // 'top' | 'upper' | 'center' | 'lower' — where the current floor lands on open
+  scrollAnchor: 30,           // percent of viewport height where the current floor lands on open
   themeId: 'smart-default',   // extensible theme registry ID
   colorMode: 'auto',          // 'auto' | 'light' | 'dark'
   customRegex: '',
@@ -68,3 +68,15 @@ const DEFAULT_PREFS = {
 };
 
 const PERSIST_KEYS = new Set(Object.keys(DEFAULT_PREFS));
+
+// Anchor prefs used to be words ('top' | 'upper' | 'center' | 'lower'); keep old
+// installs working by mapping them to the newer percentage value.
+const ANCHOR_LEGACY = { top: 0, upper: 30, center: 50, lower: 72 };
+
+function normalizeAnchorPercent(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.min(70, Math.max(0, Math.round(value)));
+  }
+  if (typeof value === 'string' && value in ANCHOR_LEGACY) return ANCHOR_LEGACY[value];
+  return 30;
+}

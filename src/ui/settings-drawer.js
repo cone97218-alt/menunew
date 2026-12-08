@@ -58,12 +58,7 @@ function buildSettingsDrawerHtml(prefs) {
     { id: 'dark', label: '深色' },
   ].map((c) => `<button type="button" class="stc-btn stc-btn-xs ${prefs.colorMode === c.id ? 'is-active' : ''}" data-color="${c.id}">${c.label}</button>`).join('');
 
-  const anchorBtns = [
-    { id: 'top', label: '顶部' },
-    { id: 'upper', label: '中上' },
-    { id: 'center', label: '居中' },
-    { id: 'lower', label: '偏下' },
-  ].map((a) => `<button type="button" class="stc-btn stc-btn-xs ${(prefs.scrollAnchor || 'upper') === a.id ? 'is-active' : ''}" data-anchor="${a.id}">${a.label}</button>`).join('');
+  const anchorPct = normalizeAnchorPercent(prefs.scrollAnchor);
 
   const skinCards = themeEngine.list().map((t) => {
     const active = (prefs.themeId || 'smart-default') === t.id;
@@ -121,7 +116,10 @@ function buildSettingsDrawerHtml(prefs) {
         </div>
         <div class="stc-setting-row">
           <span class="stc-setting-label">定位位置</span>
-          <div class="stc-chip-group">${anchorBtns}</div>
+          <div class="stc-anchor-row">
+            <input type="range" class="stc-range" data-anchor-range min="0" max="70" step="5" value="${anchorPct}" />
+            <span class="stc-range-val" data-anchor-val>${anchorPct}%</span>
+          </div>
         </div>
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
         ${switchRow('showFloorFlags', '楼层标记', prefs.showFloorFlags !== false)}
@@ -286,16 +284,6 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
       return;
     }
 
-    const anchorBtn = e.target.closest('button[data-anchor]');
-    if (anchorBtn) {
-      store.update({ scrollAnchor: anchorBtn.dataset.anchor });
-      drawerEl.querySelectorAll('button[data-anchor]').forEach((b) => {
-        b.classList.toggle('is-active', b === anchorBtn);
-      });
-      if (typeof callbacks.onAnchorChanged === 'function') callbacks.onAnchorChanged();
-      return;
-    }
-
     const tabAct = e.target.closest('button[data-tab-act]');
     if (tabAct) {
       if (tabAct.dataset.tabAct === 'add') {
@@ -336,6 +324,17 @@ function bindSettingsDrawerEvents(drawerEl, callbacks) {
   });
 
   drawerEl.addEventListener('input', (e) => {
+    const anchorInput = e.target.closest('[data-anchor-range]');
+    if (anchorInput) {
+      const pct = normalizeAnchorPercent(Number(anchorInput.value));
+      const label = drawerEl.querySelector('[data-anchor-val]');
+      if (label) label.textContent = `${pct}%`;
+      store.update({ scrollAnchor: pct });
+      // Live preview: the list behind the drawer follows the slider.
+      if (typeof callbacks.onAnchorChanged === 'function') callbacks.onAnchorChanged(pct);
+      return;
+    }
+
     const regexInput = e.target.closest('[data-regex-input]');
     const wcExInput = e.target.closest('[data-wc-exclude]');
     const wcInInput = e.target.closest('[data-wc-include]');

@@ -701,20 +701,22 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-tool-n {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 13px;
-  height: 13px;
-  padding: 0 3px;
-  border-radius: 7px;
-  background: var(--stc-solid);
-  color: var(--stc-solid-ink);
-  font-size: 8.5px;
+  top: -2px;
+  right: -3px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 9px;
   font-weight: 700;
-  line-height: 13px;
-  text-align: center;
+  line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
+}
+
+#${ROOT_ID} .stc-tool.is-on .stc-tool-n {
+  color: var(--stc-accent);
 }
 
 #${ROOT_ID} .stc-tool-resume {
@@ -730,6 +732,94 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-tool.is-clear:hover {
   border-color: var(--stc-line-strong);
+}
+
+/* Bookmark note line (only on bookmarked rows) */
+#${ROOT_ID} .stc-bm-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--stc-accent) 7%, transparent);
+  color: var(--stc-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#${ROOT_ID} .stc-bm-note i {
+  font-size: 9px;
+  margin-top: 2px;
+  color: var(--stc-accent);
+  flex-shrink: 0;
+}
+
+#${ROOT_ID} .stc-bm-note span {
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+/* Anchor slider in the settings drawer */
+#${ROOT_ID} .stc-anchor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+#${ROOT_ID} .stc-range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 110px;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#${ROOT_ID} .stc-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--stc-line-strong);
+}
+
+#${ROOT_ID} .stc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--stc-accent);
+  border: 2px solid var(--stc-drawer-bg);
+}
+
+#${ROOT_ID} .stc-range::-moz-range-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--stc-line-strong);
+}
+
+#${ROOT_ID} .stc-range::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--stc-accent);
+  border: 2px solid var(--stc-drawer-bg);
+}
+
+#${ROOT_ID} .stc-range-val {
+  min-width: 32px;
+  text-align: right;
+  font-family: var(--stc-mono);
+  font-size: 11px;
+  color: var(--stc-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Per-skin placement voices for the floor markers */

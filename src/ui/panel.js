@@ -30,8 +30,6 @@ const catalogPanel = (() => {
   let dockRaf = 0;
 
   const CHUNK_SIZE = 120;
-  // Where the current floor lands inside the list on open (fraction of viewport height)
-  const SCROLL_RATIOS = { top: 0, upper: 0.3, center: 0.5, lower: 0.72 };
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -431,7 +429,7 @@ const catalogPanel = (() => {
       && Number(progress.mesId) !== Number(currentMesId)
       && !resumeDismissed;
     const resume = showResume
-      ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i></button>`
+      ? `<button type="button" class="stc-tool stc-tool-resume" data-resume="${progress.mesId}" title="上次读到 #${progress.mesId}"><i class="fa-solid fa-clock-rotate-left"></i><b class="stc-tool-n">${progress.mesId}</b></button>`
       : '';
 
     const clear = Object.values(activeFilters).some(Boolean)
@@ -459,7 +457,14 @@ const catalogPanel = (() => {
   // decides where they sit and how they look.
   function buildMarksHtml(item) {
     const marks = [];
-    if (item.__bookmarked) marks.push({ kind: 'bm', icon: 'fa-solid fa-bookmark', title: '已加书签' });
+    if (item.__bookmarked) {
+      const note = String(item.__bmNote || '').trim();
+      marks.push({
+        kind: 'bm',
+        icon: 'fa-solid fa-bookmark',
+        title: note ? `书签 · ${note}` : '已加书签',
+      });
+    }
     const f = item.__flags;
     if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
@@ -471,6 +476,18 @@ const catalogPanel = (() => {
 
   // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
   // produced, so no theme needs to know about bookmarks or extension badges.
+  // The bookmark note finally has a home: a quiet line under the title, inside the
+  // row body every skin already provides.
+  function appendBookmarkNote(row, item) {
+    const note = String(item.__bmNote || '').trim();
+    if (!note) return;
+    const body = row.querySelector('.stc-row-body') || row;
+    body.insertAdjacentHTML(
+      'beforeend',
+      `<div class="stc-bm-note"><i class="fa-solid fa-bookmark"></i><span>${escapeHtml(note)}</span></div>`
+    );
+  }
+
   function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
     prefsNow = prefsNow || store.get();
     const showHiddenMark = Boolean(item.isHidden) && (item.kind === 'floor' || prefsNow.showHiddenInCatalog !== false);
@@ -538,6 +555,7 @@ const catalogPanel = (() => {
         charMeta: currentChar,
         marksHtml: marksHtml,
       });
+      appendBookmarkNote(row, item);
       return row;
     }
 
@@ -572,6 +590,7 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
+    appendBookmarkNote(row, item);
     return row;
   }
 
@@ -602,6 +621,7 @@ const catalogPanel = (() => {
       }
       it.__bookmarked = marked;
       it.__flags = floorFlags.get(it.mesId) || null;
+      it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
     }
 
     const baseItems = filterItems(source, {
@@ -653,7 +673,7 @@ const catalogPanel = (() => {
     const q = searchQuery.trim();
     const total = renderedItems.length;
     const density = prefs.density || 'card';
-    const ratio = SCROLL_RATIOS[prefs.scrollAnchor] ?? SCROLL_RATIOS.upper;
+    const ratio = normalizeAnchorPercent(prefs.scrollAnchor) / 100;
     let anchorRestored = false;
     let positioned = false;
 
@@ -1179,7 +1199,10 @@ const catalogPanel = (() => {
       closeDrawer,
       onDataChanged: () => renderList({ preserveScroll: true }),
       onThemeChanged: () => renderList({ preserveScroll: true }),
-      onAnchorChanged: () => renderList({ scrollToCurrent: true }),
+      onAnchorChanged: (pct) => {
+        anchorUserScrolled = false;
+        if (currentMesId != null) anchorToCurrent(normalizeAnchorPercent(pct) / 100);
+      },
       onEntryChanged: () => syncHostEntries(),
       onCreateTab: handleCreateTab,
       onPruneEmptyTabs: handlePruneEmptyTabs,

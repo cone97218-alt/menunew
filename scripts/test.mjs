@@ -30,7 +30,7 @@ function loadPureSandbox() {
 
   vm.createContext(sandbox);
   vm.runInContext(
-    `${src}\nthis.__exports = { toChineseNumber, formatChapterPrefix, parseTagList, compileTagMatchers, countEffectiveChars, cleanMessageText, extractSnippets, filterItems, DEFAULT_PREFS, PERSIST_KEYS };`,
+    `${src}\nthis.__exports = { toChineseNumber, formatChapterPrefix, parseTagList, compileTagMatchers, countEffectiveChars, cleanMessageText, extractSnippets, filterItems, DEFAULT_PREFS, PERSIST_KEYS, normalizeAnchorPercent };`,
     sandbox
   );
   return sandbox.__exports;
@@ -43,8 +43,16 @@ for (const key of Object.keys(api.DEFAULT_PREFS)) {
   assert.equal(api.PERSIST_KEYS.has(key), true, `PERSIST_KEYS missing ${key}`);
 }
 
-// 2. Chinese numeral conversion
-assert.equal(api.toChineseNumber(1), '一');
+// 1b. Anchor percent normalisation (word form -> percent, clamping)
+assert.equal(api.normalizeAnchorPercent('top'), 0);
+assert.equal(api.normalizeAnchorPercent('upper'), 30);
+assert.equal(api.normalizeAnchorPercent('center'), 50);
+assert.equal(api.normalizeAnchorPercent(45), 45);
+assert.equal(api.normalizeAnchorPercent(-10), 0);
+assert.equal(api.normalizeAnchorPercent(99), 70);
+assert.equal(api.normalizeAnchorPercent('nonsense'), 30);
+
+// 2. Chinese numeral conversionassert.equal(api.toChineseNumber(1), '一');
 assert.equal(api.toChineseNumber(10), '十');
 assert.equal(api.toChineseNumber(12), '十二');
 assert.equal(api.toChineseNumber(20), '二十');
