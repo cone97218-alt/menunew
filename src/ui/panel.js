@@ -29,7 +29,22 @@ const catalogPanel = (() => {
   const rowByMesId = new Map();
   let dockRaf = 0;
 
+  // virtual window state
+  let vMode = false;
+  let vOffsets = null;
+  let vAvg = 66;
+  let vGap = 8;
+  let vStart = -1;
+  let vEnd = -1;
+  let vScrollRaf = 0;
+  const vHeights = new Map();
+  const fillers = { top: null, bottom: null };
+
   const CHUNK_SIZE = 120;
+  // Above this many rows only a window is rendered. Below it the whole list stays
+  // in the DOM (cheaper to reason about, and small lists do not need it).
+  const VIRTUAL_THRESHOLD = 150;
+  const V_BUFFER = 6;
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -306,12 +321,6 @@ const catalogPanel = (() => {
       row.dataset.selState = selState;
       row.classList.toggle('is-selected', selState === 'all');
       row.classList.toggle('is-partial', selState === 'partial');
-      const checkEl = row.querySelector('.stc-check');
-      if (checkEl) {
-        checkEl.innerHTML = selState === 'all'
-          ? '<i class="fa-solid fa-check"></i>'
-          : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
-      }
     }
   }
 
@@ -518,9 +527,9 @@ const catalogPanel = (() => {
       : '';
     const displayTitleText = chPrefix ? `${chPrefix}${item.title}` : item.title;
     const titleHtml = q ? highlightQueryHtml(displayTitleText, q) : escapeHtml(displayTitleText);
-    const checkInner = selState === 'all'
-      ? '<i class="fa-solid fa-check"></i>'
-      : (selState === 'partial' ? '<i class="fa-solid fa-minus"></i>' : '');
+    // The tick / dash glyph is drawn by CSS from data-sel-state, so painting a
+    // selection never rewrites innerHTML (that parse was the cost of 全选).
+    const checkInner = '';
     const marksHtml = buildMarksHtml(item);
 
     let snippetsHtml = '';
@@ -679,6 +688,50 @@ const catalogPanel = (() => {
     let anchorRestored = false;
     let positioned = false;
 
+    vMode = total > VIRTUAL_THRESHOLD && !(theme?.gridLayout === 2 && density !== 'compact');
+    refs.list.classList.toggle('is-virtual', vMode);
+
+    if (vMode) {
+      vAvg = density === 'compact' ? 46 : 66;
+      vGap = density === 'compact' ? 0 : 8;
+      vStart = -1;
+      vEnd = -1;
+      fillers.top = doc.createElement('div');
+      fillers.top.className = 'stc-vpad';
+      fillers.bottom = doc.createElement('div');
+      fillers.bottom.className = 'stc-vpad';
+      refs.list.appendChild(fillers.top);
+      refs.list.appendChild(fillers.bottom);
+      vUpdateOffsets();
+
+      const targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
+      if (targetIdx >= 0) {
+        refs.list.scrollTop = Math.max(0, vOffsets[targetIdx] - refs.list.clientHeight * ratio);
+      } else if (anchor) {
+        const idx = vIndexOfMes(anchor.mesId);
+        if (idx >= 0) refs.list.scrollTop = Math.max(0, vOffsets[idx] - anchor.offset);
+        else refs.list.scrollTop = prevScroll;
+      } else {
+        refs.list.scrollTop = 0;
+      }
+
+      vRenderWindow(true);
+
+      if (targetIdx >= 0) {
+        // Heights are estimates until the first window is measured, so settle once.
+        raf(() => {
+          if (token !== renderToken || !vMode) return;
+          const idx = findCurrentIndex();
+          if (idx < 0) return;
+          refs.list.scrollTop = Math.max(0, vOffsets[idx] - refs.list.clientHeight * ratio);
+          vRenderWindow(true);
+        });
+      }
+      stcPerf.log('renderList(virtual)', tStart, `${total} items / ${vEnd - vStart} rows`);
+      syncDockChrome();
+      return;
+    }
+
     const appendChunk = (startIdx) => {
       if (token !== renderToken || lifecycle.disposed) return;
       const frag = doc.createDocumentFragment();
@@ -714,6 +767,124 @@ const catalogPanel = (() => {
 
     appendChunk(0);
     syncDockChrome();
+  }
+
+  // ——— Virtual window ———
+  // Long chats keep only the visible slice in the DOM, so opening (or painting a
+  // whole-list selection) costs O(viewport) instead of O(floors).
+  function vUpdateOffsets() {
+    const n = renderedItems.length;
+    const offs = new Float64Array(n + 1);
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      offs[i] = acc;
+      acc += (vHeights.get(renderedItems[i].mesId) || vAvg) + vGap;
+    }
+    offs[n] = acc;
+    vOffsets = offs;
+  }
+
+  function vIndexAt(y) {
+    const offs = vOffsets;
+    let lo = 0;
+    let hi = offs.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (offs[mid] <= y) lo = mid;
+      else hi = mid - 1;
+    }
+    return Math.max(0, Math.min(lo, renderedItems.length - 1));
+  }
+
+  function vIndexOfMes(mesId) {
+    for (let i = 0; i < renderedItems.length; i++) {
+      if (renderedItems[i].mesId === mesId) return i;
+    }
+    return -1;
+  }
+
+  function findCurrentIndex() {
+    if (currentMesId == null) return -1;
+    for (let i = 0; i < renderedItems.length; i++) {
+      const it = renderedItems[i];
+      if (currentMesId >= it.chapterStartId && currentMesId <= it.chapterEndId) return i;
+    }
+    let best = -1;
+    let bestStart = -Infinity;
+    for (let i = 0; i < renderedItems.length; i++) {
+      const it = renderedItems[i];
+      if (it.chapterStartId <= currentMesId && it.chapterStartId > bestStart) {
+        bestStart = it.chapterStartId;
+        best = i;
+      }
+    }
+    return best;
+  }
+
+  function vRenderWindow(force) {
+    if (!vMode || !vOffsets || !fillers.top) return;
+    const list = refs.list;
+    const total = renderedItems.length;
+    const scrollTop = list.scrollTop;
+    const start = Math.max(0, vIndexAt(scrollTop) - V_BUFFER);
+    const end = Math.min(total, vIndexAt(scrollTop + list.clientHeight) + V_BUFFER + 1);
+    if (!force && start === vStart && end === vEnd) return;
+
+    const prefs = store.get();
+    const theme = themeEngine.get(prefs.themeId);
+    const q = searchQuery.trim();
+    const density = prefs.density || 'card';
+
+    vStart = start;
+    vEnd = end;
+    rowByMesId.clear();
+
+    const kids = Array.from(list.children);
+    for (let i = 0; i < kids.length; i++) {
+      const el = kids[i];
+      if (el !== fillers.top && el !== fillers.bottom) el.remove();
+    }
+    fillers.top.style.height = `${vOffsets[start]}px`;
+    fillers.bottom.style.height = `${Math.max(0, vOffsets[total] - vOffsets[end])}px`;
+
+    const frag = doc.createDocumentFragment();
+    const created = [];
+    for (let i = start; i < end; i++) {
+      const item = renderedItems[i];
+      const row = createRowElement(item, i, q, theme, density, prefs);
+      rowByMesId.set(item.mesId, row);
+      frag.appendChild(row);
+      created.push(item.mesId, row);
+    }
+    list.insertBefore(frag, fillers.bottom);
+
+    // Measure real heights; estimates only hold until the first paint.
+    const topPad = vOffsets[start];
+    let changed = false;
+    for (let i = 0; i < created.length; i += 2) {
+      const mesId = created[i];
+      const row = created[i + 1];
+      const h = row.getBoundingClientRect().height;
+      if (h > 0 && Math.abs((vHeights.get(mesId) || -1) - h) > 0.5) {
+        vHeights.set(mesId, h);
+        changed = true;
+      }
+    }
+    if (changed) {
+      vUpdateOffsets();
+      fillers.top.style.height = `${vOffsets[start]}px`;
+      fillers.bottom.style.height = `${Math.max(0, vOffsets[total] - vOffsets[end])}px`;
+      const delta = vOffsets[start] - topPad;
+      if (delta) list.scrollTop = scrollTop + delta;
+    }
+  }
+
+  function vScheduleWindow() {
+    if (vScrollRaf) return;
+    vScrollRaf = raf(() => {
+      vScrollRaf = 0;
+      vRenderWindow(false);
+    });
   }
 
   // ——— Scroll anchoring ———
@@ -777,6 +948,16 @@ const catalogPanel = (() => {
   function anchorToCurrent(ratio) {
     const list = refs.list;
     if (!list || currentMesId == null) return;
+
+    if (vMode) {
+      const idx = findCurrentIndex();
+      if (idx < 0) return;
+      vUpdateOffsets();
+      list.scrollTop = Math.max(0, vOffsets[idx] - list.clientHeight * ratio);
+      vRenderWindow(true);
+      return;
+    }
+
     const el = findCurrentRow();
     if (!el) return;
 
@@ -887,6 +1068,14 @@ const catalogPanel = (() => {
         anchorUserScrolled = true;
         userScrolledSinceOpen = true;
       }, { passive: true });
+    });
+    refs.list.addEventListener('scroll', () => {
+      if (vMode) vScheduleWindow();
+    }, { passive: true });
+
+    // Rotation / keyboard resize changes the viewport, which changes the window.
+    onHostEvent(host, 'resize', () => {
+      if (isOpen && vMode) vRenderWindow(true);
     });
 
     // Capture-phase image fallback replaces inline image error handlers across all themes

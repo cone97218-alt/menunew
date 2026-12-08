@@ -480,6 +480,23 @@ const STC_BASE_CSS = `
   justify-content: center;
 }
 
+#${ROOT_ID} .stc-list.is-virtual {
+  display: block;
+}
+
+#${ROOT_ID} .stc-list.is-virtual .stc-row {
+  margin-bottom: 8px;
+}
+
+#${ROOT_ID}[data-stc-density="compact"] .stc-list.is-virtual .stc-row {
+  margin-bottom: 0;
+}
+
+#${ROOT_ID} .stc-vpad {
+  width: 100%;
+  pointer-events: none;
+}
+
 /* Main List Container */
 #${ROOT_ID} .stc-list {
   flex: 1;
@@ -601,6 +618,21 @@ const STC_BASE_CSS = `
   background: color-mix(in srgb, var(--stc-accent) 32%, transparent);
   border-color: var(--stc-accent);
   color: var(--stc-ink);
+}
+
+/* Selection glyphs are CSS-only so a whole-list paint never rewrites DOM text */
+#${ROOT_ID} .stc-row[data-sel-state="all"] .stc-check::before {
+  content: "\\2713";
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+#${ROOT_ID} .stc-row[data-sel-state="partial"] .stc-check::before {
+  content: "\\2212";
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 #${ROOT_ID} .stc-row-body {
