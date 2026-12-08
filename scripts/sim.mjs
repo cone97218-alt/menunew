@@ -206,13 +206,34 @@ async function scenarioHideShow() {
   await settle(window);
 
   eq(ctx.chat.filter((m) => m.is_system).length, 30, '30 条全部 is_system=true');
-  eq(state.saves, 1, '只保存一次');
   eq(window.document.querySelectorAll('#chat .mes[is_system="true"]').length, 30, 'DOM 属性同步');
+
+  // the write is deferred past the paint on purpose
+  await new Promise((r) => setTimeout(r, 300));
+  eq(state.saves, 1, '隐藏后异步保存一次');
 
   window.document.querySelector('[data-op="show"]').click();
   await settle(window);
   eq(ctx.chat.filter((m) => m.is_system).length, 0, '全部恢复显示');
-  eq(state.saves, 2, '显示只多保存一次');
+  await new Promise((r) => setTimeout(r, 300));
+  eq(state.saves, 2, '显示后异步保存一次');
+}
+
+async function scenarioSaveCoalescing() {
+  console.log('\n[scenario] 连续隐藏→显示只写一次盘');
+  const chat = makeChat(20);
+  const { window, ctx, state } = boot(chat);
+  await openBatch(window);
+  state.saves = 0;
+
+  await click(window, window.document.querySelector('[data-batch="all"]'));
+  window.document.querySelector('[data-op="hide"]').click();
+  await new Promise((r) => setTimeout(r, 10));
+  window.document.querySelector('[data-op="show"]').click();
+  await new Promise((r) => setTimeout(r, 400));
+
+  eq(state.saves, 1, '两次操作合并为一次保存');
+  eq(ctx.chat.filter((m) => m.is_system).length, 0, '最终状态为未隐藏');
 }
 
 async function scenarioRangeSelect() {
@@ -277,6 +298,7 @@ const scenarios = [
   scenarioDeleteMiddle,
   scenarioDeleteAll,
   scenarioHideShow,
+  scenarioSaveCoalescing,
   scenarioRangeSelect,
   scenarioChapterScope,
   scenarioFilters,

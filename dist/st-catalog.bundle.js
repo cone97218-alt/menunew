@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 98e2e0b8 | 2026-12-08T16:45:36.204Z
+// ST-Catalog Bundle | build 4e2c39d6 | 2026-12-08T16:51:11.378Z
 (function () {
   'use strict';
-  const BUILD_HASH = '98e2e0b8';
+  const BUILD_HASH = '4e2c39d6';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5492,6 +5492,45 @@ async function deleteMessagesBatch(targetIds) {
   return deleteSet.size;
 }
 
+// Saving a chat serialises the entire log and POSTs it; on a phone that is easily
+// several hundred milliseconds. Hide/show does not depend on it, so it is flushed
+// just after paint and coalesced when several toggles happen in a row.
+let _persistTimer = 0;
+let _needsSwipeRefresh = false;
+
+function deferChatPersist(ids, hide) {
+  const ctx = getSTContext();
+  const chat = ctx?.chat || [];
+  if (ids.indexOf(chat.length - 1) >= 0) _needsSwipeRefresh = true;
+
+  if (_persistTimer) host.clearTimeout(_persistTimer);
+  _persistTimer = host.setTimeout(async () => {
+    _persistTimer = 0;
+    const needSwipe = _needsSwipeRefresh;
+    _needsSwipeRefresh = false;
+
+    try {
+      if (needSwipe) {
+        const scriptMod = await importST('/script.js');
+        if (scriptMod && typeof scriptMod.refreshSwipeButtons === 'function') {
+          scriptMod.refreshSwipeButtons();
+        }
+      }
+    } catch {}
+
+    try {
+      const chatsMod = await importST('/scripts/chats.js');
+      if (chatsMod && typeof chatsMod.saveChatConditional === 'function') {
+        await chatsMod.saveChatConditional();
+      } else if (typeof ctx?.saveChat === 'function') {
+        await ctx.saveChat();
+      }
+    } catch (e) {
+      console.warn('[ST-Catalog] chat save failed:', e);
+    }
+  }, 60);
+}
+
 // ST's hideChatMessageRange() runs a jQuery lookup per message AND calls
 // saveChatConditional() at the end of every contiguous run — selecting 100 floors
 // meant 100 selector walks plus one full chat serialisation per run. We already
@@ -5535,20 +5574,10 @@ async function setMessagesHiddenBatch(targetIds, unhide) {
 
   if (changed === 0) return 0;
 
-  // Same side effect ST performs once per call, minus the per-run save.
-  const scriptMod = await importST('/script.js');
-  if (scriptMod && typeof scriptMod.refreshSwipeButtons === 'function') {
-    try { scriptMod.refreshSwipeButtons(); } catch {}
-  }
-
-  // Keep ST's own save semantics (it no-ops while generating); only the per-run
-  // repetition was the problem.
-  const chatsMod = await importST('/scripts/chats.js');
-  if (chatsMod && typeof chatsMod.saveChatConditional === 'function') {
-    try { await chatsMod.saveChatConditional(); } catch {}
-  } else if (typeof ctx.saveChat === 'function') {
-    try { await ctx.saveChat(); } catch {}
-  }
+  // The write is what the user feels: saving a chat serialises the whole log and
+  // POSTs it, which on a phone is easily hundreds of ms. Nothing in the UI depends
+  // on it completing, so hand it off and let the panel repaint immediately.
+  deferChatPersist(ids, hide);
 
   // Patch the parsed index in place; a full reparse would re-run the regex word
   // counter over every message in the chat for what is a boolean flip.
