@@ -99,10 +99,11 @@ function createRowActions({
 
   async function openRowSheet(item) {
     const bookmark = getBookmark(item.mesId);
-    // Read the flag from the chat itself: the cached item can be a render behind
-    // (or was hidden from SillyTavern's own eye icon), and then the sheet offers
-    // 隐藏 on an already hidden floor and the toast contradicts it.
-    const hidden = isFloorHidden(item.mesId);
+    // Read the flag from the chat itself: the cached item can be a render behind (or
+    // was hidden from SillyTavern's own eye icon), and then the sheet offers 隐藏 on
+    // an already hidden floor and the toast contradicts it.
+    const msg = getSTContext()?.chat?.[item.mesId];
+    const hidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
     const items = [
       { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
       item.kind === 'floor' || item.kind === 'catalog'

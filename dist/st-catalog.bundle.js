@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build d7d0e729 | 2026-12-09T09:29:21.216Z
+// ST-Catalog Bundle | build 84818b7d | 2026-12-09T09:36:14.924Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'd7d0e729';
+  const BUILD_HASH = '84818b7d';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -4354,35 +4354,8 @@ function invalidateParseCache() {
 }
 
 // Hiding/unhiding only flips is_system — nothing about titles, text or counts
-// changes, so the parsed index can be patched instead of thrown away and rebuilt.
-function patchCachedHiddenState(ids, hide) {
-  const data = _parseCache.data;
-  if (!data) return false;
-  const set = new Set(Array.from(ids, Number).filter((n) => !Number.isNaN(n)));
-
-  if (Array.isArray(data.floorItems)) {
-    for (let i = 0; i < data.floorItems.length; i++) {
-      const it = data.floorItems[i];
-      if (set.has(it.mesId)) it.isHidden = hide;
-    }
-  }
-  if (Array.isArray(data.catalogItems)) {
-    for (let i = 0; i < data.catalogItems.length; i++) {
-      const it = data.catalogItems[i];
-      if (set.has(it.mesId)) {
-        it.isHidden = hide;
-        continue;
-      }
-      if (it.endMesId > it.mesId) {
-        for (let k = it.mesId + 1; k <= it.endMesId; k++) {
-          if (set.has(k)) { it.isHidden = hide; break; }
-        }
-      }
-    }
-  }
-  return true;
-}
-
+// changes, so the parsed index is patched from the chat instead of being thrown
+// away and rebuilt.
 // The cache is keyed on a signature that only samples the first/last message, so a
 // floor hidden *outside* the panel (SillyTavern's own eye icon, another script)
 // would leave every row's 已隐藏 tag and the row menu's 隐藏楼层/显示楼层 label stale.
@@ -4408,11 +4381,6 @@ function syncHiddenFlagsFromChat(chat, data) {
   }
 }
 
-/** Live hidden flag for one floor — the row sheet must not trust the cached item. */
-function isFloorHidden(mesId) {
-  const msg = getSTContext()?.chat?.[Number(mesId)];
-  return Boolean(msg && (msg.is_system || msg.extra?.is_system));
-}
 
 function isToolCallMessage(msg) {
   if (!msg) return false;
@@ -5865,9 +5833,8 @@ async function setMessagesHiddenBatch(targetIds, unhide) {
   // on it completing, so hand it off and let the panel repaint immediately.
   deferChatPersist(ids, hide);
 
-  // Patch the parsed index in place; a full reparse would re-run the regex word
-  // counter over every message in the chat for what is a boolean flip.
-  if (!patchCachedHiddenState(ids, hide)) invalidateParseCache();
+  // No cache patching here any more: buildChatIndex re-reads the hidden flag from the
+  // chat on every cache hit, which covers both this path and floors hidden elsewhere.
   return changed;
 }
 
@@ -6783,6 +6750,7 @@ const STC_BASE_CSS = `
   min-width: 0;
   max-width: 100%;
   gap: 5px;
+  margin-right: 2px;
 }
 
 #${ROOT_ID} .stc-mks.has-note .stc-mk {
@@ -6792,7 +6760,6 @@ const STC_BASE_CSS = `
 /* In the title line the note must not push the title off the row. */
 #${ROOT_ID} .stc-row-title-line .stc-mks.has-note {
   max-width: 55%;
-  margin-left: auto;
 }
 
 /* Bookmark note, inline with the badges (never its own line). The em cap keeps it
@@ -6800,7 +6767,9 @@ const STC_BASE_CSS = `
    further, so a row with images/voice simply shows less text. */
 #${ROOT_ID} .stc-bm-note {
   display: inline-block;
-  min-width: 0;
+  /* 3em floor: a note squeezed to one character reads as a glitch, so it either
+     gets a few characters or the row's flexible bits (leader, title) give way. */
+  min-width: 3em;
   max-width: 14em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -6832,6 +6801,18 @@ const STC_BASE_CSS = `
 #${ROOT_ID} .stc-xhs-marks .stc-bm-note,
 #${ROOT_ID} .stc-ph-marks .stc-bm-note {
   max-width: 10em;
+}
+
+/* Tile skins put the episode label on the badge line: it must not wrap around the
+   note, so it keeps its width and the note truncates instead. */
+#${ROOT_ID} .stc-pica-ep,
+#${ROOT_ID} .stc-pica-fl {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+#${ROOT_ID} .stc-pica-tile-top .stc-bm-note {
+  max-width: 8em;
 }
 
 #${ROOT_ID} .stc-mk {
@@ -8409,10 +8390,11 @@ function createRowActions({
 
   async function openRowSheet(item) {
     const bookmark = getBookmark(item.mesId);
-    // Read the flag from the chat itself: the cached item can be a render behind
-    // (or was hidden from SillyTavern's own eye icon), and then the sheet offers
-    // 隐藏 on an already hidden floor and the toast contradicts it.
-    const hidden = isFloorHidden(item.mesId);
+    // Read the flag from the chat itself: the cached item can be a render behind (or
+    // was hidden from SillyTavern's own eye icon), and then the sheet offers 隐藏 on
+    // an already hidden floor and the toast contradicts it.
+    const msg = getSTContext()?.chat?.[item.mesId];
+    const hidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
     const items = [
       { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
       item.kind === 'floor' || item.kind === 'catalog'
@@ -8889,11 +8871,10 @@ const catalogPanel = (() => {
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
-  // Where the list was last seen, kept across re-renders and re-opens. It is the last
-  // resort when SillyTavern cannot say which floor is being read (every visible floor
-  // hidden, chat mid-render, …) — without it the list falls back to scrollTop 0.
+  // Where the list was showing when the panel last closed. SillyTavern reports the
+  // reading floor from the rendered chat, so once the visible floors are hidden it
+  // answers null — this is the only thing left to reopen at the same place.
   let lastTopAnchor = null;
-  let lastAnchorRaf = 0;
   let lastFocus = null;
   let flagObserver = null;
   let flagObserverCleanupRegistered = false;
@@ -9664,12 +9645,6 @@ const catalogPanel = (() => {
       vUpdateOffsets();
 
       let targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
-      // No current floor available: restore the last place the list was seen instead
-      // of silently jumping to the top.
-      if (targetIdx < 0 && scrollToCurrent && lastTopAnchor && Number.isFinite(lastTopAnchor.mesId)) {
-        const remembered = vIndexOfMes(lastTopAnchor.mesId);
-        if (remembered >= 0) targetIdx = remembered;
-      }
       if (targetIdx >= 0) {
         const line = Math.floor(targetIdx / vCols);
         refs.list.scrollTop = Math.max(0, vOffsets[line] - refs.list.clientHeight * ratio);
@@ -9687,15 +9662,11 @@ const catalogPanel = (() => {
         // Heights are estimates until the first window is measured, so settle once.
         raf(() => {
           if (token !== renderToken || !vMode) return;
-          let idx = currentMesId != null ? findCurrentIndex() : -1;
-          if (idx < 0) idx = targetIdx;
+          const idx = findCurrentIndex();
           if (idx < 0) return;
           refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - refs.list.clientHeight * ratio);
           vRenderWindow(true);
-          rememberTopAnchor();
         });
-      } else {
-        rememberTopAnchor();
       }
       stcPerf.log('renderList(virtual)', tStart, `${total} items / ${vEnd - vStart} rows`);
       syncDockChrome();
@@ -9731,8 +9702,6 @@ const catalogPanel = (() => {
         const restored = anchor ? restoreListAnchor(anchor) : false;
         if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
         else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
-        else if (scrollToCurrent && lastTopAnchor && !positioned) restoreListAnchor(lastTopAnchor);
-        rememberTopAnchor();
         stcPerf.log('renderList', tStart, `${total} rows`);
       }
     };
@@ -9890,20 +9859,8 @@ const catalogPanel = (() => {
     return { mesId: null, offset: 0, scrollTop: list.scrollTop };
   }
 
-  // Remember the top row after the user (or a scroll restore) has settled. Cheap:
-  // one rect read per frame at most, and only while the panel is open.
-  function rememberTopAnchor() {
-    if (!isOpen) return;
-    if (lastAnchorRaf) return;
-    lastAnchorRaf = raf(() => {
-      lastAnchorRaf = 0;
-      if (!isOpen || !refs.list) return;
-      const a = captureListAnchor();
-      if (a && Number.isFinite(a.mesId)) lastTopAnchor = a;
-    });
-  }
-
-  function restoreListAnchor(anchor) {    const list = refs.list;
+  function restoreListAnchor(anchor) {
+    const list = refs.list;
     if (!list || !anchor) return false;
     if (anchor.mesId == null || Number.isNaN(anchor.mesId)) {
       list.scrollTop = anchor.scrollTop || 0;
@@ -10093,7 +10050,6 @@ const catalogPanel = (() => {
     });
     refs.list.addEventListener('scroll', () => {
       if (vMode) vScheduleWindow();
-      rememberTopAnchor();
     }, { passive: true });
 
     // Rotation / keyboard resize changes the viewport, which changes the window.
@@ -10523,16 +10479,19 @@ const catalogPanel = (() => {
   function close() {
     if (!rootEl || !isOpen) return;
     isOpen = false;
+
+    // One measurement, taken while the list is still laid out: the top row is the
+    // fallback for the next open when SillyTavern cannot name a reading floor.
+    const seen = captureListAnchor();
+    if (seen && Number.isFinite(seen.mesId)) lastTopAnchor = seen;
+
     closeDrawer();
     collapseToolbar();
     rootEl.classList.remove('is-open');
 
     const ctx = getSTContext();
-    // Prefer the chat's reading position; when SillyTavern cannot name one (all
-    // visible floors hidden, chat mid-render) keep the last place the list was
-    // showing, so the next open does not start from the top.
     const chatId = String(ctx?.chatId || 'default');
-    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor && Number.isFinite(lastTopAnchor.mesId) ? lastTopAnchor.mesId : null);
+    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor ? lastTopAnchor.mesId : null);
     if (ctx && readingId != null) {
       setReadingProgress(chatId, readingId);
     }

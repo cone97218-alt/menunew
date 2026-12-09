@@ -162,9 +162,8 @@ async function setMessagesHiddenBatch(targetIds, unhide) {
   // on it completing, so hand it off and let the panel repaint immediately.
   deferChatPersist(ids, hide);
 
-  // Patch the parsed index in place; a full reparse would re-run the regex word
-  // counter over every message in the chat for what is a boolean flip.
-  if (!patchCachedHiddenState(ids, hide)) invalidateParseCache();
+  // No cache patching here any more: buildChatIndex re-reads the hidden flag from the
+  // chat on every cache hit, which covers both this path and floors hidden elsewhere.
   return changed;
 }
 

@@ -712,6 +712,7 @@ const STC_BASE_CSS = `
   min-width: 0;
   max-width: 100%;
   gap: 5px;
+  margin-right: 2px;
 }
 
 #${ROOT_ID} .stc-mks.has-note .stc-mk {
@@ -721,7 +722,6 @@ const STC_BASE_CSS = `
 /* In the title line the note must not push the title off the row. */
 #${ROOT_ID} .stc-row-title-line .stc-mks.has-note {
   max-width: 55%;
-  margin-left: auto;
 }
 
 /* Bookmark note, inline with the badges (never its own line). The em cap keeps it
@@ -729,7 +729,9 @@ const STC_BASE_CSS = `
    further, so a row with images/voice simply shows less text. */
 #${ROOT_ID} .stc-bm-note {
   display: inline-block;
-  min-width: 0;
+  /* 3em floor: a note squeezed to one character reads as a glitch, so it either
+     gets a few characters or the row's flexible bits (leader, title) give way. */
+  min-width: 3em;
   max-width: 14em;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -761,6 +763,18 @@ const STC_BASE_CSS = `
 #${ROOT_ID} .stc-xhs-marks .stc-bm-note,
 #${ROOT_ID} .stc-ph-marks .stc-bm-note {
   max-width: 10em;
+}
+
+/* Tile skins put the episode label on the badge line: it must not wrap around the
+   note, so it keeps its width and the note truncates instead. */
+#${ROOT_ID} .stc-pica-ep,
+#${ROOT_ID} .stc-pica-fl {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+#${ROOT_ID} .stc-pica-tile-top .stc-bm-note {
+  max-width: 8em;
 }
 
 #${ROOT_ID} .stc-mk {

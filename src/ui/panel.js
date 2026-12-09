@@ -21,11 +21,10 @@ const catalogPanel = (() => {
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
-  // Where the list was last seen, kept across re-renders and re-opens. It is the last
-  // resort when SillyTavern cannot say which floor is being read (every visible floor
-  // hidden, chat mid-render, …) — without it the list falls back to scrollTop 0.
+  // Where the list was showing when the panel last closed. SillyTavern reports the
+  // reading floor from the rendered chat, so once the visible floors are hidden it
+  // answers null — this is the only thing left to reopen at the same place.
   let lastTopAnchor = null;
-  let lastAnchorRaf = 0;
   let lastFocus = null;
   let flagObserver = null;
   let flagObserverCleanupRegistered = false;
@@ -796,12 +795,6 @@ const catalogPanel = (() => {
       vUpdateOffsets();
 
       let targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
-      // No current floor available: restore the last place the list was seen instead
-      // of silently jumping to the top.
-      if (targetIdx < 0 && scrollToCurrent && lastTopAnchor && Number.isFinite(lastTopAnchor.mesId)) {
-        const remembered = vIndexOfMes(lastTopAnchor.mesId);
-        if (remembered >= 0) targetIdx = remembered;
-      }
       if (targetIdx >= 0) {
         const line = Math.floor(targetIdx / vCols);
         refs.list.scrollTop = Math.max(0, vOffsets[line] - refs.list.clientHeight * ratio);
@@ -819,15 +812,11 @@ const catalogPanel = (() => {
         // Heights are estimates until the first window is measured, so settle once.
         raf(() => {
           if (token !== renderToken || !vMode) return;
-          let idx = currentMesId != null ? findCurrentIndex() : -1;
-          if (idx < 0) idx = targetIdx;
+          const idx = findCurrentIndex();
           if (idx < 0) return;
           refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - refs.list.clientHeight * ratio);
           vRenderWindow(true);
-          rememberTopAnchor();
         });
-      } else {
-        rememberTopAnchor();
       }
       stcPerf.log('renderList(virtual)', tStart, `${total} items / ${vEnd - vStart} rows`);
       syncDockChrome();
@@ -863,8 +852,6 @@ const catalogPanel = (() => {
         const restored = anchor ? restoreListAnchor(anchor) : false;
         if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
         else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
-        else if (scrollToCurrent && lastTopAnchor && !positioned) restoreListAnchor(lastTopAnchor);
-        rememberTopAnchor();
         stcPerf.log('renderList', tStart, `${total} rows`);
       }
     };
@@ -1022,20 +1009,8 @@ const catalogPanel = (() => {
     return { mesId: null, offset: 0, scrollTop: list.scrollTop };
   }
 
-  // Remember the top row after the user (or a scroll restore) has settled. Cheap:
-  // one rect read per frame at most, and only while the panel is open.
-  function rememberTopAnchor() {
-    if (!isOpen) return;
-    if (lastAnchorRaf) return;
-    lastAnchorRaf = raf(() => {
-      lastAnchorRaf = 0;
-      if (!isOpen || !refs.list) return;
-      const a = captureListAnchor();
-      if (a && Number.isFinite(a.mesId)) lastTopAnchor = a;
-    });
-  }
-
-  function restoreListAnchor(anchor) {    const list = refs.list;
+  function restoreListAnchor(anchor) {
+    const list = refs.list;
     if (!list || !anchor) return false;
     if (anchor.mesId == null || Number.isNaN(anchor.mesId)) {
       list.scrollTop = anchor.scrollTop || 0;
@@ -1225,7 +1200,6 @@ const catalogPanel = (() => {
     });
     refs.list.addEventListener('scroll', () => {
       if (vMode) vScheduleWindow();
-      rememberTopAnchor();
     }, { passive: true });
 
     // Rotation / keyboard resize changes the viewport, which changes the window.
@@ -1655,16 +1629,19 @@ const catalogPanel = (() => {
   function close() {
     if (!rootEl || !isOpen) return;
     isOpen = false;
+
+    // One measurement, taken while the list is still laid out: the top row is the
+    // fallback for the next open when SillyTavern cannot name a reading floor.
+    const seen = captureListAnchor();
+    if (seen && Number.isFinite(seen.mesId)) lastTopAnchor = seen;
+
     closeDrawer();
     collapseToolbar();
     rootEl.classList.remove('is-open');
 
     const ctx = getSTContext();
-    // Prefer the chat's reading position; when SillyTavern cannot name one (all
-    // visible floors hidden, chat mid-render) keep the last place the list was
-    // showing, so the next open does not start from the top.
     const chatId = String(ctx?.chatId || 'default');
-    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor && Number.isFinite(lastTopAnchor.mesId) ? lastTopAnchor.mesId : null);
+    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor ? lastTopAnchor.mesId : null);
     if (ctx && readingId != null) {
       setReadingProgress(chatId, readingId);
     }
