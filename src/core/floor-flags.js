@@ -18,9 +18,6 @@ function registerFloorFlagProvider(provider) {
     domSelector: provider.domSelector || '',
     bulk: typeof provider.bulk === 'function' ? provider.bulk : null,
     test: typeof provider.test === 'function' ? provider.test : null,
-    // A supplement answers for floors a whole-chat API deliberately leaves out,
-    // so it must keep running even when that kind is otherwise "authoritative".
-    supplement: Boolean(provider.supplement),
   });
   return true;
 }
@@ -49,13 +46,13 @@ registerFloorFlagProvider({
   },
 });
 
-// ST-iPhonie v1.3.0+ (apiVersion 5) answers from data, so floors SillyTavern has
-// not loaded are covered too. When present it is authoritative; the DOM probe
-// below is kept only for older versions.
+// ST-iPhonie 1.0.71+ (apiVersion 5) answers the whole chat from data, hidden floors
+// included, so nothing else is needed when it is there. The DOM probe below stays
+// for older builds.
 function iphoniApi() {
   try {
     const api = host.stIphonie;
-    if (api && Number(api.apiVersion) >= 5 && typeof api.hasFloorVoice === 'function') return api;
+    if (api && Number(api.apiVersion) >= 5 && typeof api.getVoicedFloors === 'function') return api;
   } catch {}
   return null;
 }
@@ -63,6 +60,8 @@ function iphoniApi() {
 let _iphoniVoiceCache = { at: 0, set: null };
 const IPHONI_CACHE_MS = 1200;
 
+// Opening the panel means "give me today's answer": a set cached a second ago may
+// predate the floor the user just voiced.
 function invalidateIphonieVoiceCache() {
   _iphoniVoiceCache = { at: 0, set: null };
 }
@@ -95,15 +94,6 @@ registerFloorFlagProvider({
   icon: 'fa-solid fa-volume-high',
   label: '本楼有语音',
   bulk: () => iphoniVoiceSet(),
-  test: ({ mesId }) => {
-    const api = iphoniApi();
-    if (!api) return false;
-    try {
-      return api.hasFloorVoice(mesId) === true;
-    } catch {
-      return false;
-    }
-  },
 });
 
 registerFloorFlagProvider({
@@ -114,29 +104,6 @@ registerFloorFlagProvider({
   domSelector: '[data-sttts-action],[data-sttts-line],[data-sttts-bar]',
   // Older iPhonie only paints marks into the floor DOM.
   test: ({ hasDom }) => !iphoniApi() && hasDom === true,
-});
-
-// Hidden floors (is_system) are the one case where neither source above can be
-// trusted on its own: SillyTavern paints no controls for them, and iPhonie's own
-// idea of "voiced" only covers floors it decorated. A leftover voice tag in the
-// text is then the only evidence — but it is strong evidence, and the catalog is
-// exactly where you would want to see it. The is_system gate keeps this to zero
-// cost for ordinary floors.
-const VOICE_TAG_RE = /<(?:i-tts|tts)(?=[\s>])/i;
-
-registerFloorFlagProvider({
-  id: 'voice-tags-hidden',
-  kind: 'voice',
-  icon: 'fa-solid fa-volume-high',
-  label: '本楼有语音',
-  supplement: true,
-  test: ({ msg }) => {
-    if (!msg || !(msg.is_system || msg.extra?.is_system)) return false;
-    const mes = typeof msg.mes === 'string' ? msg.mes : '';
-    if (VOICE_TAG_RE.test(mes)) return true;
-    const alt = msg.extra?.display_text;
-    return typeof alt === 'string' && VOICE_TAG_RE.test(alt);
-  },
 });
 
 // One query per provider selector; the closest() walk is far cheaper than a
@@ -210,7 +177,7 @@ function collectFloorFlags(chat, remembered) {
 
   // A DOM provider whose kind is answered by a bulk provider is superseded: don't
   // even call it per floor (that was an inert but pointless function call ×N).
-  const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || p.supplement || !authoritativeKinds.has(p.kind));
+  const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || !authoritativeKinds.has(p.kind));
   const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
