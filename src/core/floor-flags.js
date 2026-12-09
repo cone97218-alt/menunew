@@ -18,6 +18,9 @@ function registerFloorFlagProvider(provider) {
     domSelector: provider.domSelector || '',
     bulk: typeof provider.bulk === 'function' ? provider.bulk : null,
     test: typeof provider.test === 'function' ? provider.test : null,
+    // A supplement answers for floors a whole-chat API deliberately leaves out,
+    // so it must keep running even when that kind is otherwise "authoritative".
+    supplement: Boolean(provider.supplement),
   });
   return true;
 }
@@ -113,6 +116,29 @@ registerFloorFlagProvider({
   test: ({ hasDom }) => !iphoniApi() && hasDom === true,
 });
 
+// Hidden floors (is_system) are the one case where neither source above can be
+// trusted on its own: SillyTavern paints no controls for them, and iPhonie's own
+// idea of "voiced" only covers floors it decorated. A leftover voice tag in the
+// text is then the only evidence — but it is strong evidence, and the catalog is
+// exactly where you would want to see it. The is_system gate keeps this to zero
+// cost for ordinary floors.
+const VOICE_TAG_RE = /<(?:i-tts|tts)(?=[\s>])/i;
+
+registerFloorFlagProvider({
+  id: 'voice-tags-hidden',
+  kind: 'voice',
+  icon: 'fa-solid fa-volume-high',
+  label: '本楼有语音',
+  supplement: true,
+  test: ({ msg }) => {
+    if (!msg || !(msg.is_system || msg.extra?.is_system)) return false;
+    const mes = typeof msg.mes === 'string' ? msg.mes : '';
+    if (VOICE_TAG_RE.test(mes)) return true;
+    const alt = msg.extra?.display_text;
+    return typeof alt === 'string' && VOICE_TAG_RE.test(alt);
+  },
+});
+
 // One query per provider selector; the closest() walk is far cheaper than a
 // per-message querySelector loop on long chats. Results are cached briefly because
 // extensions decorate floors asynchronously and every render would otherwise rescan.
@@ -184,7 +210,7 @@ function collectFloorFlags(chat, remembered) {
 
   // A DOM provider whose kind is answered by a bulk provider is superseded: don't
   // even call it per floor (that was an inert but pointless function call ×N).
-  const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || !authoritativeKinds.has(p.kind));
+  const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || p.supplement || !authoritativeKinds.has(p.kind));
   const rememberedKinds = remembered || null;
 
   for (let mesId = 0; mesId < chat.length; mesId++) {
