@@ -705,6 +705,64 @@ const STC_BASE_CSS = `
   line-height: 1;
 }
 
+/* With a bookmark note the group has to give way instead of overflowing: the badges
+   keep their width and the text eats the remainder, then ellipsises. */
+#${ROOT_ID} .stc-mks.has-note {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  gap: 5px;
+}
+
+#${ROOT_ID} .stc-mks.has-note .stc-mk {
+  flex: 0 0 auto;
+}
+
+/* In the title line the note must not push the title off the row. */
+#${ROOT_ID} .stc-row-title-line .stc-mks.has-note {
+  max-width: 55%;
+  margin-left: auto;
+}
+
+/* Bookmark note, inline with the badges (never its own line). The em cap keeps it
+   from swallowing a skin whose badge slot is not a flex row; flex rows shrink it
+   further, so a row with images/voice simply shows less text. */
+#${ROOT_ID} .stc-bm-note {
+  display: inline-block;
+  min-width: 0;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--stc-muted);
+  opacity: 0.92;
+}
+
+#${ROOT_ID}[data-stc-density="compact"] .stc-bm-note {
+  font-size: 10px;
+}
+
+/* Skins that wrap the marks in their own span: make the wrapper shrinkable, or the
+   note pushes the footer row wider than the card. */
+#${ROOT_ID} .stc-xhs-marks,
+#${ROOT_ID} .stc-ph-marks {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* Those footers also carry the author and a counter, so the note gets a tighter cap
+   there than the 14em used by roomier skins. */
+#${ROOT_ID} .stc-xhs-marks .stc-bm-note,
+#${ROOT_ID} .stc-ph-marks .stc-bm-note {
+  max-width: 10em;
+}
+
 #${ROOT_ID} .stc-mk {
   display: inline-flex;
   align-items: center;
@@ -799,42 +857,6 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-tool.is-clear:hover {
   border-color: var(--stc-line-strong);
-}
-
-/* Bookmark note line (only on bookmarked rows) */
-#${ROOT_ID} .stc-bm-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 5px;
-  margin-top: 4px;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--stc-accent) 7%, transparent);
-  color: var(--stc-muted);
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-#${ROOT_ID} .stc-bm-note i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 12px;
-  height: calc(11px * 1.4);
-  margin: 0;
-  font-size: 9.5px;
-  line-height: 1;
-  color: var(--stc-accent);
-  flex-shrink: 0;
-}
-
-#${ROOT_ID} .stc-bm-note span {
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  word-break: break-word;
 }
 
 /* Anchor slider in the settings drawer */

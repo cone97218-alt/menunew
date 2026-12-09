@@ -21,6 +21,11 @@ const catalogPanel = (() => {
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
+  // Where the list was last seen, kept across re-renders and re-opens. It is the last
+  // resort when SillyTavern cannot say which floor is being read (every visible floor
+  // hidden, chat mid-render, …) — without it the list falls back to scrollTop 0.
+  let lastTopAnchor = null;
+  let lastAnchorRaf = 0;
   let lastFocus = null;
   let flagObserver = null;
   let flagObserverCleanupRegistered = false;
@@ -550,8 +555,8 @@ const catalogPanel = (() => {
   // decides where they sit and how they look.
   function buildMarksHtml(item) {
     const marks = [];
+    const note = String(item.__bmNote || '').trim();
     if (item.__bookmarked) {
-      const note = String(item.__bmNote || '').trim();
       marks.push({
         kind: 'bm',
         icon: 'fa-solid fa-bookmark',
@@ -562,23 +567,17 @@ const catalogPanel = (() => {
     if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
     if (marks.length === 0) return '';
-    return `<span class="stc-mks">${marks
-      .map((m) => `<span class="stc-mk is-${m.kind}" title="${escapeHtml(m.title)}"><i class="${m.icon}"></i></span>`)
-      .join('')}</span>`;
-  }
 
-  // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
-  // produced, so no theme needs to know about bookmarks or extension badges.
-  // The bookmark note finally has a home: a quiet line under the title, inside the
-  // row body every skin already provides.
-  function appendBookmarkNote(row, item) {
-    const note = String(item.__bmNote || '').trim();
-    if (!note) return;
-    const body = row.querySelector('.stc-row-body') || row;
-    body.insertAdjacentHTML(
-      'beforeend',
-      `<div class="stc-bm-note"><i class="fa-solid fa-bookmark"></i><span>${escapeHtml(note)}</span></div>`
-    );
+    const badges = marks
+      .map((m) => `<span class="stc-mk is-${m.kind}" title="${escapeHtml(m.title)}"><i class="${m.icon}"></i></span>`)
+      .join('');
+
+    // The note rides in the same row as the badges instead of taking a line of its
+    // own: it is a flex sibling, so the badges keep their width and the text takes
+    // whatever is left — long notes ellipsise, short rows simply show less.
+    if (!note) return `<span class="stc-mks">${badges}</span>`;
+    const shown = note.length > 120 ? `${note.slice(0, 120)}…` : note;
+    return `<span class="stc-mks has-note">${badges}<span class="stc-bm-note" title="${escapeHtml(note)}">${escapeHtml(shown)}</span></span>`;
   }
 
   function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
@@ -648,7 +647,6 @@ const catalogPanel = (() => {
         charMeta: currentChar,
         marksHtml: marksHtml,
       });
-      appendBookmarkNote(row, item);
       return row;
     }
 
@@ -683,7 +681,6 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
-    appendBookmarkNote(row, item);
     return row;
   }
 
@@ -798,7 +795,13 @@ const catalogPanel = (() => {
       refs.list.appendChild(fillers.bottom);
       vUpdateOffsets();
 
-      const targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
+      let targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
+      // No current floor available: restore the last place the list was seen instead
+      // of silently jumping to the top.
+      if (targetIdx < 0 && scrollToCurrent && lastTopAnchor && Number.isFinite(lastTopAnchor.mesId)) {
+        const remembered = vIndexOfMes(lastTopAnchor.mesId);
+        if (remembered >= 0) targetIdx = remembered;
+      }
       if (targetIdx >= 0) {
         const line = Math.floor(targetIdx / vCols);
         refs.list.scrollTop = Math.max(0, vOffsets[line] - refs.list.clientHeight * ratio);
@@ -816,11 +819,15 @@ const catalogPanel = (() => {
         // Heights are estimates until the first window is measured, so settle once.
         raf(() => {
           if (token !== renderToken || !vMode) return;
-          const idx = findCurrentIndex();
+          let idx = currentMesId != null ? findCurrentIndex() : -1;
+          if (idx < 0) idx = targetIdx;
           if (idx < 0) return;
           refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - refs.list.clientHeight * ratio);
           vRenderWindow(true);
+          rememberTopAnchor();
         });
+      } else {
+        rememberTopAnchor();
       }
       stcPerf.log('renderList(virtual)', tStart, `${total} items / ${vEnd - vStart} rows`);
       syncDockChrome();
@@ -856,6 +863,8 @@ const catalogPanel = (() => {
         const restored = anchor ? restoreListAnchor(anchor) : false;
         if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
         else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
+        else if (scrollToCurrent && lastTopAnchor && !positioned) restoreListAnchor(lastTopAnchor);
+        rememberTopAnchor();
         stcPerf.log('renderList', tStart, `${total} rows`);
       }
     };
@@ -1013,8 +1022,20 @@ const catalogPanel = (() => {
     return { mesId: null, offset: 0, scrollTop: list.scrollTop };
   }
 
-  function restoreListAnchor(anchor) {
-    const list = refs.list;
+  // Remember the top row after the user (or a scroll restore) has settled. Cheap:
+  // one rect read per frame at most, and only while the panel is open.
+  function rememberTopAnchor() {
+    if (!isOpen) return;
+    if (lastAnchorRaf) return;
+    lastAnchorRaf = raf(() => {
+      lastAnchorRaf = 0;
+      if (!isOpen || !refs.list) return;
+      const a = captureListAnchor();
+      if (a && Number.isFinite(a.mesId)) lastTopAnchor = a;
+    });
+  }
+
+  function restoreListAnchor(anchor) {    const list = refs.list;
     if (!list || !anchor) return false;
     if (anchor.mesId == null || Number.isNaN(anchor.mesId)) {
       list.scrollTop = anchor.scrollTop || 0;
@@ -1204,6 +1225,7 @@ const catalogPanel = (() => {
     });
     refs.list.addEventListener('scroll', () => {
       if (vMode) vScheduleWindow();
+      rememberTopAnchor();
     }, { passive: true });
 
     // Rotation / keyboard resize changes the viewport, which changes the window.
@@ -1585,6 +1607,18 @@ const catalogPanel = (() => {
     }
 
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
+    // SillyTavern answers "which floor am I reading" from the rendered chat. Hide the
+    // floors around the reading position (or catch the chat mid-render) and it answers
+    // null — which used to send the list to the top. Fall back to the saved reading
+    // progress, then to wherever the list was the last time it settled.
+    if (currentMesId == null) {
+      const savedProgress = getReadingProgress(String(ctx?.chatId || 'default'));
+      const savedId = Number(savedProgress?.mesId);
+      if (Number.isFinite(savedId)) currentMesId = savedId;
+    }
+    if (currentMesId == null && lastTopAnchor && Number.isFinite(lastTopAnchor.mesId)) {
+      currentMesId = lastTopAnchor.mesId;
+    }
 
     // Open the shell first: the entrance transform would otherwise skew every
     // measurement taken while positioning the current row.
@@ -1626,9 +1660,13 @@ const catalogPanel = (() => {
     rootEl.classList.remove('is-open');
 
     const ctx = getSTContext();
-    const readingId = getCurrentReadingMesId();
+    // Prefer the chat's reading position; when SillyTavern cannot name one (all
+    // visible floors hidden, chat mid-render) keep the last place the list was
+    // showing, so the next open does not start from the top.
+    const chatId = String(ctx?.chatId || 'default');
+    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor && Number.isFinite(lastTopAnchor.mesId) ? lastTopAnchor.mesId : null);
     if (ctx && readingId != null) {
-      setReadingProgress(String(ctx.chatId || 'default'), readingId);
+      setReadingProgress(chatId, readingId);
     }
 
     if (lastFocus && lastFocus.isConnected) {

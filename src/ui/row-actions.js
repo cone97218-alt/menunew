@@ -99,6 +99,10 @@ function createRowActions({
 
   async function openRowSheet(item) {
     const bookmark = getBookmark(item.mesId);
+    // Read the flag from the chat itself: the cached item can be a render behind
+    // (or was hidden from SillyTavern's own eye icon), and then the sheet offers
+    // 隐藏 on an already hidden floor and the toast contradicts it.
+    const hidden = isFloorHidden(item.mesId);
     const items = [
       { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
       item.kind === 'floor' || item.kind === 'catalog'
@@ -115,8 +119,8 @@ function createRowActions({
       { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
       {
         key: 'toggle-hide',
-        label: item.isHidden ? '显示楼层' : '隐藏楼层',
-        icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
+        label: hidden ? '显示楼层' : '隐藏楼层',
+        icon: hidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
       },
       { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
       { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
@@ -160,8 +164,8 @@ function createRowActions({
     } else if (choice === 'tab') {
       await pickTabForIds(getItemTargetIds(item));
     } else if (choice === 'toggle-hide') {
-      await setMessagesHiddenBatch([item.mesId], item.isHidden);
-      notify('success', item.isHidden ? '已显示' : '已隐藏');
+      await setMessagesHiddenBatch([item.mesId], hidden);
+      notify('success', hidden ? '已显示' : '已隐藏');
       renderList({ preserveScroll: true });
     } else if (choice === 'range-from') {
       startRangeFrom(item);

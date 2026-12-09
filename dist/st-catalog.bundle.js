@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 15d94ab4 | 2026-12-09T07:00:22.814Z
+// ST-Catalog Bundle | build d7d0e729 | 2026-12-09T09:29:21.216Z
 (function () {
   'use strict';
-  const BUILD_HASH = '15d94ab4';
+  const BUILD_HASH = 'd7d0e729';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -4383,6 +4383,37 @@ function patchCachedHiddenState(ids, hide) {
   return true;
 }
 
+// The cache is keyed on a signature that only samples the first/last message, so a
+// floor hidden *outside* the panel (SillyTavern's own eye icon, another script)
+// would leave every row's 已隐藏 tag and the row menu's 隐藏楼层/显示楼层 label stale.
+// One O(n) pass over the chat — no strings, no DOM — keeps the cached index honest.
+function syncHiddenFlagsFromChat(chat, data) {
+  if (!data || !Array.isArray(chat)) return;
+  if (!Array.isArray(data.floorItems)) return;
+  let changed = false;
+  for (let i = 0; i < data.floorItems.length; i++) {
+    const it = data.floorItems[i];
+    const msg = chat[it.mesId];
+    const live = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+    if (it.isHidden !== live) {
+      it.isHidden = live;
+      changed = true;
+    }
+  }
+  if (!changed || !Array.isArray(data.catalogItems)) return;
+  for (let i = 0; i < data.catalogItems.length; i++) {
+    const it = data.catalogItems[i];
+    const msg = chat[it.mesId];
+    it.isHidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+  }
+}
+
+/** Live hidden flag for one floor — the row sheet must not trust the cached item. */
+function isFloorHidden(mesId) {
+  const msg = getSTContext()?.chat?.[Number(mesId)];
+  return Boolean(msg && (msg.is_system || msg.extra?.is_system));
+}
+
 function isToolCallMessage(msg) {
   if (!msg) return false;
   if (Array.isArray(msg.extra?.tool_invocations) && msg.extra.tool_invocations.length > 0) return true;
@@ -4689,6 +4720,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const chat = ctx?.chat || [];
   const sig = computeChatSignature(ctx, prefs);
   if (!force && _parseCache.data && _parseCache.sig === sig) {
+    syncHiddenFlagsFromChat(chat, _parseCache.data);
     return _parseCache.data;
   }
 
@@ -6744,6 +6776,64 @@ const STC_BASE_CSS = `
   line-height: 1;
 }
 
+/* With a bookmark note the group has to give way instead of overflowing: the badges
+   keep their width and the text eats the remainder, then ellipsises. */
+#${ROOT_ID} .stc-mks.has-note {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
+  gap: 5px;
+}
+
+#${ROOT_ID} .stc-mks.has-note .stc-mk {
+  flex: 0 0 auto;
+}
+
+/* In the title line the note must not push the title off the row. */
+#${ROOT_ID} .stc-row-title-line .stc-mks.has-note {
+  max-width: 55%;
+  margin-left: auto;
+}
+
+/* Bookmark note, inline with the badges (never its own line). The em cap keeps it
+   from swallowing a skin whose badge slot is not a flex row; flex rows shrink it
+   further, so a row with images/voice simply shows less text. */
+#${ROOT_ID} .stc-bm-note {
+  display: inline-block;
+  min-width: 0;
+  max-width: 14em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--stc-muted);
+  opacity: 0.92;
+}
+
+#${ROOT_ID}[data-stc-density="compact"] .stc-bm-note {
+  font-size: 10px;
+}
+
+/* Skins that wrap the marks in their own span: make the wrapper shrinkable, or the
+   note pushes the footer row wider than the card. */
+#${ROOT_ID} .stc-xhs-marks,
+#${ROOT_ID} .stc-ph-marks {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* Those footers also carry the author and a counter, so the note gets a tighter cap
+   there than the 14em used by roomier skins. */
+#${ROOT_ID} .stc-xhs-marks .stc-bm-note,
+#${ROOT_ID} .stc-ph-marks .stc-bm-note {
+  max-width: 10em;
+}
+
 #${ROOT_ID} .stc-mk {
   display: inline-flex;
   align-items: center;
@@ -6838,42 +6928,6 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-tool.is-clear:hover {
   border-color: var(--stc-line-strong);
-}
-
-/* Bookmark note line (only on bookmarked rows) */
-#${ROOT_ID} .stc-bm-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 5px;
-  margin-top: 4px;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--stc-accent) 7%, transparent);
-  color: var(--stc-muted);
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-#${ROOT_ID} .stc-bm-note i {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 12px;
-  height: calc(11px * 1.4);
-  margin: 0;
-  font-size: 9.5px;
-  line-height: 1;
-  color: var(--stc-accent);
-  flex-shrink: 0;
-}
-
-#${ROOT_ID} .stc-bm-note span {
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  word-break: break-word;
 }
 
 /* Anchor slider in the settings drawer */
@@ -8355,6 +8409,10 @@ function createRowActions({
 
   async function openRowSheet(item) {
     const bookmark = getBookmark(item.mesId);
+    // Read the flag from the chat itself: the cached item can be a render behind
+    // (or was hidden from SillyTavern's own eye icon), and then the sheet offers
+    // 隐藏 on an already hidden floor and the toast contradicts it.
+    const hidden = isFloorHidden(item.mesId);
     const items = [
       { key: 'jump', label: '定位跳转', icon: 'fa-solid fa-location-arrow' },
       item.kind === 'floor' || item.kind === 'catalog'
@@ -8371,8 +8429,8 @@ function createRowActions({
       { key: 'tab', label: '归类分组', icon: 'fa-regular fa-folder' },
       {
         key: 'toggle-hide',
-        label: item.isHidden ? '显示楼层' : '隐藏楼层',
-        icon: item.isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
+        label: hidden ? '显示楼层' : '隐藏楼层',
+        icon: hidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash',
       },
       { key: 'range-from', label: '从此连选', icon: 'fa-solid fa-arrows-left-right-to-line' },
       { key: 'delete', label: '删除楼层', icon: 'fa-regular fa-trash-can', danger: true },
@@ -8416,8 +8474,8 @@ function createRowActions({
     } else if (choice === 'tab') {
       await pickTabForIds(getItemTargetIds(item));
     } else if (choice === 'toggle-hide') {
-      await setMessagesHiddenBatch([item.mesId], item.isHidden);
-      notify('success', item.isHidden ? '已显示' : '已隐藏');
+      await setMessagesHiddenBatch([item.mesId], hidden);
+      notify('success', hidden ? '已显示' : '已隐藏');
       renderList({ preserveScroll: true });
     } else if (choice === 'range-from') {
       startRangeFrom(item);
@@ -8831,6 +8889,11 @@ const catalogPanel = (() => {
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
+  // Where the list was last seen, kept across re-renders and re-opens. It is the last
+  // resort when SillyTavern cannot say which floor is being read (every visible floor
+  // hidden, chat mid-render, …) — without it the list falls back to scrollTop 0.
+  let lastTopAnchor = null;
+  let lastAnchorRaf = 0;
   let lastFocus = null;
   let flagObserver = null;
   let flagObserverCleanupRegistered = false;
@@ -9360,8 +9423,8 @@ const catalogPanel = (() => {
   // decides where they sit and how they look.
   function buildMarksHtml(item) {
     const marks = [];
+    const note = String(item.__bmNote || '').trim();
     if (item.__bookmarked) {
-      const note = String(item.__bmNote || '').trim();
       marks.push({
         kind: 'bm',
         icon: 'fa-solid fa-bookmark',
@@ -9372,23 +9435,17 @@ const catalogPanel = (() => {
     if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
     if (marks.length === 0) return '';
-    return `<span class="stc-mks">${marks
-      .map((m) => `<span class="stc-mk is-${m.kind}" title="${escapeHtml(m.title)}"><i class="${m.icon}"></i></span>`)
-      .join('')}</span>`;
-  }
 
-  // Theme-agnostic decoration: books/flags ride along with whatever markup the skin
-  // produced, so no theme needs to know about bookmarks or extension badges.
-  // The bookmark note finally has a home: a quiet line under the title, inside the
-  // row body every skin already provides.
-  function appendBookmarkNote(row, item) {
-    const note = String(item.__bmNote || '').trim();
-    if (!note) return;
-    const body = row.querySelector('.stc-row-body') || row;
-    body.insertAdjacentHTML(
-      'beforeend',
-      `<div class="stc-bm-note"><i class="fa-solid fa-bookmark"></i><span>${escapeHtml(note)}</span></div>`
-    );
+    const badges = marks
+      .map((m) => `<span class="stc-mk is-${m.kind}" title="${escapeHtml(m.title)}"><i class="${m.icon}"></i></span>`)
+      .join('');
+
+    // The note rides in the same row as the badges instead of taking a line of its
+    // own: it is a flex sibling, so the badges keep their width and the text takes
+    // whatever is left — long notes ellipsise, short rows simply show less.
+    if (!note) return `<span class="stc-mks">${badges}</span>`;
+    const shown = note.length > 120 ? `${note.slice(0, 120)}…` : note;
+    return `<span class="stc-mks has-note">${badges}<span class="stc-bm-note" title="${escapeHtml(note)}">${escapeHtml(shown)}</span></span>`;
   }
 
   function createRowElement(item, itemIdx, q, theme, density, prefsNow) {
@@ -9458,7 +9515,6 @@ const catalogPanel = (() => {
         charMeta: currentChar,
         marksHtml: marksHtml,
       });
-      appendBookmarkNote(row, item);
       return row;
     }
 
@@ -9493,7 +9549,6 @@ const catalogPanel = (() => {
       </div>
       ${snippetsHtml}
     `;
-    appendBookmarkNote(row, item);
     return row;
   }
 
@@ -9608,7 +9663,13 @@ const catalogPanel = (() => {
       refs.list.appendChild(fillers.bottom);
       vUpdateOffsets();
 
-      const targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
+      let targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
+      // No current floor available: restore the last place the list was seen instead
+      // of silently jumping to the top.
+      if (targetIdx < 0 && scrollToCurrent && lastTopAnchor && Number.isFinite(lastTopAnchor.mesId)) {
+        const remembered = vIndexOfMes(lastTopAnchor.mesId);
+        if (remembered >= 0) targetIdx = remembered;
+      }
       if (targetIdx >= 0) {
         const line = Math.floor(targetIdx / vCols);
         refs.list.scrollTop = Math.max(0, vOffsets[line] - refs.list.clientHeight * ratio);
@@ -9626,11 +9687,15 @@ const catalogPanel = (() => {
         // Heights are estimates until the first window is measured, so settle once.
         raf(() => {
           if (token !== renderToken || !vMode) return;
-          const idx = findCurrentIndex();
+          let idx = currentMesId != null ? findCurrentIndex() : -1;
+          if (idx < 0) idx = targetIdx;
           if (idx < 0) return;
           refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - refs.list.clientHeight * ratio);
           vRenderWindow(true);
+          rememberTopAnchor();
         });
+      } else {
+        rememberTopAnchor();
       }
       stcPerf.log('renderList(virtual)', tStart, `${total} items / ${vEnd - vStart} rows`);
       syncDockChrome();
@@ -9666,6 +9731,8 @@ const catalogPanel = (() => {
         const restored = anchor ? restoreListAnchor(anchor) : false;
         if (scrollToCurrent && currentMesId != null && !positioned) anchorToCurrent(ratio);
         else if (preserveScroll && !restored) refs.list.scrollTop = prevScroll;
+        else if (scrollToCurrent && lastTopAnchor && !positioned) restoreListAnchor(lastTopAnchor);
+        rememberTopAnchor();
         stcPerf.log('renderList', tStart, `${total} rows`);
       }
     };
@@ -9823,8 +9890,20 @@ const catalogPanel = (() => {
     return { mesId: null, offset: 0, scrollTop: list.scrollTop };
   }
 
-  function restoreListAnchor(anchor) {
-    const list = refs.list;
+  // Remember the top row after the user (or a scroll restore) has settled. Cheap:
+  // one rect read per frame at most, and only while the panel is open.
+  function rememberTopAnchor() {
+    if (!isOpen) return;
+    if (lastAnchorRaf) return;
+    lastAnchorRaf = raf(() => {
+      lastAnchorRaf = 0;
+      if (!isOpen || !refs.list) return;
+      const a = captureListAnchor();
+      if (a && Number.isFinite(a.mesId)) lastTopAnchor = a;
+    });
+  }
+
+  function restoreListAnchor(anchor) {    const list = refs.list;
     if (!list || !anchor) return false;
     if (anchor.mesId == null || Number.isNaN(anchor.mesId)) {
       list.scrollTop = anchor.scrollTop || 0;
@@ -10014,6 +10093,7 @@ const catalogPanel = (() => {
     });
     refs.list.addEventListener('scroll', () => {
       if (vMode) vScheduleWindow();
+      rememberTopAnchor();
     }, { passive: true });
 
     // Rotation / keyboard resize changes the viewport, which changes the window.
@@ -10395,6 +10475,18 @@ const catalogPanel = (() => {
     }
 
     currentMesId = opts.mesId != null ? Number(opts.mesId) : getCurrentReadingMesId();
+    // SillyTavern answers "which floor am I reading" from the rendered chat. Hide the
+    // floors around the reading position (or catch the chat mid-render) and it answers
+    // null — which used to send the list to the top. Fall back to the saved reading
+    // progress, then to wherever the list was the last time it settled.
+    if (currentMesId == null) {
+      const savedProgress = getReadingProgress(String(ctx?.chatId || 'default'));
+      const savedId = Number(savedProgress?.mesId);
+      if (Number.isFinite(savedId)) currentMesId = savedId;
+    }
+    if (currentMesId == null && lastTopAnchor && Number.isFinite(lastTopAnchor.mesId)) {
+      currentMesId = lastTopAnchor.mesId;
+    }
 
     // Open the shell first: the entrance transform would otherwise skew every
     // measurement taken while positioning the current row.
@@ -10436,9 +10528,13 @@ const catalogPanel = (() => {
     rootEl.classList.remove('is-open');
 
     const ctx = getSTContext();
-    const readingId = getCurrentReadingMesId();
+    // Prefer the chat's reading position; when SillyTavern cannot name one (all
+    // visible floors hidden, chat mid-render) keep the last place the list was
+    // showing, so the next open does not start from the top.
+    const chatId = String(ctx?.chatId || 'default');
+    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor && Number.isFinite(lastTopAnchor.mesId) ? lastTopAnchor.mesId : null);
     if (ctx && readingId != null) {
-      setReadingProgress(String(ctx.chatId || 'default'), readingId);
+      setReadingProgress(chatId, readingId);
     }
 
     if (lastFocus && lastFocus.isConnected) {

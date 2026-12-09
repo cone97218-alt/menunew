@@ -40,6 +40,37 @@ function patchCachedHiddenState(ids, hide) {
   return true;
 }
 
+// The cache is keyed on a signature that only samples the first/last message, so a
+// floor hidden *outside* the panel (SillyTavern's own eye icon, another script)
+// would leave every row's 已隐藏 tag and the row menu's 隐藏楼层/显示楼层 label stale.
+// One O(n) pass over the chat — no strings, no DOM — keeps the cached index honest.
+function syncHiddenFlagsFromChat(chat, data) {
+  if (!data || !Array.isArray(chat)) return;
+  if (!Array.isArray(data.floorItems)) return;
+  let changed = false;
+  for (let i = 0; i < data.floorItems.length; i++) {
+    const it = data.floorItems[i];
+    const msg = chat[it.mesId];
+    const live = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+    if (it.isHidden !== live) {
+      it.isHidden = live;
+      changed = true;
+    }
+  }
+  if (!changed || !Array.isArray(data.catalogItems)) return;
+  for (let i = 0; i < data.catalogItems.length; i++) {
+    const it = data.catalogItems[i];
+    const msg = chat[it.mesId];
+    it.isHidden = Boolean(msg && (msg.is_system || msg.extra?.is_system));
+  }
+}
+
+/** Live hidden flag for one floor — the row sheet must not trust the cached item. */
+function isFloorHidden(mesId) {
+  const msg = getSTContext()?.chat?.[Number(mesId)];
+  return Boolean(msg && (msg.is_system || msg.extra?.is_system));
+}
+
 function isToolCallMessage(msg) {
   if (!msg) return false;
   if (Array.isArray(msg.extra?.tool_invocations) && msg.extra.tool_invocations.length > 0) return true;
@@ -346,6 +377,7 @@ function buildChatIndex(ctx, prefs, force = false) {
   const chat = ctx?.chat || [];
   const sig = computeChatSignature(ctx, prefs);
   if (!force && _parseCache.data && _parseCache.sig === sig) {
+    syncHiddenFlagsFromChat(chat, _parseCache.data);
     return _parseCache.data;
   }
 
