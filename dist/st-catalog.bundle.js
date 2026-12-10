@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 60c14069 | 2026-12-10T05:58:43.552Z
+// ST-Catalog Bundle | build 34eae06e | 2026-12-10T06:01:19.840Z
 (function () {
   'use strict';
-  const BUILD_HASH = '60c14069';
+  const BUILD_HASH = '34eae06e';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -9335,7 +9335,21 @@ const catalogPanel = (() => {
     }
   }
 
+  // The strip is rebuilt from state on every render — cheap (measured ~0.02ms) and it
+  // keeps one source of truth — but the nodes are new ones, so keyboard focus would
+  // fall back to <body>. Carry it across by which control it was.
+  const FOCUS_ATTRS = ['data-filter', 'data-tab', 'data-floor-filter', 'data-act', 'data-tool', 'data-resume', 'data-tab-add', 'data-filter-clear'];
+
+  function focusKeyOf(el) {
+    if (!el || !el.getAttribute) return null;
+    for (const attr of FOCUS_ATTRS) {
+      if (el.hasAttribute(attr)) return [attr, el.getAttribute(attr)];
+    }
+    return null;
+  }
+
   function renderTabsRow() {
+    const focusKey = refs.tabsRow.contains(doc.activeElement) ? focusKeyOf(doc.activeElement) : null;
     const prefs = store.get();
     const searchVisible = isSearchOpen || searchQuery.length > 0;
     refs.searchRow.classList.toggle('is-open', searchVisible);
@@ -9359,6 +9373,7 @@ const catalogPanel = (() => {
           ${f.label}
         </button>
       `).join(''));
+      restoreTabFocus(focusKey);
       return;
     }
 
@@ -9374,6 +9389,16 @@ const catalogPanel = (() => {
       `<button type="button" class="stc-tab-pill stc-tab-add" data-tab-add title="新建分组"><i class="fa-solid fa-plus"></i></button>`,
     ];
     refs.tabsRow.innerHTML = wrap(pills.join(''));
+    restoreTabFocus(focusKey);
+  }
+
+  function restoreTabFocus(key) {
+    if (!key) return;
+    const [attr, value] = key;
+    const next = value === null || value === ''
+      ? refs.tabsRow.querySelector(`[${attr}]`)
+      : refs.tabsRow.querySelector(`[${attr}="${value.replace(/["\\]/g, '\\$&')}"]`);
+    try { next?.focus({ preventScroll: true }); } catch {}
   }
 
   // Compact tool cluster pinned to the right of the tab strip: icon-only filter
