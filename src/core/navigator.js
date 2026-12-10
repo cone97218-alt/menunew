@@ -37,14 +37,16 @@ async function ensureMessageLoaded(mesId) {
   return doc.querySelector(`#chat .mes[mesid="${mesId}"]`);
 }
 
+// A steady ring rather than a fading one: a painted animation on a tall message means
+// a full repaint per frame for its whole duration.
+const JUMP_FLASH_MS = 560;
+
 function flashTargetMessage(el) {
   if (!el) return;
-  el.classList.remove('stc-jump-flash');
-  void el.offsetWidth;
   el.classList.add('stc-jump-flash');
   host.setTimeout(() => {
     try { el.classList.remove('stc-jump-flash'); } catch {}
-  }, 1100);
+  }, JUMP_FLASH_MS);
 }
 
 async function jumpToMessage(mesId, opts = {}) {

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build bf9ede0f | 2026-12-10T07:46:54.190Z
+// ST-Catalog Bundle | build b0e21d24 | 2026-12-10T07:54:22.637Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'bf9ede0f';
+  const BUILD_HASH = 'b0e21d24';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5440,14 +5440,16 @@ async function ensureMessageLoaded(mesId) {
   return doc.querySelector(`#chat .mes[mesid="${mesId}"]`);
 }
 
+// A steady ring rather than a fading one: a painted animation on a tall message means
+// a full repaint per frame for its whole duration.
+const JUMP_FLASH_MS = 560;
+
 function flashTargetMessage(el) {
   if (!el) return;
-  el.classList.remove('stc-jump-flash');
-  void el.offsetWidth;
   el.classList.add('stc-jump-flash');
   host.setTimeout(() => {
     try { el.classList.remove('stc-jump-flash'); } catch {}
-  }, 1100);
+  }, JUMP_FLASH_MS);
 }
 
 async function jumpToMessage(mesId, opts = {}) {
@@ -6102,13 +6104,12 @@ async function checkAndHotReload({ silent = true, onAfterCheck = null } = {}) {
 // Mobile-first SmartTheme-adaptive base styles, GPU floating toolbar, card & compact densities
 
 const STC_BASE_CSS = `
-/* Subtle locate flash on target message in #chat */
-@keyframes stcJumpFlash {
-  0% { box-shadow: inset 0 0 0 2px var(--SmartThemeUnderlineColor, #3b82f6); }
-  100% { box-shadow: inset 0 0 0 2px transparent; }
-}
+/* Subtle locate flash on target message in #chat.
+   Deliberately not animated: animating box-shadow repaints the whole message every
+   frame, and a tall message with an image dropped the page from 60fps to ~20fps for a
+   full second after every jump (measured). A steady ring costs two paints instead. */
 #chat .mes.stc-jump-flash {
-  animation: stcJumpFlash 1.05s ease-out;
+  box-shadow: inset 0 0 0 2px var(--SmartThemeUnderlineColor, #3b82f6);
 }
 
 #${ROOT_ID} {
