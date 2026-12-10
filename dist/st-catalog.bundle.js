@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build d57aef45 | 2026-12-10T20:56:58.446Z
+// ST-Catalog Bundle | build 40c4faeb | 2026-12-10T20:57:54.658Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'd57aef45';
+  const BUILD_HASH = '40c4faeb';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5328,12 +5328,9 @@ registerFloorFlagProvider({
   kind: 'comic',
   icon: 'fa-regular fa-images',
   label: '本楼有漫画',
+  // Bulk only: getComicFloor() deep-copies a floor's pages, so asking it once per
+  // floor would be far more expensive than the one whole-chat scan.
   bulk: () => comicFloorSet(),
-  test: ({ mesId }) => {
-    const api = baiBaiComicApi();
-    if (!api || typeof api.getComicFloor !== 'function') return false;
-    try { return Boolean(api.getComicFloor(mesId)); } catch { return false; }
-  },
 });
 
 

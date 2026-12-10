@@ -241,12 +241,9 @@ registerFloorFlagProvider({
   kind: 'comic',
   icon: 'fa-regular fa-images',
   label: '本楼有漫画',
+  // Bulk only: getComicFloor() deep-copies a floor's pages, so asking it once per
+  // floor would be far more expensive than the one whole-chat scan.
   bulk: () => comicFloorSet(),
-  test: ({ mesId }) => {
-    const api = baiBaiComicApi();
-    if (!api || typeof api.getComicFloor !== 'function') return false;
-    try { return Boolean(api.getComicFloor(mesId)); } catch { return false; }
-  },
 });
 
 
