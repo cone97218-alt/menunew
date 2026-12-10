@@ -160,6 +160,95 @@ registerFloorFlagProvider({
   },
 });
 
+// 柏宝绘 (ST-BaiBai-Image 0.5.9+) can hand over every floor it has drawn comic pages
+// for, from data — floors SillyTavern has not rendered included. Only the floor list
+// is read here; pages, tags and panel text stay in the extension.
+function baiBaiComicApi() {
+  try {
+    const api = host.STBaiBaiImage;
+    if (api && typeof api.listComicFloors === 'function') return api;
+  } catch {}
+  return null;
+}
+
+let _comicCache = { at: 0, set: null, counts: null };
+const COMIC_CACHE_MS = 1200;
+
+function invalidateComicCache() {
+  _comicCache = { at: 0, set: null, counts: null };
+}
+
+function comicFloorSet() {
+  const api = baiBaiComicApi();
+  if (!api) return null;
+  const now = Date.now();
+  if (_comicCache.set && now - _comicCache.at < COMIC_CACHE_MS) return _comicCache.set;
+  try {
+    // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
+    const result = api.listComicFloors();
+    const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
+    if (list) {
+      const set = new Set();
+      const counts = new Map();
+      for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        const id = Number(entry && typeof entry === 'object' ? (entry.floor ?? entry.mesId) : entry);
+        if (!Number.isFinite(id)) continue;
+        set.add(id);
+        const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
+        if (pages > 0) counts.set(id, pages);
+      }
+      _comicCache = { at: now, set, counts };
+      return set;
+    }
+  } catch (e) {
+    console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
+  }
+  return null;
+}
+
+// Page count for one floor, taken from the scan above so painting a row never calls
+// into the extension: 0 means "no comic" or "unknown".
+function comicPageCount(mesId) {
+  if (!baiBaiComicApi()) return 0;
+  comicFloorSet();
+  const counts = _comicCache.counts;
+  if (!counts) return 0;
+  return counts.get(Number(mesId)) || 0;
+}
+
+// One 目录 row stands for a whole chapter, so there the useful fact is "this chapter
+// has N comic pages", not "the first floor of it has none". Summed over the range from
+// the same cached scan; the floors view never asks.
+function comicSummaryForRange(start, end) {
+  const set = comicFloorSet();
+  if (!set || set.size === 0) return null;
+  const provider = _floorFlagProviders.find((p) => p.kind === 'comic');
+  if (!provider) return null;
+  let pages = 0;
+  let first = -1;
+  for (let id = Number(start); id <= Number(end); id++) {
+    if (!set.has(id)) continue;
+    if (first < 0) first = id;
+    pages += comicPageCount(id) || 1;
+  }
+  if (first < 0) return null;
+  return { provider, pages, floor: first };
+}
+
+registerFloorFlagProvider({
+  id: 'baibai-comic',
+  kind: 'comic',
+  icon: 'fa-regular fa-images',
+  label: '本楼有漫画',
+  bulk: () => comicFloorSet(),
+  test: ({ mesId }) => {
+    const api = baiBaiComicApi();
+    if (!api || typeof api.getComicFloor !== 'function') return false;
+    try { return Boolean(api.getComicFloor(mesId)); } catch { return false; }
+  },
+});
+
 
 // One query per provider selector; the closest() walk is far cheaper than a
 // per-message querySelector loop on long chats. Results are cached briefly because

@@ -16,8 +16,8 @@ const catalogPanel = (() => {
   let renderedItems = [];
   let renderToken = 0;
   let searchTimer = null;
-  const activeFilters = { bm: false, img: false, tts: false, cm: false };
-  let filterCounts = { bm: 0, img: 0, tts: 0, cm: 0 };
+  const activeFilters = { bm: false, img: false, tts: false, cm: false, mc: false };
+  let filterCounts = { bm: 0, img: 0, tts: 0, cm: 0, mc: 0 };
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
@@ -541,6 +541,7 @@ const catalogPanel = (() => {
       { id: 'img', icon: 'fa-regular fa-image', label: '有图' },
       { id: 'tts', icon: 'fa-solid fa-volume-high', label: '有音' },
       { id: 'cm', icon: 'fa-regular fa-comment', label: '段评' },
+      { id: 'mc', icon: 'fa-regular fa-images', label: '漫画' },
     ];
 
     const chips = defs
@@ -575,12 +576,14 @@ const catalogPanel = (() => {
     const img = filters.img;
     const tts = filters.tts;
     const cm = filters.cm;
-    if (!bm && !img && !tts && !cm) return null;
+    const mc = filters.mc;
+    if (!bm && !img && !tts && !cm && !mc) return null;
     return (it) => {
       if (bm && !it.__bookmarked) return false;
       if (img && !it.__flags?.image) return false;
       if (tts && !it.__flags?.voice) return false;
       if (cm && !it.__flags?.comment) return false;
+      if (mc && !it.__flags?.comic) return false;
       return true;
     };
   }
@@ -601,6 +604,11 @@ const catalogPanel = (() => {
     if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
     if (f?.comment) marks.push({ kind: 'cm', icon: f.comment.icon, title: f.comment.label || '本楼有段评' });
+    if (f?.comic) {
+      const pages = item.__comicPages || comicPageCount(item.mesId);
+      const base = item.kind === 'catalog' ? '本章有漫画' : (f.comic.label || '本楼有漫画');
+      marks.push({ kind: 'mc', icon: f.comic.icon, title: pages > 0 ? `${base} · ${pages} 页` : base });
+    }
     if (marks.length === 0) return '';
 
     const badges = marks
@@ -754,6 +762,17 @@ const catalogPanel = (() => {
       it.__bookmarked = marked;
       it.__flags = floorFlags.get(it.mesId) || null;
       it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
+
+      // A 目录 row covers a whole chapter, so its comic mark is summed over the range
+      // instead of only looking at the chapter's first floor.
+      it.__comicPages = 0;
+      if (it.kind === 'catalog' && it.chapterEndId > it.chapterStartId) {
+        const comic = comicSummaryForRange(it.chapterStartId, it.chapterEndId);
+        if (comic) {
+          it.__comicPages = comic.pages;
+          if (!it.__flags?.comic) it.__flags = Object.assign({}, it.__flags, { comic: comic.provider });
+        }
+      }
     }
 
     // Only pay for lowercased full-text search when a query is actually typed.
@@ -768,13 +787,14 @@ const catalogPanel = (() => {
 
     // Counts follow the tab/search scope, so the chips never advertise floors
     // that the current view cannot show anyway.
-    const counts = { bm: 0, img: 0, tts: 0, cm: 0 };
+    const counts = { bm: 0, img: 0, tts: 0, cm: 0, mc: 0 };
     for (let i = 0; i < baseItems.length; i++) {
       const it = baseItems[i];
       if (it.__bookmarked) counts.bm++;
       if (it.__flags?.image) counts.img++;
       if (it.__flags?.voice) counts.tts++;
       if (it.__flags?.comment) counts.cm++;
+      if (it.__flags?.comic) counts.mc++;
     }
     filterCounts = counts;
 
@@ -801,7 +821,7 @@ const catalogPanel = (() => {
         ? '正则表达式无效'
         : (searchQuery.trim()
           ? '无匹配结果'
-          : (activeFilters.bm || activeFilters.img || activeFilters.tts || activeFilters.cm ? '没有符合筛选的楼层' : '暂无内容'));
+          : (activeFilters.bm || activeFilters.img || activeFilters.tts || activeFilters.cm || activeFilters.mc ? '没有符合筛选的楼层' : '暂无内容'));
       refs.list.innerHTML = `<div class="stc-empty"><i class="fa-regular fa-folder-open"></i><span>${emptyMsg}</span></div>`;
       syncDockChrome();
       return;
@@ -1588,6 +1608,15 @@ const catalogPanel = (() => {
     onHostEvent(host, 'duanping:floors-changed', onDuanpingChange);
     onHostEvent(host, 'duanping:ready', onDuanpingChange);
 
+    // 柏宝绘 paints comic floors in its own time; 'ready' means its API object exists
+    // now, so the first scan of a session can pick it up without reopening.
+    const onComicChange = () => {
+      invalidateComicCache();
+      if (isOpen) scheduleFlagRefresh();
+    };
+    onHostEvent(host, 'st-baibai-image:ready', onComicChange);
+    onHostEvent(host, 'st-baibai-image:comic-changed', onComicChange);
+
     onHostEvent(doc, 'keydown', (e) => {
       if (!isOpen || e.key !== 'Escape') return;
       if (rootEl.querySelector('.stc-sub-overlay')) return;
@@ -1661,6 +1690,7 @@ const catalogPanel = (() => {
     invalidateFloorFlagCache();
     invalidateIphonieVoiceCache();
     invalidateDuanpingCache();
+    invalidateComicCache();
     stcPerf.log('open(pre-render)', tOpen);
     renderList({ scrollToCurrent: true });
     stcPerf.log('open(total)', tOpen);
