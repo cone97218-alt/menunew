@@ -179,16 +179,22 @@ function baiBaiComicApi() {
   return null;
 }
 
-let _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null };
+let _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null, version: null };
 const COMIC_CACHE_MS = 1200;
 
 function invalidateComicCache() {
-  _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null };
+  _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null, version: null };
 }
 
 // Comic data lives in 柏宝绘's own store, *not* in the message, and it is shaped like the
 // floor illustrations. Reading floors for it would read the same data twice, so the
 // extension is the single source of truth here.
+//
+// What that source actually accepts (ST-BaiBai-Image 0.5.9, src/public/comic.ts): a floor
+// counts only when its message text carries `<bbi_image>…<comic>{…}</comic>…</bbi_image>`
+// and that JSON has `format: "nai5-comic"`. Pages without that tag — including images
+// written straight into `extra.bbiImage` — are invisible to it by design, because
+// `extra.bbiImage` is also where plain illustrations live.
 function comicFloorSet() {
   const api = baiBaiComicApi();
   if (!api) return null;
@@ -199,6 +205,7 @@ function comicFloorSet() {
   let raw = null;
   let scanned = null;
   let chatId = null;
+  let version = null;
   try {
     // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
     const result = api.listComicFloors();
@@ -206,7 +213,9 @@ function comicFloorSet() {
     if (result && typeof result === 'object' && !Array.isArray(result)) {
       scanned = Number.isFinite(Number(result.scanned)) ? Number(result.scanned) : null;
       chatId = result.chatId == null ? null : String(result.chatId);
+      version = result.pluginVersion == null ? null : String(result.pluginVersion);
     }
+    if (!version && api.pluginVersion) version = String(api.pluginVersion);
     if (list) {
       raw = list.length;
       set = new Set();
@@ -225,7 +234,7 @@ function comicFloorSet() {
     console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
     return null;
   }
-  _comicCache = { at: now, set: set || new Set(), counts, raw, scanned, chatId };
+  _comicCache = { at: now, set: set || new Set(), counts, raw, scanned, chatId, version };
   return _comicCache.set;
 }
 
@@ -460,6 +469,7 @@ function floorFlagStatus() {
     // from our parsing. Nothing is inferred from the floors here on purpose.
     const parts = [`floors ${_comicCache.raw == null ? '未应答' : _comicCache.raw}`];
     if (_comicCache.scanned != null) parts.push(`scanned ${_comicCache.scanned}`);
+    if (_comicCache.version) parts.push(`v${_comicCache.version}`);
     let stChat = '';
     try { stChat = String(getSTContext()?.chatId || ''); } catch {}
     const apiChat = _comicCache.chatId || '';
