@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 964e498c | 2026-12-10T21:13:19.810Z
+// ST-Catalog Bundle | build dde5f654 | 2026-12-10T21:18:43.757Z
 (function () {
   'use strict';
-  const BUILD_HASH = '964e498c';
+  const BUILD_HASH = 'dde5f654';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5266,42 +5266,107 @@ function baiBaiComicApi() {
   return null;
 }
 
-let _comicCache = { at: 0, set: null, counts: null, raw: null };
+let _comicCache = { at: 0, set: null, counts: null, raw: null, source: 'none', extraKeys: null };
 const COMIC_CACHE_MS = 1200;
+// Comic data also sits in the message itself (the extension keeps the raw `nai5-comic`
+// object per floor), so the floors can be found without asking anyone. The key has
+// changed between builds, hence a pattern rather than an exact name.
+const COMIC_EXTRA_RE = /(comic|manga|nai5)/i;
 
 function invalidateComicCache() {
-  _comicCache = { at: 0, set: null, counts: null, raw: null };
+  _comicCache = { at: 0, set: null, counts: null, raw: null, source: 'none', extraKeys: null };
 }
 
-function comicFloorSet() {
-  const api = baiBaiComicApi();
-  if (!api) return null;
+// Floors whose message data carries a comic-ish key. Also reports which keys were seen,
+// which is what the settings drawer needs to explain a mismatch — including "there are
+// no comic-ish keys at all, here is what the data does carry".
+function comicFloorsInMessages(chat) {
+  const hits = new Set();
+  const keys = new Map();
+  const allKeys = new Map();
+  if (!Array.isArray(chat)) return { hits, keys, allKeys };
+  for (let i = 0; i < chat.length; i++) {
+    const extra = chat[i]?.extra;
+    if (!extra || typeof extra !== 'object') continue;
+    for (const key in extra) {
+      if (!extra[key]) continue;
+      allKeys.set(key, (allKeys.get(key) || 0) + 1);
+      if (!COMIC_EXTRA_RE.test(key)) continue;
+      keys.set(key, (keys.get(key) || 0) + 1);
+      hits.add(i);
+    }
+  }
+  return { hits, keys, allKeys };
+}
+
+function comicFloorSet(chat) {
   const now = Date.now();
   if (_comicCache.set && now - _comicCache.at < COMIC_CACHE_MS) return _comicCache.set;
-  try {
-    // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
-    const result = api.listComicFloors();
-    const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
-    if (list) {
-      const set = new Set();
-      const counts = new Map();
-      for (let i = 0; i < list.length; i++) {
-        const entry = list[i];
-        const id = Number(entry && typeof entry === 'object'
-          ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
-          : entry);
-        if (!Number.isFinite(id)) continue;
-        set.add(id);
-        const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
-        if (pages > 0) counts.set(id, pages);
-      }
-      _comicCache = { at: now, set, counts, raw: list.length };
-      return set;
-    }
-  } catch (e) {
-    console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
+
+  let messages = chat;
+  if (!Array.isArray(messages)) {
+    try { messages = getSTContext()?.chat || []; } catch { messages = []; }
   }
-  return null;
+
+  const api = baiBaiComicApi();
+  let apiSet = null;
+  let raw = null;
+  if (api) {
+    try {
+      // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
+      const result = api.listComicFloors();
+      const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
+      if (list) {
+        raw = list.length;
+        apiSet = new Set();
+        const counts = new Map();
+        for (let i = 0; i < list.length; i++) {
+          const entry = list[i];
+          const id = Number(entry && typeof entry === 'object'
+            ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
+            : entry);
+          if (!Number.isFinite(id)) continue;
+          apiSet.add(id);
+          const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
+          if (pages > 0) counts.set(id, pages);
+        }
+        if (apiSet.size > 0) {
+          _comicCache = { at: now, set: apiSet, counts, raw, source: 'api', extraKeys: null };
+          return apiSet;
+        }
+      }
+    } catch (e) {
+      console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
+    }
+  }
+
+  // The API answered "none" (or is not there): fall back to the message data, which is
+  // where the comic actually lives. An empty API answer must not hide real comics.
+  const fromMessages = comicFloorsInMessages(messages);
+  if (fromMessages.hits.size > 0) {
+    _comicCache = {
+      at: now,
+      set: fromMessages.hits,
+      counts: new Map(),
+      raw,
+      source: 'data',
+      extraKeys: fromMessages.keys,
+    };
+    return fromMessages.hits;
+  }
+
+  if (!api) return null;
+  _comicCache = {
+    at: now,
+    set: apiSet || new Set(),
+    counts: new Map(),
+    raw,
+    source: 'api',
+    // Nothing comic-ish in the data: report what the messages do carry instead, so the
+    // drawer can be specific about what is missing.
+    extraKeys: fromMessages.keys.size ? fromMessages.keys : fromMessages.allKeys,
+  };
+  return _comicCache.set;
 }
 
 // Page count for one floor, taken from the scan above so painting a row never calls
@@ -5340,7 +5405,7 @@ registerFloorFlagProvider({
   label: '本楼有漫画',
   // Bulk only: getComicFloor() deep-copies a floor's pages, so asking it once per
   // floor would be far more expensive than the one whole-chat scan.
-  bulk: () => comicFloorSet(),
+  bulk: (chat) => comicFloorSet(chat),
 });
 
 
@@ -5498,47 +5563,52 @@ function listFloorFlagProviders() {
 
 // What each integration can actually see right now, for the settings drawer: a
 // phone has no console, so "did it find the extension" has to be visible in the UI.
-// A zero is shown as an explicit sentence ("本聊天无漫画") instead of a missing number,
-// because "connected but empty" and "our parsing is off" look identical otherwise.
+// No totals: the list is where the answer matters. `note` is a second, muted line that
+// only appears when something is off (missing extension, zero floors, shape mismatch).
 function floorFlagStatus() {
   let chat = [];
   try { chat = getSTContext()?.chat || []; } catch {}
   const rows = [];
-  const push = (label, ready, count, hint, empty) => rows.push({
+  const push = (label, ready, count, note) => rows.push({
     label,
     ready: Boolean(ready),
     count: Number(count) || 0,
-    hint: hint || '',
-    empty: empty || '',
+    note: note || '',
   });
 
   const voiceApi = iphoniApi();
   if (voiceApi) {
     const set = iphoniVoiceSet();
-    push('ST-iPhonie 语音', true, set ? set.size : 0, `apiVersion ${voiceApi.apiVersion ?? '?'}`, '本聊天无语音');
+    push('ST-iPhonie 语音', true, set ? set.size : 0, '');
   } else {
     const dom = _collectDomHits('[data-sttts-action],[data-sttts-line],[data-sttts-bar]');
     push('ST-iPhonie 语音', dom.size > 0, dom.size,
-      dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 ST-iPhonie 1.0.71+',
-      '本聊天无语音（旧版只认已渲染楼层）');
+      dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 ST-iPhonie 1.0.71+');
   }
 
   const dp = duanpingApi();
   const dpSet = dp ? duanpingFloorSet() : null;
-  push('段评', Boolean(dp), dpSet ? dpSet.size : 0,
-    dp ? 'floorsWithComments() 已应答' : '需要 DuanPing 2.2.0+',
-    '本聊天无段评');
+  push('段评', Boolean(dp), dpSet ? dpSet.size : 0, dp ? '' : '需要 DuanPing 2.2.0+');
 
   const comic = baiBaiComicApi();
-  let comicRaw = null;
   let comicSet = null;
-  if (comic) {
-    comicSet = comicFloorSet();
-    comicRaw = _comicCache.raw;
+  if (comic || chat.length) comicSet = comicFloorSet(chat);
+  const comicCount = comicSet ? comicSet.size : 0;
+  let comicNote = '';
+  if (!comic) comicNote = '需要柏宝绘 0.5.9+';
+  else if (comicCount === 0) {
+    // Neither source had anything: say what the interface answered and which keys the
+    // message data actually carries, so a shape mismatch is diagnosable from the UI.
+    const raw = _comicCache.raw;
+    const extraKeys = _comicCache.extraKeys;
+    const keyList = extraKeys && extraKeys.size
+      ? Array.from(extraKeys.entries()).slice(0, 4).map(([k, n]) => `${k}(${n})`).join(' ')
+      : '无 comic 键';
+    comicNote = `接口 ${raw == null ? '未应答' : `${raw} 条`} · 楼层数据：${keyList}`;
+  } else if (_comicCache.source === 'data') {
+    comicNote = '来自楼层数据（接口没报）';
   }
-  push('柏宝绘漫画', Boolean(comic), comicSet ? comicSet.size : 0,
-    comic ? `listComicFloors() 返回 ${comicRaw == null ? '?' : comicRaw} 条` : '需要柏宝绘 0.5.9+',
-    '本聊天无漫画');
+  push('柏宝绘漫画', Boolean(comic) || comicCount > 0, comicCount, comicNote);
 
   // 柏宝绘 images live in message.extra, so this one needs no interface at all.
   let imgFloors = 0;
@@ -5548,7 +5618,7 @@ function floorFlagStatus() {
     const swipeId = Number.isFinite(Number(msg.swipe_id)) ? Number(msg.swipe_id) : 0;
     if (_bbiHasImages(msg?.extra?.bbiImage, swipeId)) imgFloors++;
   }
-  push('柏宝绘生图', true, imgFloors, '读取楼层数据，不依赖接口', '本聊天无生图');
+  push('柏宝绘生图', true, imgFloors, '');
   return rows;
 }
 
@@ -7658,9 +7728,16 @@ const STC_BASE_CSS = `
 }
 
 /* Integration status (settings drawer): a phone has no console. */
+#${ROOT_ID} .stc-status-row {
+  flex-wrap: wrap;
+}
+
+#${ROOT_ID} .stc-status-row.has-note {
+  row-gap: 2px;
+}
+
 #${ROOT_ID} .stc-status {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 #${ROOT_ID} .stc-status.is-on {
@@ -7669,6 +7746,15 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-status.is-off {
   color: var(--stc-faint);
+}
+
+#${ROOT_ID} .stc-status-note {
+  flex: 0 0 100%;
+  font-family: var(--stc-mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--stc-faint);
+  word-break: break-word;
 }
 
 #${ROOT_ID} .stc-build {
@@ -8816,20 +8902,15 @@ function buildSettingsDrawerHtml(prefs) {
   `;
 
   // A phone has no console, so this is where "did it find the other extension" is
-  // answered: one line per integration, with how many floors it reported. A connected
-  // integration that reports nothing says so in words rather than showing no number.
-  const statusRows = floorFlagStatus().map((s) => {
-    let text;
-    if (!s.ready) text = '未检测到';
-    else if (s.count > 0) text = `已连接 · ${s.count} 楼`;
-    else text = `已连接 · ${s.empty || '无内容'}`;
-    return `
-    <div class="stc-setting-row">
+  // answered. No totals — the list says which floors have what; the second line only
+  // appears when something is off, and carries the diagnosis.
+  const statusRows = floorFlagStatus().map((s) => `
+    <div class="stc-setting-row stc-status-row ${s.note ? 'has-note' : ''}">
       <span class="stc-setting-label">${escapeHtml(s.label)}</span>
-      <span class="stc-status ${s.ready ? 'is-on' : 'is-off'}" title="${escapeHtml(s.hint)}">${escapeHtml(text)}</span>
+      <span class="stc-status ${s.ready ? 'is-on' : 'is-off'}">${s.ready ? '已连接' : '未检测到'}</span>
+      ${s.note ? `<span class="stc-status-note">${escapeHtml(s.note)}</span>` : ''}
     </div>
-  `;
-  }).join('');
+  `).join('');
 
   return `
     <div class="stc-drawer-head">

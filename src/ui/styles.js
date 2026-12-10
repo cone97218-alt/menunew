@@ -1403,9 +1403,16 @@ const STC_BASE_CSS = `
 }
 
 /* Integration status (settings drawer): a phone has no console. */
+#${ROOT_ID} .stc-status-row {
+  flex-wrap: wrap;
+}
+
+#${ROOT_ID} .stc-status-row.has-note {
+  row-gap: 2px;
+}
+
 #${ROOT_ID} .stc-status {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 #${ROOT_ID} .stc-status.is-on {
@@ -1414,6 +1421,15 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-status.is-off {
   color: var(--stc-faint);
+}
+
+#${ROOT_ID} .stc-status-note {
+  flex: 0 0 100%;
+  font-family: var(--stc-mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--stc-faint);
+  word-break: break-word;
 }
 
 #${ROOT_ID} .stc-build {
