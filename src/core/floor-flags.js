@@ -194,20 +194,16 @@ function albumComicApi() {
 }
 
 let _albumLoadPromise = null;
-let _albumLoadAt = 0;
-const ALBUM_LOAD_COOLDOWN_MS = 2000;
 
 // 相册 reads its 画卷 directory only when it is asked to (older builds: when its own UI
 // is opened). Newer builds expose `ensureScrollWorks()`, which is idempotent and answers
-// "usable now?" — ask it once so the marks are there without the user opening 相册 first.
-// `false` is a meaningful answer there (drawing in progress / last save failed), so it is
-// never retried in a tight loop.
+// "usable now?" — ask it so the marks are there without the user opening 相册 first.
+// `false` is a meaningful answer there (drawing in progress / last save failed), so the
+// caller decides when to try again; in-flight calls are shared.
 function ensureAlbumLoaded() {
   const api = albumComicApi();
   if (!api || typeof api.ensureScrollWorks !== 'function') return null;
   if (_albumLoadPromise) return _albumLoadPromise;
-  if (Date.now() - _albumLoadAt < ALBUM_LOAD_COOLDOWN_MS) return null;
-  _albumLoadAt = Date.now();
   const pending = Promise.resolve()
     .then(() => api.ensureScrollWorks())
     .then((ok) => ok === true, () => false)

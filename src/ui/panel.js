@@ -31,6 +31,7 @@ const catalogPanel = (() => {
   let flagRefreshTimer = 0;
   let flagLastRefresh = 0;
   let flagRefreshPasses = 0;
+  let comicWarmRetried = false;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -61,11 +62,10 @@ const catalogPanel = (() => {
   // in the DOM (cheaper to reason about, and small lists do not need it).
   const VIRTUAL_THRESHOLD = 150;
   const V_BUFFER = 6;
-  // How many late-decoration passes one open does before it stops looking: a few quick
-  // ones for marks painted right after render, then slow ones while a source that
-  // loads on demand (相册) still has nothing.
+  // How many late-decoration passes one open does before it stops looking. Extensions
+  // paint marks a beat after render, and 相册 may still be reading its 画卷 directory,
+  // so a few passes catch both without polling forever.
   const FLAG_REFRESH_PASSES = 4;
-  const FLAG_SLOW_PASSES = 6;
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -418,24 +418,27 @@ const catalogPanel = (() => {
     return true;
   }
 
-  function hasAnyComic() {
-    for (const flags of floorFlags.values()) {
-      if (flags && flags.comic) return true;
-    }
-    return false;
-  }
-
   // 相册 keeps its 画卷 directory out of memory until asked. Newer builds answer
   // `ensureScrollWorks()`; ask on open so the marks are there a beat later instead of
-  // after the user has opened the album. Older builds have nothing to ask — the slow
-  // refresh passes below cover them.
+  // after the user has opened the album. A `false` answer means "cannot read right now"
+  // (drawing in progress, or the last save failed), so it is retried once — never in a
+  // loop, and the directory is never cleared. Older builds have nothing to ask; the
+  // refresh passes below cover them and the settings line says why comics may be missing.
   function warmUpComicSource() {
     const pending = ensureAlbumLoaded();
     if (!pending) return;
     pending.then((ok) => {
-      if (!ok || !isOpen || lifecycle.disposed) return;
-      invalidateComicCache();
-      scheduleFlagRefresh(true);
+      if (!isOpen || lifecycle.disposed) return;
+      if (ok) {
+        invalidateComicCache();
+        scheduleFlagRefresh(true);
+        return;
+      }
+      if (comicWarmRetried) return;
+      comicWarmRetried = true;
+      host.setTimeout(() => {
+        if (isOpen && !lifecycle.disposed) warmUpComicSource();
+      }, 2500);
     });
   }
 
@@ -454,22 +457,13 @@ const catalogPanel = (() => {
       const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
       if (!sameFlagMap(floorFlags, next)) renderList({ preserveScroll: true });
       // Extensions and their stores finish loading at different times (相册 reads the
-      // 画卷 directory from storage once its own UI is opened, ST paints history in
-      // pages), so further passes are scheduled regardless of whether this one changed
-      // anything — otherwise a late source would never be noticed while the panel is open.
-      // The first few passes are quick; while comics are still unknown the check keeps
-      // going slowly, which is cheap because an unloaded album answers with an empty list.
+      // 画卷 directory on demand, ST paints history in pages), so further passes are
+      // scheduled regardless of whether this one changed anything — otherwise a late
+      // source would never be noticed while the panel is open.
       if (flagRefreshPasses < FLAG_REFRESH_PASSES) {
         host.setTimeout(() => {
           if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
         }, 1000);
-      } else if (flagRefreshPasses < FLAG_REFRESH_PASSES + FLAG_SLOW_PASSES && !hasAnyComic()) {
-        // Still nothing: nudge the album to load (no-op on builds without the hook) and
-        // look again in a moment.
-        warmUpComicSource();
-        host.setTimeout(() => {
-          if (isOpen && !lifecycle.disposed) scheduleFlagRefresh(true);
-        }, 5000);
       }
     }, delay);
   }
@@ -1725,6 +1719,7 @@ const catalogPanel = (() => {
 
     userScrolledSinceOpen = false;
     flagRefreshPasses = 0;
+    comicWarmRetried = false;
     bindFloorFlagObserver();
     // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
     invalidateFloorFlagCache();
