@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 9b4d14a0 | 2026-12-10T21:25:46.966Z
+// ST-Catalog Bundle | build d754a453 | 2026-12-10T21:42:33.668Z
 (function () {
   'use strict';
-  const BUILD_HASH = '9b4d14a0';
+  const BUILD_HASH = 'd754a453';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5247,111 +5247,165 @@ registerFloorFlagProvider({
   },
 });
 
-// 柏宝绘 (ST-BaiBai-Image 0.5.9+) can hand over every floor it has drawn comic pages
-// for, from data — floors SillyTavern has not rendered included. Only the floor list
-// is read here; pages, tags and panel text stay in the extension.
-function baiBaiComicApi() {
-  // The extension registers itself on the window it runs in. SillyTavern scripts can
-  // end up in a sandbox, so look where a global could plausibly live before deciding
-  // the integration is missing.
+// Comic pages come from two extensions, and a floor counts if either has pages for it:
+//
+//   ① 柏宝绘 (ST-BaiBai-Image 0.5.9+) — pages drawn into the floor's own tag
+//      (`<bbi_image>…<comic>{format:'nai5-comic'}</comic>…</bbi_image>`).
+//   ② 相册 (ST-BaiBai-Album) — 画卷 chapters, each bound to one or more floors
+//      (`chapter.floors: number[]`), which is how a multi-floor chapter exists at all.
+//
+// Neither is read from the message ourselves: 柏宝绘's page paths live in
+// `extra.bbiImage`, the very slots plain illustrations use, so a second reader would
+// double-count them.
+function findExtensionApi(globalName, methodName) {
+  // Extensions register on their own window. SillyTavern scripts can end up in a
+  // sandbox, so look where a global could plausibly live before calling it missing.
   const candidates = [];
-  try { candidates.push(host.STBaiBaiImage); } catch {}
-  try { if (host !== window) candidates.push(window.STBaiBaiImage); } catch {}
-  try { candidates.push(host.parent?.STBaiBaiImage); } catch {}
-  try { candidates.push(host.top?.STBaiBaiImage); } catch {}
+  try { candidates.push(host[globalName]); } catch {}
+  try { if (host !== window) candidates.push(window[globalName]); } catch {}
+  try { candidates.push(host.parent?.[globalName]); } catch {}
+  try { candidates.push(host.top?.[globalName]); } catch {}
   for (let i = 0; i < candidates.length; i++) {
     const api = candidates[i];
-    if (api && typeof api.listComicFloors === 'function') return api;
+    if (api && typeof api[methodName] === 'function') return api;
   }
   return null;
 }
 
-let _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null, version: null };
+function baiBaiComicApi() {
+  return findExtensionApi('STBaiBaiImage', 'listComicFloors');
+}
+
+function albumComicApi() {
+  return findExtensionApi('STBaiBaiAlbum', 'scrollWorks');
+}
+
+let _albumCache = { at: 0, set: null, chapters: 0, works: 0 };
+// The album answers with a deep copy of the whole 画卷 directory, so it is scanned on
+// demand and kept for a while; opening the panel invalidates it, which is when being
+// up to date actually matters.
+const ALBUM_CACHE_MS = 60000;
+
+function invalidateAlbumComicCache() {
+  _albumCache = { at: 0, set: null, chapters: 0, works: 0 };
+}
+
+function albumComicFloors() {
+  const api = albumComicApi();
+  if (!api) return null;
+  const now = Date.now();
+  if (_albumCache.set && now - _albumCache.at < ALBUM_CACHE_MS) return _albumCache;
+  let works;
+  try {
+    works = api.scrollWorks();
+  } catch (e) {
+    console.warn('[ST-Catalog] STBaiBaiAlbum.scrollWorks failed:', e);
+    return null;
+  }
+  const set = new Set();
+  let chapters = 0;
+  let workCount = 0;
+  let chatId = '';
+  try { chatId = String(getSTContext()?.chatId || ''); } catch {}
+  const list = Array.isArray(works) ? works : [];
+  for (let w = 0; w < list.length; w++) {
+    const work = list[w];
+    if (!work) continue;
+    // The directory spans chats; 'local' is where works without a chat binding live.
+    const workChat = work.chatId == null ? '' : String(work.chatId);
+    if (chatId && workChat && workChat !== chatId && workChat !== 'local') continue;
+    workCount += 1;
+    const chapterList = Array.isArray(work.chapters) ? work.chapters : [];
+    for (let c = 0; c < chapterList.length; c++) {
+      const chapter = chapterList[c];
+      if (!chapter) continue;
+      const floors = Array.isArray(chapter.floors) ? chapter.floors : [];
+      if (floors.length === 0) continue;
+      // Planned but not drawn yet: no mark until a page exists.
+      const active = Array.isArray(chapter.variants)
+        ? chapter.variants.find((v) => v && v.id === chapter.activeVariantId)
+        : null;
+      const pages = (active && Array.isArray(active.pages) ? active.pages.length : 0)
+        || (Array.isArray(chapter.pages) ? chapter.pages.length : 0);
+      if (pages === 0) continue;
+      chapters += 1;
+      for (let f = 0; f < floors.length; f++) {
+        const id = Number(floors[f]);
+        if (Number.isFinite(id)) set.add(id);
+      }
+    }
+  }
+  _albumCache = { at: now, set, chapters, works: workCount };
+  return _albumCache;
+}
+
+let _comicCache = { at: 0, set: null, bbiRaw: null, bbiScanned: null, bbiChatId: null, bbiVersion: null };
 const COMIC_CACHE_MS = 1200;
 
 function invalidateComicCache() {
-  _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null, version: null };
+  _comicCache = { at: 0, set: null, bbiRaw: null, bbiScanned: null, bbiChatId: null, bbiVersion: null };
+  invalidateAlbumComicCache();
 }
 
-// Comic data lives in 柏宝绘's own store, *not* in the message, and it is shaped like the
-// floor illustrations. Reading floors for it would read the same data twice, so the
-// extension is the single source of truth here.
-//
-// What that source actually accepts (ST-BaiBai-Image 0.5.9, src/public/comic.ts): a floor
-// counts only when its message text carries `<bbi_image>…<comic>{…}</comic>…</bbi_image>`
-// and that JSON has `format: "nai5-comic"`. Pages without that tag — including images
-// written straight into `extra.bbiImage` — are invisible to it by design, because
-// `extra.bbiImage` is also where plain illustrations live.
+// Union of both sources. `null` means "no source at all", which is different from an
+// empty set: only a source that answered may speak for the floor list.
 function comicFloorSet() {
-  const api = baiBaiComicApi();
-  if (!api) return null;
   const now = Date.now();
   if (_comicCache.set && now - _comicCache.at < COMIC_CACHE_MS) return _comicCache.set;
-  let set = null;
-  let counts = new Map();
-  let raw = null;
-  let scanned = null;
-  let chatId = null;
-  let version = null;
-  try {
-    // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
-    const result = api.listComicFloors();
-    const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
-    if (result && typeof result === 'object' && !Array.isArray(result)) {
-      scanned = Number.isFinite(Number(result.scanned)) ? Number(result.scanned) : null;
-      chatId = result.chatId == null ? null : String(result.chatId);
-      version = result.pluginVersion == null ? null : String(result.pluginVersion);
-    }
-    if (!version && api.pluginVersion) version = String(api.pluginVersion);
-    if (list) {
-      raw = list.length;
-      set = new Set();
-      for (let i = 0; i < list.length; i++) {
-        const entry = list[i];
-        const id = Number(entry && typeof entry === 'object'
-          ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
-          : entry);
-        if (!Number.isFinite(id)) continue;
-        set.add(id);
-        const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
-        if (pages > 0) counts.set(id, pages);
+
+  const api = baiBaiComicApi();
+  let bbiSet = null;
+  let bbiRaw = null;
+  let bbiScanned = null;
+  let bbiChatId = null;
+  let bbiVersion = null;
+  if (api) {
+    try {
+      // 0.5.9 answers { floors, scanned, chatId, pluginVersion }; a bare array works too.
+      const result = api.listComicFloors();
+      const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
+      if (result && typeof result === 'object' && !Array.isArray(result)) {
+        bbiScanned = Number.isFinite(Number(result.scanned)) ? Number(result.scanned) : null;
+        bbiChatId = result.chatId == null ? null : String(result.chatId);
+        bbiVersion = result.pluginVersion == null ? null : String(result.pluginVersion);
       }
+      if (!bbiVersion && api.pluginVersion) bbiVersion = String(api.pluginVersion);
+      if (list) {
+        bbiRaw = list.length;
+        bbiSet = new Set();
+        for (let i = 0; i < list.length; i++) {
+          const entry = list[i];
+          const id = Number(entry && typeof entry === 'object'
+            ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
+            : entry);
+          if (Number.isFinite(id)) bbiSet.add(id);
+        }
+      }
+    } catch (e) {
+      console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
     }
-  } catch (e) {
-    console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
-    return null;
   }
-  _comicCache = { at: now, set: set || new Set(), counts, raw, scanned, chatId, version };
-  return _comicCache.set;
+
+  const album = albumComicFloors();
+  if (!api && !album) return null;
+
+  const set = new Set();
+  if (bbiSet) for (const id of bbiSet) set.add(id);
+  if (album && album.set) for (const id of album.set) set.add(id);
+
+  _comicCache = { at: now, set, bbiRaw, bbiScanned, bbiChatId, bbiVersion };
+  return set;
 }
 
-// Page count for one floor, taken from the scan above so painting a row never calls
-// into the extension: 0 means "no comic" or "unknown".
-function comicPageCount(mesId) {
-  if (!baiBaiComicApi()) return 0;
-  comicFloorSet();
-  const counts = _comicCache.counts;
-  if (!counts) return 0;
-  return counts.get(Number(mesId)) || 0;
-}
-
-// One 目录 row stands for a whole chapter, so there the useful fact is "this chapter
-// has N comic pages", not "the first floor of it has none". Summed over the range from
-// the same cached scan; the floors view never asks.
-function comicSummaryForRange(start, end) {
+// One 目录 row stands for a whole chapter, so there "any floor of the chapter has a
+// comic" is the question; the floors view never asks this.
+function comicInRange(start, end) {
   const set = comicFloorSet();
-  if (!set || set.size === 0) return null;
-  const provider = _floorFlagProviders.find((p) => p.kind === 'comic');
-  if (!provider) return null;
-  let pages = 0;
-  let first = -1;
+  if (!set || set.size === 0) return false;
   for (let id = Number(start); id <= Number(end); id++) {
-    if (!set.has(id)) continue;
-    if (first < 0) first = id;
-    pages += comicPageCount(id) || 1;
+    if (set.has(id)) return true;
   }
-  if (first < 0) return null;
-  return { provider, pages, floor: first };
+  return false;
 }
 
 registerFloorFlagProvider({
@@ -5546,26 +5600,28 @@ function floorFlagStatus() {
   const dpSet = dp ? duanpingFloorSet() : null;
   push('段评', Boolean(dp), dpSet ? dpSet.size : 0, dp ? '' : '需要 DuanPing 2.2.0+');
 
-  const comic = baiBaiComicApi();
-  const comicSet = comic ? comicFloorSet() : null;
+  const bbi = baiBaiComicApi();
+  const album = albumComicApi();
+  const comicReady = Boolean(bbi || album);
+  const comicSet = comicReady ? comicFloorSet() : null;
   const comicCount = comicSet ? comicSet.size : 0;
   let comicNote = '';
-  if (!comic) comicNote = '需要柏宝绘 0.5.9+';
-  else if (comicCount === 0) {
-    // Say exactly what the interface answered, so an empty index is distinguishable
-    // from our parsing. Nothing is inferred from the floors here on purpose.
-    const parts = [`floors ${_comicCache.raw == null ? '未应答' : _comicCache.raw}`];
-    if (_comicCache.scanned != null) parts.push(`scanned ${_comicCache.scanned}`);
-    if (_comicCache.version) parts.push(`v${_comicCache.version}`);
+  if (!comicReady) {
+    comicNote = '需要柏宝绘 0.5.9+ 或相册';
+  } else if (comicCount === 0) {
+    // Say exactly what each source answered, so an empty index is distinguishable from
+    // our parsing. Nothing is inferred from the floors here on purpose.
+    const parts = [];
+    parts.push(bbi ? `柏宝绘 ${_comicCache.bbiRaw == null ? '未应答' : `floors ${_comicCache.bbiRaw}`}` : '柏宝绘 未装');
+    parts.push(album ? `画卷 ${_albumCache.chapters} 话` : '相册 未装');
+    if (_comicCache.bbiVersion) parts.push(`v${_comicCache.bbiVersion}`);
     let stChat = '';
     try { stChat = String(getSTContext()?.chatId || ''); } catch {}
-    const apiChat = _comicCache.chatId || '';
-    if (apiChat || stChat) {
-      parts.push(`chat ${apiChat || '?'}${apiChat && stChat && apiChat !== stChat ? ` ≠ ${stChat}` : ''}`);
-    }
+    const apiChat = _comicCache.bbiChatId || '';
+    if (apiChat && stChat && apiChat !== stChat) parts.push(`chat ${apiChat} ≠ ${stChat}`);
     comicNote = `接口：${parts.join(' · ')}`;
   }
-  push('柏宝绘漫画', Boolean(comic), comicCount, comicNote);
+  push('漫画', comicReady, comicCount, comicNote);
 
   // 柏宝绘 images live in message.extra, so this one needs no interface at all.
   let imgFloors = 0;
@@ -9761,9 +9817,7 @@ const catalogPanel = (() => {
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
     if (f?.comment) marks.push({ kind: 'cm', icon: f.comment.icon, title: f.comment.label || '本楼有段评' });
     if (f?.comic) {
-      const pages = item.__comicPages || comicPageCount(item.mesId);
-      const base = item.kind === 'catalog' ? '本章有漫画' : (f.comic.label || '本楼有漫画');
-      marks.push({ kind: 'mc', icon: f.comic.icon, title: pages > 0 ? `${base} · ${pages} 页` : base });
+      marks.push({ kind: 'mc', icon: f.comic.icon, title: item.kind === 'catalog' ? '本章有漫画' : (f.comic.label || '本楼有漫画') });
     }
     if (marks.length === 0) return '';
 
@@ -9919,14 +9973,12 @@ const catalogPanel = (() => {
       it.__flags = floorFlags.get(it.mesId) || null;
       it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
 
-      // A 目录 row covers a whole chapter, so its comic mark is summed over the range
-      // instead of only looking at the chapter's first floor.
-      it.__comicPages = 0;
+      // A 目录 row covers a whole chapter, so its comic mark asks whether any floor of
+      // it has a comic, not just the chapter's first floor.
       if (it.kind === 'catalog' && it.chapterEndId > it.chapterStartId) {
-        const comic = comicSummaryForRange(it.chapterStartId, it.chapterEndId);
-        if (comic) {
-          it.__comicPages = comic.pages;
-          if (!it.__flags?.comic) it.__flags = Object.assign({}, it.__flags, { comic: comic.provider });
+        if (!it.__flags?.comic && comicInRange(it.chapterStartId, it.chapterEndId)) {
+          const provider = listFloorFlagProviders().find((p) => p.kind === 'comic');
+          if (provider) it.__flags = Object.assign({}, it.__flags, { comic: provider });
         }
       }
     }
@@ -10772,6 +10824,8 @@ const catalogPanel = (() => {
     };
     onHostEvent(host, 'st-baibai-image:ready', onComicChange);
     onHostEvent(host, 'st-baibai-image:comic-changed', onComicChange);
+    // The 画卷 directory lives in 相册, which loads on its own schedule.
+    onHostEvent(host, 'st-baibai-album:ready', onComicChange);
 
     onHostEvent(doc, 'keydown', (e) => {
       if (!isOpen || e.key !== 'Escape') return;

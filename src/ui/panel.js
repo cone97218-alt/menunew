@@ -605,9 +605,7 @@ const catalogPanel = (() => {
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
     if (f?.comment) marks.push({ kind: 'cm', icon: f.comment.icon, title: f.comment.label || '本楼有段评' });
     if (f?.comic) {
-      const pages = item.__comicPages || comicPageCount(item.mesId);
-      const base = item.kind === 'catalog' ? '本章有漫画' : (f.comic.label || '本楼有漫画');
-      marks.push({ kind: 'mc', icon: f.comic.icon, title: pages > 0 ? `${base} · ${pages} 页` : base });
+      marks.push({ kind: 'mc', icon: f.comic.icon, title: item.kind === 'catalog' ? '本章有漫画' : (f.comic.label || '本楼有漫画') });
     }
     if (marks.length === 0) return '';
 
@@ -763,14 +761,12 @@ const catalogPanel = (() => {
       it.__flags = floorFlags.get(it.mesId) || null;
       it.__bmNote = marked ? (bookmarkMap.get(it.mesId)?.note || '') : '';
 
-      // A 目录 row covers a whole chapter, so its comic mark is summed over the range
-      // instead of only looking at the chapter's first floor.
-      it.__comicPages = 0;
+      // A 目录 row covers a whole chapter, so its comic mark asks whether any floor of
+      // it has a comic, not just the chapter's first floor.
       if (it.kind === 'catalog' && it.chapterEndId > it.chapterStartId) {
-        const comic = comicSummaryForRange(it.chapterStartId, it.chapterEndId);
-        if (comic) {
-          it.__comicPages = comic.pages;
-          if (!it.__flags?.comic) it.__flags = Object.assign({}, it.__flags, { comic: comic.provider });
+        if (!it.__flags?.comic && comicInRange(it.chapterStartId, it.chapterEndId)) {
+          const provider = listFloorFlagProviders().find((p) => p.kind === 'comic');
+          if (provider) it.__flags = Object.assign({}, it.__flags, { comic: provider });
         }
       }
     }
@@ -1616,6 +1612,8 @@ const catalogPanel = (() => {
     };
     onHostEvent(host, 'st-baibai-image:ready', onComicChange);
     onHostEvent(host, 'st-baibai-image:comic-changed', onComicChange);
+    // The 画卷 directory lives in 相册, which loads on its own schedule.
+    onHostEvent(host, 'st-baibai-album:ready', onComicChange);
 
     onHostEvent(doc, 'keydown', (e) => {
       if (!isOpen || e.key !== 'Escape') return;
