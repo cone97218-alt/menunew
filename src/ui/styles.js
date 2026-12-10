@@ -1402,6 +1402,28 @@ const STC_BASE_CSS = `
   color: var(--stc-ink);
 }
 
+/* Integration status (settings drawer): a phone has no console. */
+#${ROOT_ID} .stc-status {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#${ROOT_ID} .stc-status.is-on {
+  color: color-mix(in srgb, var(--stc-accent) 72%, var(--stc-ink));
+}
+
+#${ROOT_ID} .stc-status.is-off {
+  color: var(--stc-faint);
+}
+
+#${ROOT_ID} .stc-build {
+  margin-top: 2px;
+  font-family: var(--stc-mono);
+  font-size: 11px;
+  color: var(--stc-faint);
+  text-align: right;
+}
+
 /* Custom Capsule Switch (Explicitly defeats ST global checkbox ::before) */
 #${ROOT_ID} .stc-switch {
   position: relative;

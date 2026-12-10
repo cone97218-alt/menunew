@@ -82,6 +82,15 @@ function buildSettingsDrawerHtml(prefs) {
     </div>
   `;
 
+  // A phone has no console, so this is where "did it find the other extension" is
+  // answered: one line per integration, with how many floors it reported.
+  const statusRows = floorFlagStatus().map((s) => `
+    <div class="stc-setting-row">
+      <span class="stc-setting-label">${escapeHtml(s.label)}</span>
+      <span class="stc-status ${s.ready ? 'is-on' : 'is-off'}" title="${escapeHtml(s.hint)}">${s.ready ? `已连接${s.count ? ` · ${s.count} 楼` : ''}` : '未检测到'}</span>
+    </div>
+  `).join('');
+
   return `
     <div class="stc-drawer-head">
       <span class="stc-drawer-title">设置</span>
@@ -124,6 +133,12 @@ function buildSettingsDrawerHtml(prefs) {
         ${switchRow('hideScrollbar', '隐藏滚动条', prefs.hideScrollbar)}
         ${switchRow('showFloorFlags', '楼层标记', prefs.showFloorFlags !== false)}
         ${switchRow('showHiddenInCatalog', '目录隐藏标记', prefs.showHiddenInCatalog !== false)}
+      </div>
+
+      <div class="stc-section">
+        <div class="stc-section-title">接入状态</div>
+        ${statusRows}
+        <div class="stc-build">build ${escapeHtml(String(BUILD_HASH || ''))}</div>
       </div>
 
       <div class="stc-section">

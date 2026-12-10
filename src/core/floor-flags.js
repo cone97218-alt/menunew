@@ -164,10 +164,18 @@ registerFloorFlagProvider({
 // for, from data — floors SillyTavern has not rendered included. Only the floor list
 // is read here; pages, tags and panel text stay in the extension.
 function baiBaiComicApi() {
-  try {
-    const api = host.STBaiBaiImage;
+  // The extension registers itself on the window it runs in. SillyTavern scripts can
+  // end up in a sandbox, so look where a global could plausibly live before deciding
+  // the integration is missing.
+  const candidates = [];
+  try { candidates.push(host.STBaiBaiImage); } catch {}
+  try { if (host !== window) candidates.push(window.STBaiBaiImage); } catch {}
+  try { candidates.push(host.parent?.STBaiBaiImage); } catch {}
+  try { candidates.push(host.top?.STBaiBaiImage); } catch {}
+  for (let i = 0; i < candidates.length; i++) {
+    const api = candidates[i];
     if (api && typeof api.listComicFloors === 'function') return api;
-  } catch {}
+  }
   return null;
 }
 
@@ -192,7 +200,9 @@ function comicFloorSet() {
       const counts = new Map();
       for (let i = 0; i < list.length; i++) {
         const entry = list[i];
-        const id = Number(entry && typeof entry === 'object' ? (entry.floor ?? entry.mesId) : entry);
+        const id = Number(entry && typeof entry === 'object'
+          ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
+          : entry);
         if (!Number.isFinite(id)) continue;
         set.add(id);
         const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
@@ -397,4 +407,36 @@ function rememberFlagsForChat(chatId, flagsMap) {
 
 function listFloorFlagProviders() {
   return _floorFlagProviders.slice();
+}
+
+// What each integration can actually see right now, for the settings drawer: a
+// phone has no console, so "did it find the extension" has to be visible in the UI.
+function floorFlagStatus() {
+  const rows = [];
+  const push = (label, ready, count, hint) => rows.push({
+    label,
+    ready: Boolean(ready),
+    count: Number(count) || 0,
+    hint: hint || '',
+  });
+
+  const voiceApi = iphoniApi();
+  if (voiceApi) {
+    const set = iphoniVoiceSet();
+    push('ST-iPhonie 语音', true, set ? set.size : 0, `apiVersion ${voiceApi.apiVersion ?? '?'}`);
+  } else {
+    const dom = _collectDomHits('[data-sttts-action],[data-sttts-line],[data-sttts-bar]');
+    push('ST-iPhonie 语音', dom.size > 0, dom.size, dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 ST-iPhonie 1.0.71+');
+  }
+
+  const dp = duanpingApi();
+  const dpSet = dp ? duanpingFloorSet() : null;
+  push('段评', Boolean(dp), dpSet ? dpSet.size : 0, dp ? '' : '需要 DuanPing 2.2.0+');
+
+  const comic = baiBaiComicApi();
+  const comicSet = comic ? comicFloorSet() : null;
+  push('柏宝绘漫画', Boolean(comic), comicSet ? comicSet.size : 0, comic ? '' : '需要柏宝绘 0.5.9+');
+
+  push('柏宝绘生图', true, 0, '读取楼层数据，不依赖接口');
+  return rows;
 }
