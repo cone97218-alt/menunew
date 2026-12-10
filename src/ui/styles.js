@@ -799,6 +799,10 @@ const STC_BASE_CSS = `
   color: color-mix(in srgb, var(--stc-accent) 30%, var(--stc-muted));
 }
 
+#${ROOT_ID} .stc-mk.is-cm {
+  color: color-mix(in srgb, var(--stc-accent) 42%, var(--stc-muted));
+}
+
 #${ROOT_ID} .stc-row.is-current .stc-mk {
   opacity: 1;
 }

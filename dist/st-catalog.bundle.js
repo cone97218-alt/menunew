@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 0a1da833 | 2026-12-09T09:42:56.839Z
+// ST-Catalog Bundle | build 60c14069 | 2026-12-10T05:58:43.552Z
 (function () {
   'use strict';
-  const BUILD_HASH = '0a1da833';
+  const BUILD_HASH = '60c14069';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5193,6 +5193,61 @@ registerFloorFlagProvider({
   test: ({ hasDom }) => !iphoniApi() && hasDom === true,
 });
 
+// 段评 (DuanPing 2.2.0+) keeps paragraph comments and answers "which floors have
+// them" from data — including floors SillyTavern has not rendered — so the catalog
+// just asks, once per scan.
+function duanpingApi() {
+  try {
+    const api = host.__DUANPING__;
+    if (api && typeof api.floorsWithComments === 'function') return api;
+  } catch {}
+  return null;
+}
+
+let _dpCache = { at: 0, set: null };
+const DP_CACHE_MS = 1200;
+
+function invalidateDuanpingCache() {
+  _dpCache = { at: 0, set: null };
+}
+
+function duanpingFloorSet() {
+  const api = duanpingApi();
+  if (!api) return null;
+  const now = Date.now();
+  if (_dpCache.set && now - _dpCache.at < DP_CACHE_MS) return _dpCache.set;
+  try {
+    const list = api.floorsWithComments();
+    if (Array.isArray(list)) {
+      const set = new Set();
+      for (let i = 0; i < list.length; i++) {
+        const id = Number(list[i]);
+        if (Number.isFinite(id)) set.add(id);
+      }
+      _dpCache = { at: now, set };
+      return set;
+    }
+  } catch (e) {
+    console.warn('[ST-Catalog] __DUANPING__.floorsWithComments failed:', e);
+  }
+  return null;
+}
+
+registerFloorFlagProvider({
+  id: 'duanping-comments',
+  kind: 'comment',
+  icon: 'fa-regular fa-comment',
+  label: '本楼有段评',
+  bulk: () => duanpingFloorSet(),
+  // Older DuanPing builds answer one floor at a time.
+  test: ({ mesId }) => {
+    const api = duanpingApi();
+    if (!api || typeof api.hasComments !== 'function') return false;
+    try { return api.hasComments(mesId) === true; } catch { return false; }
+  },
+});
+
+
 // One query per provider selector; the closest() walk is far cheaper than a
 // per-message querySelector loop on long chats. Results are cached briefly because
 // extensions decorate floors asynchronously and every render would otherwise rescan.
@@ -6802,6 +6857,10 @@ const STC_BASE_CSS = `
 
 #${ROOT_ID} .stc-mk.is-tts {
   color: color-mix(in srgb, var(--stc-accent) 30%, var(--stc-muted));
+}
+
+#${ROOT_ID} .stc-mk.is-cm {
+  color: color-mix(in srgb, var(--stc-accent) 42%, var(--stc-muted));
 }
 
 #${ROOT_ID} .stc-row.is-current .stc-mk {
@@ -8833,8 +8892,8 @@ const catalogPanel = (() => {
   let renderedItems = [];
   let renderToken = 0;
   let searchTimer = null;
-  const activeFilters = { bm: false, img: false, tts: false };
-  let filterCounts = { bm: 0, img: 0, tts: 0 };
+  const activeFilters = { bm: false, img: false, tts: false, cm: false };
+  let filterCounts = { bm: 0, img: 0, tts: 0, cm: 0 };
   let anchorSettleToken = 0;
   let anchorUserScrolled = false;
   let userScrolledSinceOpen = false;
@@ -9325,6 +9384,7 @@ const catalogPanel = (() => {
       { id: 'bm', icon: 'fa-solid fa-bookmark', label: '书签' },
       { id: 'img', icon: 'fa-regular fa-image', label: '有图' },
       { id: 'tts', icon: 'fa-solid fa-volume-high', label: '有音' },
+      { id: 'cm', icon: 'fa-regular fa-comment', label: '段评' },
     ];
 
     const chips = defs
@@ -9358,11 +9418,13 @@ const catalogPanel = (() => {
     const bm = filters.bm;
     const img = filters.img;
     const tts = filters.tts;
-    if (!bm && !img && !tts) return null;
+    const cm = filters.cm;
+    if (!bm && !img && !tts && !cm) return null;
     return (it) => {
       if (bm && !it.__bookmarked) return false;
       if (img && !it.__flags?.image) return false;
       if (tts && !it.__flags?.voice) return false;
+      if (cm && !it.__flags?.comment) return false;
       return true;
     };
   }
@@ -9382,6 +9444,7 @@ const catalogPanel = (() => {
     const f = item.__flags;
     if (f?.image) marks.push({ kind: 'img', icon: f.image.icon, title: f.image.label || '本楼有生图' });
     if (f?.voice) marks.push({ kind: 'tts', icon: f.voice.icon, title: f.voice.label || '本楼有语音' });
+    if (f?.comment) marks.push({ kind: 'cm', icon: f.comment.icon, title: f.comment.label || '本楼有段评' });
     if (marks.length === 0) return '';
 
     const badges = marks
@@ -9548,12 +9611,13 @@ const catalogPanel = (() => {
 
     // Counts follow the tab/search scope, so the chips never advertise floors
     // that the current view cannot show anyway.
-    const counts = { bm: 0, img: 0, tts: 0 };
+    const counts = { bm: 0, img: 0, tts: 0, cm: 0 };
     for (let i = 0; i < baseItems.length; i++) {
       const it = baseItems[i];
       if (it.__bookmarked) counts.bm++;
       if (it.__flags?.image) counts.img++;
       if (it.__flags?.voice) counts.tts++;
+      if (it.__flags?.comment) counts.cm++;
     }
     filterCounts = counts;
 
@@ -9579,7 +9643,7 @@ const catalogPanel = (() => {
         ? '正则表达式无效'
         : (searchQuery.trim()
           ? '无匹配结果'
-          : (activeFilters.bm || activeFilters.img || activeFilters.tts ? '没有符合筛选的楼层' : '暂无内容'));
+          : (activeFilters.bm || activeFilters.img || activeFilters.tts || activeFilters.cm ? '没有符合筛选的楼层' : '暂无内容'));
       refs.list.innerHTML = `<div class="stc-empty"><i class="fa-regular fa-folder-open"></i><span>${emptyMsg}</span></div>`;
       syncDockChrome();
       return;
@@ -10151,9 +10215,7 @@ const catalogPanel = (() => {
     refs.tabsRow.addEventListener('click', (e) => {
       const clearBtn = e.target.closest('[data-filter-clear]');
       if (clearBtn) {
-        activeFilters.bm = false;
-        activeFilters.img = false;
-        activeFilters.tts = false;
+        for (const key of Object.keys(activeFilters)) activeFilters[key] = false;
         renderList({ preserveScroll: false });
         return;
       }
@@ -10350,6 +10412,15 @@ const catalogPanel = (() => {
       onPruneEmptyTabs: handlePruneEmptyTabs,
     });
 
+    // 段评 (2.2.0+) says when its floors change, so a batch of comments lands without
+    // polling. 'ready' covers the case where our first scan ran before it started.
+    const onDuanpingChange = () => {
+      invalidateDuanpingCache();
+      if (isOpen) scheduleFlagRefresh();
+    };
+    onHostEvent(host, 'duanping:floors-changed', onDuanpingChange);
+    onHostEvent(host, 'duanping:ready', onDuanpingChange);
+
     onHostEvent(doc, 'keydown', (e) => {
       if (!isOpen || e.key !== 'Escape') return;
       if (rootEl.querySelector('.stc-sub-overlay')) return;
@@ -10416,6 +10487,7 @@ const catalogPanel = (() => {
     // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
     invalidateFloorFlagCache();
     invalidateIphonieVoiceCache();
+    invalidateDuanpingCache();
     renderList({ scrollToCurrent: true });
 
     // Extensions often finish decorating a beat after the panel opens.

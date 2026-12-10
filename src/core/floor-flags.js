@@ -106,6 +106,61 @@ registerFloorFlagProvider({
   test: ({ hasDom }) => !iphoniApi() && hasDom === true,
 });
 
+// 段评 (DuanPing 2.2.0+) keeps paragraph comments and answers "which floors have
+// them" from data — including floors SillyTavern has not rendered — so the catalog
+// just asks, once per scan.
+function duanpingApi() {
+  try {
+    const api = host.__DUANPING__;
+    if (api && typeof api.floorsWithComments === 'function') return api;
+  } catch {}
+  return null;
+}
+
+let _dpCache = { at: 0, set: null };
+const DP_CACHE_MS = 1200;
+
+function invalidateDuanpingCache() {
+  _dpCache = { at: 0, set: null };
+}
+
+function duanpingFloorSet() {
+  const api = duanpingApi();
+  if (!api) return null;
+  const now = Date.now();
+  if (_dpCache.set && now - _dpCache.at < DP_CACHE_MS) return _dpCache.set;
+  try {
+    const list = api.floorsWithComments();
+    if (Array.isArray(list)) {
+      const set = new Set();
+      for (let i = 0; i < list.length; i++) {
+        const id = Number(list[i]);
+        if (Number.isFinite(id)) set.add(id);
+      }
+      _dpCache = { at: now, set };
+      return set;
+    }
+  } catch (e) {
+    console.warn('[ST-Catalog] __DUANPING__.floorsWithComments failed:', e);
+  }
+  return null;
+}
+
+registerFloorFlagProvider({
+  id: 'duanping-comments',
+  kind: 'comment',
+  icon: 'fa-regular fa-comment',
+  label: '本楼有段评',
+  bulk: () => duanpingFloorSet(),
+  // Older DuanPing builds answer one floor at a time.
+  test: ({ mesId }) => {
+    const api = duanpingApi();
+    if (!api || typeof api.hasComments !== 'function') return false;
+    try { return api.hasComments(mesId) === true; } catch { return false; }
+  },
+});
+
+
 // One query per provider selector; the closest() walk is far cheaper than a
 // per-message querySelector loop on long chats. Results are cached briefly because
 // extensions decorate floors asynchronously and every render would otherwise rescan.
