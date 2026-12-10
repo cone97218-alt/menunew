@@ -324,7 +324,9 @@ function comicInRange(start, end) {
 registerFloorFlagProvider({
   id: 'baibai-comic',
   kind: 'comic',
-  icon: 'fa-regular fa-images',
+  // A scroll, not a second picture frame: at badge size `fa-image` and `fa-images` were
+  // indistinguishable from the 生图 mark. 画卷 is also what 相册 calls these.
+  icon: 'fa-solid fa-scroll',
   label: '本楼有漫画',
   // Bulk only: getComicFloor() deep-copies a floor's pages, so asking it once per
   // floor would be far more expensive than the one whole-chat scan.

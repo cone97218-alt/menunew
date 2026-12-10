@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build d754a453 | 2026-12-10T21:42:33.668Z
+// ST-Catalog Bundle | build 54d4a6d0 | 2026-12-10T21:44:25.831Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'd754a453';
+  const BUILD_HASH = '54d4a6d0';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5411,7 +5411,9 @@ function comicInRange(start, end) {
 registerFloorFlagProvider({
   id: 'baibai-comic',
   kind: 'comic',
-  icon: 'fa-regular fa-images',
+  // A scroll, not a second picture frame: at badge size `fa-image` and `fa-images` were
+  // indistinguishable from the 生图 mark. 画卷 is also what 相册 calls these.
+  icon: 'fa-solid fa-scroll',
   label: '本楼有漫画',
   // Bulk only: getComicFloor() deep-copies a floor's pages, so asking it once per
   // floor would be far more expensive than the one whole-chat scan.
