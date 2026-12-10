@@ -193,21 +193,25 @@ function albumComicApi() {
   return findExtensionApi('STBaiBaiAlbum', 'scrollWorks');
 }
 
-let _albumCache = { at: 0, set: null, chapters: 0, works: 0 };
+let _albumCache = { at: 0, set: null, chapters: 0, works: 0, rawWorks: 0 };
 // The album answers with a deep copy of the whole 画卷 directory, so it is scanned on
 // demand and kept for a while; opening the panel invalidates it, which is when being
 // up to date actually matters.
 const ALBUM_CACHE_MS = 60000;
+// 相册 reads its directory from storage asynchronously, so an empty answer right after
+// page load usually means "not loaded yet", not "no comics". Retry soon instead.
+const ALBUM_EMPTY_MS = 1000;
 
 function invalidateAlbumComicCache() {
-  _albumCache = { at: 0, set: null, chapters: 0, works: 0 };
+  _albumCache = { at: 0, set: null, chapters: 0, works: 0, rawWorks: 0 };
 }
 
 function albumComicFloors() {
   const api = albumComicApi();
   if (!api) return null;
   const now = Date.now();
-  if (_albumCache.set && now - _albumCache.at < ALBUM_CACHE_MS) return _albumCache;
+  const ttl = _albumCache.set && _albumCache.set.size > 0 ? ALBUM_CACHE_MS : ALBUM_EMPTY_MS;
+  if (_albumCache.set && now - _albumCache.at < ttl) return _albumCache;
   let works;
   try {
     works = api.scrollWorks();
@@ -248,7 +252,7 @@ function albumComicFloors() {
       }
     }
   }
-  _albumCache = { at: now, set, chapters, works: workCount };
+  _albumCache = { at: now, set, chapters, works: workCount, rawWorks: list.length };
   return _albumCache;
 }
 
@@ -528,7 +532,11 @@ function floorFlagStatus() {
     // our parsing. Nothing is inferred from the floors here on purpose.
     const parts = [];
     parts.push(bbi ? `柏宝绘 ${_comicCache.bbiRaw == null ? '未应答' : `floors ${_comicCache.bbiRaw}`}` : '柏宝绘 未装');
-    parts.push(album ? `画卷 ${_albumCache.chapters} 话` : '相册 未装');
+    // 相册 reads its 画卷 directory only when its own UI is opened, so an empty answer
+    // right after a page load means "not read yet", not "no comics".
+    if (!album) parts.push('相册 未装');
+    else if (_albumCache.rawWorks === 0) parts.push('画卷 未读取（打开一次相册）');
+    else parts.push(`画卷 ${_albumCache.chapters} 话`);
     if (_comicCache.bbiVersion) parts.push(`v${_comicCache.bbiVersion}`);
     let stChat = '';
     try { stChat = String(getSTContext()?.chatId || ''); } catch {}

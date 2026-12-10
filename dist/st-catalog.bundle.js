@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 54d4a6d0 | 2026-12-10T21:44:25.831Z
+// ST-Catalog Bundle | build 6d550e6d | 2026-12-10T21:53:53.378Z
 (function () {
   'use strict';
-  const BUILD_HASH = '54d4a6d0';
+  const BUILD_HASH = '6d550e6d';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5280,21 +5280,25 @@ function albumComicApi() {
   return findExtensionApi('STBaiBaiAlbum', 'scrollWorks');
 }
 
-let _albumCache = { at: 0, set: null, chapters: 0, works: 0 };
+let _albumCache = { at: 0, set: null, chapters: 0, works: 0, rawWorks: 0 };
 // The album answers with a deep copy of the whole 画卷 directory, so it is scanned on
 // demand and kept for a while; opening the panel invalidates it, which is when being
 // up to date actually matters.
 const ALBUM_CACHE_MS = 60000;
+// 相册 reads its directory from storage asynchronously, so an empty answer right after
+// page load usually means "not loaded yet", not "no comics". Retry soon instead.
+const ALBUM_EMPTY_MS = 1000;
 
 function invalidateAlbumComicCache() {
-  _albumCache = { at: 0, set: null, chapters: 0, works: 0 };
+  _albumCache = { at: 0, set: null, chapters: 0, works: 0, rawWorks: 0 };
 }
 
 function albumComicFloors() {
   const api = albumComicApi();
   if (!api) return null;
   const now = Date.now();
-  if (_albumCache.set && now - _albumCache.at < ALBUM_CACHE_MS) return _albumCache;
+  const ttl = _albumCache.set && _albumCache.set.size > 0 ? ALBUM_CACHE_MS : ALBUM_EMPTY_MS;
+  if (_albumCache.set && now - _albumCache.at < ttl) return _albumCache;
   let works;
   try {
     works = api.scrollWorks();
@@ -5335,7 +5339,7 @@ function albumComicFloors() {
       }
     }
   }
-  _albumCache = { at: now, set, chapters, works: workCount };
+  _albumCache = { at: now, set, chapters, works: workCount, rawWorks: list.length };
   return _albumCache;
 }
 
@@ -5615,7 +5619,11 @@ function floorFlagStatus() {
     // our parsing. Nothing is inferred from the floors here on purpose.
     const parts = [];
     parts.push(bbi ? `柏宝绘 ${_comicCache.bbiRaw == null ? '未应答' : `floors ${_comicCache.bbiRaw}`}` : '柏宝绘 未装');
-    parts.push(album ? `画卷 ${_albumCache.chapters} 话` : '相册 未装');
+    // 相册 reads its 画卷 directory only when its own UI is opened, so an empty answer
+    // right after a page load means "not read yet", not "no comics".
+    if (!album) parts.push('相册 未装');
+    else if (_albumCache.rawWorks === 0) parts.push('画卷 未读取（打开一次相册）');
+    else parts.push(`画卷 ${_albumCache.chapters} 话`);
     if (_comicCache.bbiVersion) parts.push(`v${_comicCache.bbiVersion}`);
     let stChat = '';
     try { stChat = String(getSTContext()?.chatId || ''); } catch {}
@@ -9244,6 +9252,7 @@ const catalogPanel = (() => {
   let flagObserverCleanupRegistered = false;
   let flagRefreshTimer = 0;
   let flagLastRefresh = 0;
+  let flagRefreshPasses = 0;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -9274,6 +9283,11 @@ const catalogPanel = (() => {
   // in the DOM (cheaper to reason about, and small lists do not need it).
   const VIRTUAL_THRESHOLD = 150;
   const V_BUFFER = 6;
+  // How many late-decoration passes one open does before it stops looking: a few quick
+  // ones for marks painted right after render, then slow ones while a source that
+  // loads on demand (相册) still has nothing.
+  const FLAG_REFRESH_PASSES = 4;
+  const FLAG_SLOW_PASSES = 6;
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -9626,24 +9640,42 @@ const catalogPanel = (() => {
     return true;
   }
 
-  function scheduleFlagRefresh() {
+  function hasAnyComic() {
+    for (const flags of floorFlags.values()) {
+      if (flags && flags.comic) return true;
+    }
+    return false;
+  }
+
+  function scheduleFlagRefresh(force) {
     if (!isOpen || lifecycle.disposed || flagRefreshTimer) return;
+    if (!force && flagRefreshPasses >= FLAG_REFRESH_PASSES) return;
     const delay = Math.max(120, 500 - (Date.now() - flagLastRefresh));
     flagRefreshTimer = host.setTimeout(() => {
       flagRefreshTimer = 0;
       if (!isOpen || lifecycle.disposed) return;
+      flagRefreshPasses += 1;
       flagLastRefresh = Date.now();
       invalidateFloorFlagCache();
       // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
       // which floors carry marks, and re-rendering for those would be pure waste.
       const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
-      if (sameFlagMap(floorFlags, next)) return;
-      renderList({ preserveScroll: true });
-      // Extensions decorate in waves (ST loads a page of history, then paints);
-      // one more pass a moment later catches the second wave.
-      host.setTimeout(() => {
-        if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
-      }, 1200);
+      if (!sameFlagMap(floorFlags, next)) renderList({ preserveScroll: true });
+      // Extensions and their stores finish loading at different times (相册 reads the
+      // 画卷 directory from storage once its own UI is opened, ST paints history in
+      // pages), so further passes are scheduled regardless of whether this one changed
+      // anything — otherwise a late source would never be noticed while the panel is open.
+      // The first few passes are quick; while comics are still unknown the check keeps
+      // going slowly, which is cheap because an unloaded album answers with an empty list.
+      if (flagRefreshPasses < FLAG_REFRESH_PASSES) {
+        host.setTimeout(() => {
+          if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
+        }, 1000);
+      } else if (flagRefreshPasses < FLAG_REFRESH_PASSES + FLAG_SLOW_PASSES && !hasAnyComic()) {
+        host.setTimeout(() => {
+          if (isOpen && !lifecycle.disposed) scheduleFlagRefresh(true);
+        }, 5000);
+      }
     }, delay);
   }
 
@@ -10897,6 +10929,7 @@ const catalogPanel = (() => {
     }
 
     userScrolledSinceOpen = false;
+    flagRefreshPasses = 0;
     bindFloorFlagObserver();
     // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
     invalidateFloorFlagCache();

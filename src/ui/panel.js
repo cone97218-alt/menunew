@@ -30,6 +30,7 @@ const catalogPanel = (() => {
   let flagObserverCleanupRegistered = false;
   let flagRefreshTimer = 0;
   let flagLastRefresh = 0;
+  let flagRefreshPasses = 0;
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
@@ -60,6 +61,11 @@ const catalogPanel = (() => {
   // in the DOM (cheaper to reason about, and small lists do not need it).
   const VIRTUAL_THRESHOLD = 150;
   const V_BUFFER = 6;
+  // How many late-decoration passes one open does before it stops looking: a few quick
+  // ones for marks painted right after render, then slow ones while a source that
+  // loads on demand (相册) still has nothing.
+  const FLAG_REFRESH_PASSES = 4;
+  const FLAG_SLOW_PASSES = 6;
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -412,24 +418,42 @@ const catalogPanel = (() => {
     return true;
   }
 
-  function scheduleFlagRefresh() {
+  function hasAnyComic() {
+    for (const flags of floorFlags.values()) {
+      if (flags && flags.comic) return true;
+    }
+    return false;
+  }
+
+  function scheduleFlagRefresh(force) {
     if (!isOpen || lifecycle.disposed || flagRefreshTimer) return;
+    if (!force && flagRefreshPasses >= FLAG_REFRESH_PASSES) return;
     const delay = Math.max(120, 500 - (Date.now() - flagLastRefresh));
     flagRefreshTimer = host.setTimeout(() => {
       flagRefreshTimer = 0;
       if (!isOpen || lifecycle.disposed) return;
+      flagRefreshPasses += 1;
       flagLastRefresh = Date.now();
       invalidateFloorFlagCache();
       // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
       // which floors carry marks, and re-rendering for those would be pure waste.
       const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
-      if (sameFlagMap(floorFlags, next)) return;
-      renderList({ preserveScroll: true });
-      // Extensions decorate in waves (ST loads a page of history, then paints);
-      // one more pass a moment later catches the second wave.
-      host.setTimeout(() => {
-        if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
-      }, 1200);
+      if (!sameFlagMap(floorFlags, next)) renderList({ preserveScroll: true });
+      // Extensions and their stores finish loading at different times (相册 reads the
+      // 画卷 directory from storage once its own UI is opened, ST paints history in
+      // pages), so further passes are scheduled regardless of whether this one changed
+      // anything — otherwise a late source would never be noticed while the panel is open.
+      // The first few passes are quick; while comics are still unknown the check keeps
+      // going slowly, which is cheap because an unloaded album answers with an empty list.
+      if (flagRefreshPasses < FLAG_REFRESH_PASSES) {
+        host.setTimeout(() => {
+          if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
+        }, 1000);
+      } else if (flagRefreshPasses < FLAG_REFRESH_PASSES + FLAG_SLOW_PASSES && !hasAnyComic()) {
+        host.setTimeout(() => {
+          if (isOpen && !lifecycle.disposed) scheduleFlagRefresh(true);
+        }, 5000);
+      }
     }, delay);
   }
 
@@ -1683,6 +1707,7 @@ const catalogPanel = (() => {
     }
 
     userScrolledSinceOpen = false;
+    flagRefreshPasses = 0;
     bindFloorFlagObserver();
     // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
     invalidateFloorFlagCache();
