@@ -435,6 +435,30 @@ function collectFloorFlags(chat, remembered) {
   const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || !authoritativeKinds.has(p.kind));
   const rememberedKinds = remembered || null;
 
+  // Fast path: when every active provider answered for the whole chat, walk the marks
+  // instead of the floors. A 3000-floor chat with a handful of comics, comments and
+  // images then costs a few dozen iterations rather than 3000 × providers — and this
+  // runs on every render and on every late-decoration pass.
+  const allBulk = providerActive.every((active, i) => !active || Boolean(bulkHits[i]));
+  if (allBulk) {
+    for (let p = 0; p < _floorFlagProviders.length; p++) {
+      if (!providerActive[p]) continue;
+      const bulk = bulkHits[p];
+      if (!bulk) continue;
+      const provider = _floorFlagProviders[p];
+      for (const mesId of bulk) {
+        if (!(mesId >= 0) || mesId >= chat.length || !chat[mesId]) continue;
+        let flags = out.get(mesId);
+        if (!flags) {
+          flags = {};
+          out.set(mesId, flags);
+        }
+        flags[provider.kind] = provider;
+      }
+    }
+    return out;
+  }
+
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
     if (!msg) continue;

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 353d6740 | 2026-12-10T22:05:58.420Z
+// ST-Catalog Bundle | build 6d1916c4 | 2026-12-10T22:15:45.809Z
 (function () {
   'use strict';
-  const BUILD_HASH = '353d6740';
+  const BUILD_HASH = '6d1916c4';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5522,6 +5522,30 @@ function collectFloorFlags(chat, remembered) {
   const providerActive = _floorFlagProviders.map((p, i) => Boolean(bulkHits[i]) || !authoritativeKinds.has(p.kind));
   const rememberedKinds = remembered || null;
 
+  // Fast path: when every active provider answered for the whole chat, walk the marks
+  // instead of the floors. A 3000-floor chat with a handful of comics, comments and
+  // images then costs a few dozen iterations rather than 3000 × providers — and this
+  // runs on every render and on every late-decoration pass.
+  const allBulk = providerActive.every((active, i) => !active || Boolean(bulkHits[i]));
+  if (allBulk) {
+    for (let p = 0; p < _floorFlagProviders.length; p++) {
+      if (!providerActive[p]) continue;
+      const bulk = bulkHits[p];
+      if (!bulk) continue;
+      const provider = _floorFlagProviders[p];
+      for (const mesId of bulk) {
+        if (!(mesId >= 0) || mesId >= chat.length || !chat[mesId]) continue;
+        let flags = out.get(mesId);
+        if (!flags) {
+          flags = {};
+          out.set(mesId, flags);
+        }
+        flags[provider.kind] = provider;
+      }
+    }
+    return out;
+  }
+
   for (let mesId = 0; mesId < chat.length; mesId++) {
     const msg = chat[mesId];
     if (!msg) continue;
@@ -9310,10 +9334,12 @@ const catalogPanel = (() => {
   // in the DOM (cheaper to reason about, and small lists do not need it).
   const VIRTUAL_THRESHOLD = 150;
   const V_BUFFER = 6;
-  // How many late-decoration passes one open does before it stops looking. Extensions
-  // paint marks a beat after render, and 相册 may still be reading its 画卷 directory,
-  // so a few passes catch both without polling forever.
-  const FLAG_REFRESH_PASSES = 4;
+  // How many late-decoration passes one open does. Most late marks arrive through their
+  // own channels — the chat MutationObserver below, 段评's event, 相册's warm-up — and
+  // these passes only cover sources with no event (ST-iPhonie's voiced set, a slow paint
+  // wave). Measured cost: ~1ms per pass at 3000 floors (~6ms at 6x throttle), so two is
+  // the useful half of "catch it a beat later" without paying for a timer chain.
+  const FLAG_REFRESH_PASSES = 2;
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -9697,13 +9723,16 @@ const catalogPanel = (() => {
     flagRefreshTimer = host.setTimeout(() => {
       flagRefreshTimer = 0;
       if (!isOpen || lifecycle.disposed) return;
+      const tPass = stcPerf.now();
       flagRefreshPasses += 1;
       flagLastRefresh = Date.now();
       invalidateFloorFlagCache();
       // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
       // which floors carry marks, and re-rendering for those would be pure waste.
       const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
-      if (!sameFlagMap(floorFlags, next)) renderList({ preserveScroll: true });
+      const changed = !sameFlagMap(floorFlags, next);
+      if (changed) renderList({ preserveScroll: true });
+      stcPerf.log('flagRefresh', tPass, `pass ${flagRefreshPasses} ${changed ? 'changed' : 'same'} ${next.size} flags`);
       // Extensions and their stores finish loading at different times (相册 reads the
       // 画卷 directory on demand, ST paints history in pages), so further passes are
       // scheduled regardless of whether this one changed anything — otherwise a late

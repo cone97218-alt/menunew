@@ -62,10 +62,12 @@ const catalogPanel = (() => {
   // in the DOM (cheaper to reason about, and small lists do not need it).
   const VIRTUAL_THRESHOLD = 150;
   const V_BUFFER = 6;
-  // How many late-decoration passes one open does before it stops looking. Extensions
-  // paint marks a beat after render, and 相册 may still be reading its 画卷 directory,
-  // so a few passes catch both without polling forever.
-  const FLAG_REFRESH_PASSES = 4;
+  // How many late-decoration passes one open does. Most late marks arrive through their
+  // own channels — the chat MutationObserver below, 段评's event, 相册's warm-up — and
+  // these passes only cover sources with no event (ST-iPhonie's voiced set, a slow paint
+  // wave). Measured cost: ~1ms per pass at 3000 floors (~6ms at 6x throttle), so two is
+  // the useful half of "catch it a beat later" without paying for a timer chain.
+  const FLAG_REFRESH_PASSES = 2;
 
   const raf = typeof host.requestAnimationFrame === 'function'
     ? (cb) => host.requestAnimationFrame(cb)
@@ -449,13 +451,16 @@ const catalogPanel = (() => {
     flagRefreshTimer = host.setTimeout(() => {
       flagRefreshTimer = 0;
       if (!isOpen || lifecycle.disposed) return;
+      const tPass = stcPerf.now();
       flagRefreshPasses += 1;
       flagLastRefresh = Date.now();
       invalidateFloorFlagCache();
       // Cheap guard: plenty of DOM churn (waveform bars, redraws) does not change
       // which floors carry marks, and re-rendering for those would be pure waste.
       const next = collectFloorFlags(getSTContext()?.chat || [], rememberedForChat(String(getSTContext()?.chatId || 'default')));
-      if (!sameFlagMap(floorFlags, next)) renderList({ preserveScroll: true });
+      const changed = !sameFlagMap(floorFlags, next);
+      if (changed) renderList({ preserveScroll: true });
+      stcPerf.log('flagRefresh', tPass, `pass ${flagRefreshPasses} ${changed ? 'changed' : 'same'} ${next.size} flags`);
       // Extensions and their stores finish loading at different times (相册 reads the
       // 画卷 directory on demand, ST paints history in pages), so further passes are
       // scheduled regardless of whether this one changed anything — otherwise a late
