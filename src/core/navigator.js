@@ -48,24 +48,26 @@ function flashTargetMessage(el) {
 }
 
 async function jumpToMessage(mesId, opts = {}) {
+  const tJump = stcPerf.now();
   const targetId = Number(mesId);
   if (Number.isNaN(targetId) || targetId < 0) return false;
 
   const targetMes = await ensureMessageLoaded(targetId);
+  stcPerf.log('jump(find mes)', tJump, `mesid=${targetId}`);
 
   // Allow companion reader scripts (e.g. ST-PageRed) to intercept jumps cleanly,
   // even if ST-Catalog was hot-reloaded after ST-PageRed initialized.
   if (_customJumpHandler) {
     try {
       const handled = await _customJumpHandler(targetId, opts);
-      if (handled !== false) return true;
+      if (handled !== false) { stcPerf.log('jump(handler)', tJump); return true; }
     } catch (e) {
       console.warn('[ST-Catalog] Custom jump handler error:', e);
     }
   } else if (host.STReader?.isEnabled?.() && typeof host.STReader.jumpToMessage === 'function') {
     try {
       const handled = await host.STReader.jumpToMessage(targetId, opts);
-      if (handled !== false) return true;
+      if (handled !== false) { stcPerf.log('jump(reader)', tJump); return true; }
     } catch (e) {
       console.warn('[ST-Catalog] STReader.jumpToMessage error:', e);
     }
@@ -76,6 +78,7 @@ async function jumpToMessage(mesId, opts = {}) {
 
   if (targetMes && targetMes.getBoundingClientRect().height > 0) {
     targetMes.scrollIntoView({ behavior: 'auto', block: 'start' });
+    stcPerf.log('jump(scrollIntoView)', tJump, `mesid=${targetId}`);
     const charIndex = Number(opts?.charIndex || 0);
     const totalLength = Number(opts?.totalLength || 0);
     if (charIndex > 0 && totalLength > 0) {
@@ -89,11 +92,13 @@ async function jumpToMessage(mesId, opts = {}) {
       }
     }
     flashTargetMessage(targetMes);
+    stcPerf.log('jump(total)', tJump, `mesid=${targetId}`);
     return true;
   }
 
   // Fallback: locate nearest visible message if the target floor is hidden
   const rendered = Array.from(doc.querySelectorAll('#chat .mes'));
+  stcPerf.log('jump(fallback scan)', tJump, `${rendered.length} nodes`);
   let nearest = null;
   let minDiff = Infinity;
   for (const el of rendered) {
@@ -132,6 +137,16 @@ function getCurrentReadingMesId() {
 
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return null;
+
+  // A hit test answers "which floor is at the reading line" in constant time.
+  // Measuring every rendered floor instead cost one forced layout plus a rect read
+  // per node — 2.5ms at 3000 floors on a desktop, an order of magnitude more on a
+  // phone, and it ran on every open *and* every tap that closes the panel.
+  const probed = probeFloorAtReadingLine(chatEl);
+  if (probed != null) return probed;
+
+  // Only when nothing is hittable (floors hidden, gap between messages, chat still
+  // empty) fall back to measuring, which also handles the "no visible floor" answer.
   const chatRect = chatEl.getBoundingClientRect();
   const centerY = chatRect.top + chatRect.height * 0.35;
 
@@ -153,6 +168,32 @@ function getCurrentReadingMesId() {
     }
   }
   return bestId;
+}
+
+// Reading line = 35% down the chat viewport. A few sample rows thin out the cases
+// where that exact pixel lands on a margin between messages.
+const READING_LINE_SAMPLES = [0.35, 0.45, 0.28, 0.6];
+
+function probeFloorAtReadingLine(chatEl) {
+  if (typeof doc.elementsFromPoint !== 'function') return null;
+
+  const r = chatEl.getBoundingClientRect();
+  if (!(r.height > 0) || !(r.width > 0)) return null;
+  const x = r.left + r.width * 0.5;
+
+  for (let s = 0; s < READING_LINE_SAMPLES.length; s++) {
+    const y = r.top + r.height * READING_LINE_SAMPLES[s];
+    if (y < 0 || y > (host.innerHeight || r.bottom)) continue;
+    const stack = doc.elementsFromPoint(x, y);
+    for (let i = 0; i < stack.length; i++) {
+      let el = stack[i];
+      while (el && el !== chatEl && !el.classList?.contains('mes')) el = el.parentElement;
+      if (!el || el === chatEl) continue;
+      const id = parseInt(el.getAttribute('mesid'), 10);
+      if (!Number.isNaN(id)) return id;
+    }
+  }
+  return null;
 }
 
 function scrollToCurrentMessageEdge(edge) {

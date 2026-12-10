@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 34eae06e | 2026-12-10T06:01:19.840Z
+// ST-Catalog Bundle | build bf9ede0f | 2026-12-10T07:46:54.190Z
 (function () {
   'use strict';
-  const BUILD_HASH = '34eae06e';
+  const BUILD_HASH = 'bf9ede0f';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5451,24 +5451,26 @@ function flashTargetMessage(el) {
 }
 
 async function jumpToMessage(mesId, opts = {}) {
+  const tJump = stcPerf.now();
   const targetId = Number(mesId);
   if (Number.isNaN(targetId) || targetId < 0) return false;
 
   const targetMes = await ensureMessageLoaded(targetId);
+  stcPerf.log('jump(find mes)', tJump, `mesid=${targetId}`);
 
   // Allow companion reader scripts (e.g. ST-PageRed) to intercept jumps cleanly,
   // even if ST-Catalog was hot-reloaded after ST-PageRed initialized.
   if (_customJumpHandler) {
     try {
       const handled = await _customJumpHandler(targetId, opts);
-      if (handled !== false) return true;
+      if (handled !== false) { stcPerf.log('jump(handler)', tJump); return true; }
     } catch (e) {
       console.warn('[ST-Catalog] Custom jump handler error:', e);
     }
   } else if (host.STReader?.isEnabled?.() && typeof host.STReader.jumpToMessage === 'function') {
     try {
       const handled = await host.STReader.jumpToMessage(targetId, opts);
-      if (handled !== false) return true;
+      if (handled !== false) { stcPerf.log('jump(reader)', tJump); return true; }
     } catch (e) {
       console.warn('[ST-Catalog] STReader.jumpToMessage error:', e);
     }
@@ -5479,6 +5481,7 @@ async function jumpToMessage(mesId, opts = {}) {
 
   if (targetMes && targetMes.getBoundingClientRect().height > 0) {
     targetMes.scrollIntoView({ behavior: 'auto', block: 'start' });
+    stcPerf.log('jump(scrollIntoView)', tJump, `mesid=${targetId}`);
     const charIndex = Number(opts?.charIndex || 0);
     const totalLength = Number(opts?.totalLength || 0);
     if (charIndex > 0 && totalLength > 0) {
@@ -5492,11 +5495,13 @@ async function jumpToMessage(mesId, opts = {}) {
       }
     }
     flashTargetMessage(targetMes);
+    stcPerf.log('jump(total)', tJump, `mesid=${targetId}`);
     return true;
   }
 
   // Fallback: locate nearest visible message if the target floor is hidden
   const rendered = Array.from(doc.querySelectorAll('#chat .mes'));
+  stcPerf.log('jump(fallback scan)', tJump, `${rendered.length} nodes`);
   let nearest = null;
   let minDiff = Infinity;
   for (const el of rendered) {
@@ -5535,6 +5540,16 @@ function getCurrentReadingMesId() {
 
   const chatEl = doc.getElementById('chat');
   if (!chatEl) return null;
+
+  // A hit test answers "which floor is at the reading line" in constant time.
+  // Measuring every rendered floor instead cost one forced layout plus a rect read
+  // per node — 2.5ms at 3000 floors on a desktop, an order of magnitude more on a
+  // phone, and it ran on every open *and* every tap that closes the panel.
+  const probed = probeFloorAtReadingLine(chatEl);
+  if (probed != null) return probed;
+
+  // Only when nothing is hittable (floors hidden, gap between messages, chat still
+  // empty) fall back to measuring, which also handles the "no visible floor" answer.
   const chatRect = chatEl.getBoundingClientRect();
   const centerY = chatRect.top + chatRect.height * 0.35;
 
@@ -5556,6 +5571,32 @@ function getCurrentReadingMesId() {
     }
   }
   return bestId;
+}
+
+// Reading line = 35% down the chat viewport. A few sample rows thin out the cases
+// where that exact pixel lands on a margin between messages.
+const READING_LINE_SAMPLES = [0.35, 0.45, 0.28, 0.6];
+
+function probeFloorAtReadingLine(chatEl) {
+  if (typeof doc.elementsFromPoint !== 'function') return null;
+
+  const r = chatEl.getBoundingClientRect();
+  if (!(r.height > 0) || !(r.width > 0)) return null;
+  const x = r.left + r.width * 0.5;
+
+  for (let s = 0; s < READING_LINE_SAMPLES.length; s++) {
+    const y = r.top + r.height * READING_LINE_SAMPLES[s];
+    if (y < 0 || y > (host.innerHeight || r.bottom)) continue;
+    const stack = doc.elementsFromPoint(x, y);
+    for (let i = 0; i < stack.length; i++) {
+      let el = stack[i];
+      while (el && el !== chatEl && !el.classList?.contains('mes')) el = el.parentElement;
+      if (!el || el === chatEl) continue;
+      const id = parseInt(el.getAttribute('mesid'), 10);
+      if (!Number.isNaN(id)) return id;
+    }
+  }
+  return null;
 }
 
 function scrollToCurrentMessageEdge(edge) {
@@ -8909,6 +8950,11 @@ const catalogPanel = (() => {
   let bookmarkMap = new Map();
   let floorFlags = new Map();
   let currentChar = { name: '目录', avatarUrl: '' };
+  // Where the reader was when the panel opened, plus the chat offset that answer
+  // belongs to. Closing the panel without the chat having moved reuses it instead of
+  // asking the DOM again (see close()).
+  let openedReadingId = null;
+  let openedChatTop = null;
   const selectedIds = new Set();
   const rowByMesId = new Map();
   let dockRaf = 0;
@@ -9275,8 +9321,10 @@ const catalogPanel = (() => {
     for (const [k, v] of a) {
       const other = b.get(k);
       if (!other) return false;
-      if (Boolean(v.image) !== Boolean(other.image)) return false;
-      if (Boolean(v.voice) !== Boolean(other.voice)) return false;
+      // Compare every kind generically: naming image/voice here meant a late 段评
+      // mark was treated as "nothing changed" and never repainted.
+      for (const kind in v) if (!other[kind]) return false;
+      for (const kind in other) if (!v[kind]) return false;
     }
     return true;
   }
@@ -9605,6 +9653,7 @@ const catalogPanel = (() => {
       ? new Map()
       : collectFloorFlags(ctx?.chat || [], rememberedFlags);
     if (prefs.showFloorFlags !== false) rememberFlagsForChat(chatId, floorFlags);
+    stcPerf.log('collectFloorFlags', tStart, `${floorFlags.size} flags`);
 
     // Stamp bookmarks/flags onto the cached items first so the tab filter, the
     // filter counts and the row markers all work off the same pass.
@@ -9648,6 +9697,7 @@ const catalogPanel = (() => {
 
     const predicate = buildFilterPredicate(activeFilters);
     renderedItems = predicate ? baseItems.filter(predicate) : baseItems;
+    stcPerf.log('filterItems', tStart, `${baseItems.length} -> ${renderedItems.length}`);
 
     prepareItemTargets(renderedItems, prefs);
 
@@ -9700,6 +9750,13 @@ const catalogPanel = (() => {
       refs.list.appendChild(fillers.bottom);
       vUpdateOffsets();
 
+      // Size the pads from the estimate *before* scrolling. An empty bottom pad leaves
+      // the list only one screen tall, so a scrollTop into the middle of a long chat
+      // would clamp to 0 — the window then painted the top floors and the settle pass
+      // had to jump to the real target, which read as the list "loading then moving".
+      fillers.top.style.height = `${vOffsets[0]}px`;
+      fillers.bottom.style.height = `${vOffsets[vLines]}px`;
+
       let targetIdx = scrollToCurrent && currentMesId != null ? findCurrentIndex() : -1;
       if (targetIdx >= 0) {
         const line = Math.floor(targetIdx / vCols);
@@ -9716,12 +9773,14 @@ const catalogPanel = (() => {
 
       if (targetIdx >= 0) {
         // Heights are estimates until the first window is measured, so settle once.
+        // Not forced: the corrected offsets usually land on the very same window, and
+        // rebuilding it would throw away ~15 freshly built rows for nothing.
         raf(() => {
           if (token !== renderToken || !vMode) return;
           const idx = findCurrentIndex();
           if (idx < 0) return;
           refs.list.scrollTop = Math.max(0, vOffsets[Math.floor(idx / vCols)] - refs.list.clientHeight * ratio);
-          vRenderWindow(true);
+          vRenderWindow(false);
         });
       }
       stcPerf.log('renderList(virtual)', tStart, `${total} items / ${vEnd - vStart} rows`);
@@ -10460,6 +10519,7 @@ const catalogPanel = (() => {
   }
 
   function open(opts = {}) {
+    const tOpen = stcPerf.now();
     const ctx = getSTContext();
     if (!ctx?.chat?.length) {
       notify('info', '当前暂无消息');
@@ -10497,6 +10557,11 @@ const catalogPanel = (() => {
       currentMesId = lastTopAnchor.mesId;
     }
 
+    // Remember the answer together with the chat offset it was derived from, so a
+    // plain close (or a tap that jumps away) does not have to measure the chat again.
+    openedReadingId = currentMesId;
+    openedChatTop = doc.getElementById('chat')?.scrollTop ?? null;
+
     // Open the shell first: the entrance transform would otherwise skew every
     // measurement taken while positioning the current row.
     isOpen = true;
@@ -10513,7 +10578,9 @@ const catalogPanel = (() => {
     invalidateFloorFlagCache();
     invalidateIphonieVoiceCache();
     invalidateDuanpingCache();
+    stcPerf.log('open(pre-render)', tOpen);
     renderList({ scrollToCurrent: true });
+    stcPerf.log('open(total)', tOpen);
 
     // Extensions often finish decorating a beat after the panel opens.
     host.setTimeout(() => {
@@ -10533,28 +10600,40 @@ const catalogPanel = (() => {
 
   function close() {
     if (!rootEl || !isOpen) return;
+    const tClose = stcPerf.now();
     isOpen = false;
 
     // One measurement, taken while the list is still laid out: the top row is the
     // fallback for the next open when SillyTavern cannot name a reading floor.
     const seen = captureListAnchor();
     if (seen && Number.isFinite(seen.mesId)) lastTopAnchor = seen;
+    stcPerf.log('close(anchor)', tClose);
+
+    // Where the reader is now. If the chat has not moved since the panel opened, the
+    // answer from open() is still exact — and asking the DOM again would force a
+    // style/layout pass that used to sit between the tap and the jump.
+    const ctx = getSTContext();
+    const chatEl = doc.getElementById('chat');
+    const chatTop = chatEl ? chatEl.scrollTop : null;
+    const readingId = openedReadingId != null && chatTop != null && chatTop === openedChatTop
+      ? openedReadingId
+      : (getCurrentReadingMesId() ?? (lastTopAnchor ? lastTopAnchor.mesId : null));
+    stcPerf.log('close(readingId)', tClose, String(readingId));
 
     closeDrawer();
     collapseToolbar();
     rootEl.classList.remove('is-open');
+    stcPerf.log('close(teardown)', tClose);
 
-    const ctx = getSTContext();
-    const chatId = String(ctx?.chatId || 'default');
-    const readingId = getCurrentReadingMesId() ?? (lastTopAnchor ? lastTopAnchor.mesId : null);
     if (ctx && readingId != null) {
-      setReadingProgress(chatId, readingId);
+      setReadingProgress(String(ctx?.chatId || 'default'), readingId);
     }
 
     if (lastFocus && lastFocus.isConnected) {
       try { lastFocus.focus({ preventScroll: true }); } catch {}
     }
     lastFocus = null;
+    stcPerf.log('close(total)', tClose);
   }
 
   function toggle(opts = {}) {
