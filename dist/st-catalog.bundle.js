@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build dde5f654 | 2026-12-10T21:18:43.757Z
+// ST-Catalog Bundle | build f88da0a3 | 2026-12-10T21:23:00.539Z
 (function () {
   'use strict';
-  const BUILD_HASH = 'dde5f654';
+  const BUILD_HASH = 'f88da0a3';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5266,106 +5266,53 @@ function baiBaiComicApi() {
   return null;
 }
 
-let _comicCache = { at: 0, set: null, counts: null, raw: null, source: 'none', extraKeys: null };
+let _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null };
 const COMIC_CACHE_MS = 1200;
-// Comic data also sits in the message itself (the extension keeps the raw `nai5-comic`
-// object per floor), so the floors can be found without asking anyone. The key has
-// changed between builds, hence a pattern rather than an exact name.
-const COMIC_EXTRA_RE = /(comic|manga|nai5)/i;
 
 function invalidateComicCache() {
-  _comicCache = { at: 0, set: null, counts: null, raw: null, source: 'none', extraKeys: null };
+  _comicCache = { at: 0, set: null, counts: null, raw: null, scanned: null, chatId: null };
 }
 
-// Floors whose message data carries a comic-ish key. Also reports which keys were seen,
-// which is what the settings drawer needs to explain a mismatch — including "there are
-// no comic-ish keys at all, here is what the data does carry".
-function comicFloorsInMessages(chat) {
-  const hits = new Set();
-  const keys = new Map();
-  const allKeys = new Map();
-  if (!Array.isArray(chat)) return { hits, keys, allKeys };
-  for (let i = 0; i < chat.length; i++) {
-    const extra = chat[i]?.extra;
-    if (!extra || typeof extra !== 'object') continue;
-    for (const key in extra) {
-      if (!extra[key]) continue;
-      allKeys.set(key, (allKeys.get(key) || 0) + 1);
-      if (!COMIC_EXTRA_RE.test(key)) continue;
-      keys.set(key, (keys.get(key) || 0) + 1);
-      hits.add(i);
-    }
-  }
-  return { hits, keys, allKeys };
-}
-
-function comicFloorSet(chat) {
+// Comic data lives in 柏宝绘's own store, *not* in the message, and it is shaped like the
+// floor illustrations. Reading floors for it would read the same data twice, so the
+// extension is the single source of truth here.
+function comicFloorSet() {
+  const api = baiBaiComicApi();
+  if (!api) return null;
   const now = Date.now();
   if (_comicCache.set && now - _comicCache.at < COMIC_CACHE_MS) return _comicCache.set;
-
-  let messages = chat;
-  if (!Array.isArray(messages)) {
-    try { messages = getSTContext()?.chat || []; } catch { messages = []; }
-  }
-
-  const api = baiBaiComicApi();
-  let apiSet = null;
+  let set = null;
+  let counts = new Map();
   let raw = null;
-  if (api) {
-    try {
-      // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
-      const result = api.listComicFloors();
-      const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
-      if (list) {
-        raw = list.length;
-        apiSet = new Set();
-        const counts = new Map();
-        for (let i = 0; i < list.length; i++) {
-          const entry = list[i];
-          const id = Number(entry && typeof entry === 'object'
-            ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
-            : entry);
-          if (!Number.isFinite(id)) continue;
-          apiSet.add(id);
-          const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
-          if (pages > 0) counts.set(id, pages);
-        }
-        if (apiSet.size > 0) {
-          _comicCache = { at: now, set: apiSet, counts, raw, source: 'api', extraKeys: null };
-          return apiSet;
-        }
-      }
-    } catch (e) {
-      console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
+  let scanned = null;
+  let chatId = null;
+  try {
+    // 0.5.9 answers { floors, scanned, chatId }; tolerate a bare array as well.
+    const result = api.listComicFloors();
+    const list = Array.isArray(result) ? result : (Array.isArray(result?.floors) ? result.floors : null);
+    if (result && typeof result === 'object' && !Array.isArray(result)) {
+      scanned = Number.isFinite(Number(result.scanned)) ? Number(result.scanned) : null;
+      chatId = result.chatId == null ? null : String(result.chatId);
     }
+    if (list) {
+      raw = list.length;
+      set = new Set();
+      for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        const id = Number(entry && typeof entry === 'object'
+          ? (entry.floor ?? entry.mesId ?? entry.index ?? entry.id)
+          : entry);
+        if (!Number.isFinite(id)) continue;
+        set.add(id);
+        const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
+        if (pages > 0) counts.set(id, pages);
+      }
+    }
+  } catch (e) {
+    console.warn('[ST-Catalog] STBaiBaiImage.listComicFloors failed:', e);
+    return null;
   }
-
-  // The API answered "none" (or is not there): fall back to the message data, which is
-  // where the comic actually lives. An empty API answer must not hide real comics.
-  const fromMessages = comicFloorsInMessages(messages);
-  if (fromMessages.hits.size > 0) {
-    _comicCache = {
-      at: now,
-      set: fromMessages.hits,
-      counts: new Map(),
-      raw,
-      source: 'data',
-      extraKeys: fromMessages.keys,
-    };
-    return fromMessages.hits;
-  }
-
-  if (!api) return null;
-  _comicCache = {
-    at: now,
-    set: apiSet || new Set(),
-    counts: new Map(),
-    raw,
-    source: 'api',
-    // Nothing comic-ish in the data: report what the messages do carry instead, so the
-    // drawer can be specific about what is missing.
-    extraKeys: fromMessages.keys.size ? fromMessages.keys : fromMessages.allKeys,
-  };
+  _comicCache = { at: now, set: set || new Set(), counts, raw, scanned, chatId };
   return _comicCache.set;
 }
 
@@ -5405,7 +5352,7 @@ registerFloorFlagProvider({
   label: '本楼有漫画',
   // Bulk only: getComicFloor() deep-copies a floor's pages, so asking it once per
   // floor would be far more expensive than the one whole-chat scan.
-  bulk: (chat) => comicFloorSet(chat),
+  bulk: () => comicFloorSet(),
 });
 
 
@@ -5591,24 +5538,24 @@ function floorFlagStatus() {
   push('段评', Boolean(dp), dpSet ? dpSet.size : 0, dp ? '' : '需要 DuanPing 2.2.0+');
 
   const comic = baiBaiComicApi();
-  let comicSet = null;
-  if (comic || chat.length) comicSet = comicFloorSet(chat);
+  const comicSet = comic ? comicFloorSet() : null;
   const comicCount = comicSet ? comicSet.size : 0;
   let comicNote = '';
   if (!comic) comicNote = '需要柏宝绘 0.5.9+';
   else if (comicCount === 0) {
-    // Neither source had anything: say what the interface answered and which keys the
-    // message data actually carries, so a shape mismatch is diagnosable from the UI.
-    const raw = _comicCache.raw;
-    const extraKeys = _comicCache.extraKeys;
-    const keyList = extraKeys && extraKeys.size
-      ? Array.from(extraKeys.entries()).slice(0, 4).map(([k, n]) => `${k}(${n})`).join(' ')
-      : '无 comic 键';
-    comicNote = `接口 ${raw == null ? '未应答' : `${raw} 条`} · 楼层数据：${keyList}`;
-  } else if (_comicCache.source === 'data') {
-    comicNote = '来自楼层数据（接口没报）';
+    // Say exactly what the interface answered, so an empty index is distinguishable
+    // from our parsing. Nothing is inferred from the floors here on purpose.
+    const parts = [`floors ${_comicCache.raw == null ? '未应答' : _comicCache.raw}`];
+    if (_comicCache.scanned != null) parts.push(`scanned ${_comicCache.scanned}`);
+    let stChat = '';
+    try { stChat = String(getSTContext()?.chatId || ''); } catch {}
+    const apiChat = _comicCache.chatId || '';
+    if (apiChat || stChat) {
+      parts.push(`chat ${apiChat || '?'}${apiChat && stChat && apiChat !== stChat ? ` ≠ ${stChat}` : ''}`);
+    }
+    comicNote = `接口：${parts.join(' · ')}`;
   }
-  push('柏宝绘漫画', Boolean(comic) || comicCount > 0, comicCount, comicNote);
+  push('柏宝绘漫画', Boolean(comic), comicCount, comicNote);
 
   // 柏宝绘 images live in message.extra, so this one needs no interface at all.
   let imgFloors = 0;
