@@ -425,6 +425,20 @@ const catalogPanel = (() => {
     return false;
   }
 
+  // 相册 keeps its 画卷 directory out of memory until asked. Newer builds answer
+  // `ensureScrollWorks()`; ask on open so the marks are there a beat later instead of
+  // after the user has opened the album. Older builds have nothing to ask — the slow
+  // refresh passes below cover them.
+  function warmUpComicSource() {
+    const pending = ensureAlbumLoaded();
+    if (!pending) return;
+    pending.then((ok) => {
+      if (!ok || !isOpen || lifecycle.disposed) return;
+      invalidateComicCache();
+      scheduleFlagRefresh(true);
+    });
+  }
+
   function scheduleFlagRefresh(force) {
     if (!isOpen || lifecycle.disposed || flagRefreshTimer) return;
     if (!force && flagRefreshPasses >= FLAG_REFRESH_PASSES) return;
@@ -450,6 +464,9 @@ const catalogPanel = (() => {
           if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
         }, 1000);
       } else if (flagRefreshPasses < FLAG_REFRESH_PASSES + FLAG_SLOW_PASSES && !hasAnyComic()) {
+        // Still nothing: nudge the album to load (no-op on builds without the hook) and
+        // look again in a moment.
+        warmUpComicSource();
         host.setTimeout(() => {
           if (isOpen && !lifecycle.disposed) scheduleFlagRefresh(true);
         }, 5000);
@@ -1717,6 +1734,7 @@ const catalogPanel = (() => {
     stcPerf.log('open(pre-render)', tOpen);
     renderList({ scrollToCurrent: true });
     stcPerf.log('open(total)', tOpen);
+    warmUpComicSource();
 
     // Extensions often finish decorating a beat after the panel opens.
     host.setTimeout(() => {

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 6d550e6d | 2026-12-10T21:53:53.378Z
+// ST-Catalog Bundle | build 034e16c0 | 2026-12-10T21:58:46.473Z
 (function () {
   'use strict';
-  const BUILD_HASH = '6d550e6d';
+  const BUILD_HASH = '034e16c0';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5280,6 +5280,33 @@ function albumComicApi() {
   return findExtensionApi('STBaiBaiAlbum', 'scrollWorks');
 }
 
+let _albumLoadPromise = null;
+let _albumLoadAt = 0;
+const ALBUM_LOAD_COOLDOWN_MS = 2000;
+
+// 相册 reads its 画卷 directory only when it is asked to (older builds: when its own UI
+// is opened). Newer builds expose `ensureScrollWorks()`, which is idempotent and answers
+// "usable now?" — ask it once so the marks are there without the user opening 相册 first.
+// `false` is a meaningful answer there (drawing in progress / last save failed), so it is
+// never retried in a tight loop.
+function ensureAlbumLoaded() {
+  const api = albumComicApi();
+  if (!api || typeof api.ensureScrollWorks !== 'function') return null;
+  if (_albumLoadPromise) return _albumLoadPromise;
+  if (Date.now() - _albumLoadAt < ALBUM_LOAD_COOLDOWN_MS) return null;
+  _albumLoadAt = Date.now();
+  const pending = Promise.resolve()
+    .then(() => api.ensureScrollWorks())
+    .then((ok) => ok === true, () => false)
+    .then((ok) => {
+      _albumLoadPromise = null;
+      if (ok) invalidateAlbumComicCache();
+      return ok;
+    });
+  _albumLoadPromise = pending;
+  return pending;
+}
+
 let _albumCache = { at: 0, set: null, chapters: 0, works: 0, rawWorks: 0 };
 // The album answers with a deep copy of the whole 画卷 directory, so it is scanned on
 // demand and kept for a while; opening the panel invalidates it, which is when being
@@ -5622,8 +5649,11 @@ function floorFlagStatus() {
     // 相册 reads its 画卷 directory only when its own UI is opened, so an empty answer
     // right after a page load means "not read yet", not "no comics".
     if (!album) parts.push('相册 未装');
-    else if (_albumCache.rawWorks === 0) parts.push('画卷 未读取（打开一次相册）');
-    else parts.push(`画卷 ${_albumCache.chapters} 话`);
+    else if (_albumCache.rawWorks === 0) {
+      // A newer album can be asked to load; an older one only reads when its UI opens.
+      const canWarm = typeof albumComicApi()?.ensureScrollWorks === 'function';
+      parts.push(canWarm ? '画卷 读取中' : '画卷 未读取（打开一次相册）');
+    } else parts.push(`画卷 ${_albumCache.chapters} 话`);
     if (_comicCache.bbiVersion) parts.push(`v${_comicCache.bbiVersion}`);
     let stChat = '';
     try { stChat = String(getSTContext()?.chatId || ''); } catch {}
@@ -9647,6 +9677,20 @@ const catalogPanel = (() => {
     return false;
   }
 
+  // 相册 keeps its 画卷 directory out of memory until asked. Newer builds answer
+  // `ensureScrollWorks()`; ask on open so the marks are there a beat later instead of
+  // after the user has opened the album. Older builds have nothing to ask — the slow
+  // refresh passes below cover them.
+  function warmUpComicSource() {
+    const pending = ensureAlbumLoaded();
+    if (!pending) return;
+    pending.then((ok) => {
+      if (!ok || !isOpen || lifecycle.disposed) return;
+      invalidateComicCache();
+      scheduleFlagRefresh(true);
+    });
+  }
+
   function scheduleFlagRefresh(force) {
     if (!isOpen || lifecycle.disposed || flagRefreshTimer) return;
     if (!force && flagRefreshPasses >= FLAG_REFRESH_PASSES) return;
@@ -9672,6 +9716,9 @@ const catalogPanel = (() => {
           if (isOpen && !lifecycle.disposed) scheduleFlagRefresh();
         }, 1000);
       } else if (flagRefreshPasses < FLAG_REFRESH_PASSES + FLAG_SLOW_PASSES && !hasAnyComic()) {
+        // Still nothing: nudge the album to load (no-op on builds without the hook) and
+        // look again in a moment.
+        warmUpComicSource();
         host.setTimeout(() => {
           if (isOpen && !lifecycle.disposed) scheduleFlagRefresh(true);
         }, 5000);
@@ -10939,6 +10986,7 @@ const catalogPanel = (() => {
     stcPerf.log('open(pre-render)', tOpen);
     renderList({ scrollToCurrent: true });
     stcPerf.log('open(total)', tOpen);
+    warmUpComicSource();
 
     // Extensions often finish decorating a beat after the panel opens.
     host.setTimeout(() => {
