@@ -179,11 +179,11 @@ function baiBaiComicApi() {
   return null;
 }
 
-let _comicCache = { at: 0, set: null, counts: null };
+let _comicCache = { at: 0, set: null, counts: null, raw: null };
 const COMIC_CACHE_MS = 1200;
 
 function invalidateComicCache() {
-  _comicCache = { at: 0, set: null, counts: null };
+  _comicCache = { at: 0, set: null, counts: null, raw: null };
 }
 
 function comicFloorSet() {
@@ -208,7 +208,7 @@ function comicFloorSet() {
         const pages = Array.isArray(entry?.pages) ? entry.pages.length : 0;
         if (pages > 0) counts.set(id, pages);
       }
-      _comicCache = { at: now, set, counts };
+      _comicCache = { at: now, set, counts, raw: list.length };
       return set;
     }
   } catch (e) {
@@ -411,32 +411,56 @@ function listFloorFlagProviders() {
 
 // What each integration can actually see right now, for the settings drawer: a
 // phone has no console, so "did it find the extension" has to be visible in the UI.
+// A zero is shown as an explicit sentence ("本聊天无漫画") instead of a missing number,
+// because "connected but empty" and "our parsing is off" look identical otherwise.
 function floorFlagStatus() {
+  let chat = [];
+  try { chat = getSTContext()?.chat || []; } catch {}
   const rows = [];
-  const push = (label, ready, count, hint) => rows.push({
+  const push = (label, ready, count, hint, empty) => rows.push({
     label,
     ready: Boolean(ready),
     count: Number(count) || 0,
     hint: hint || '',
+    empty: empty || '',
   });
 
   const voiceApi = iphoniApi();
   if (voiceApi) {
     const set = iphoniVoiceSet();
-    push('ST-iPhonie 语音', true, set ? set.size : 0, `apiVersion ${voiceApi.apiVersion ?? '?'}`);
+    push('ST-iPhonie 语音', true, set ? set.size : 0, `apiVersion ${voiceApi.apiVersion ?? '?'}`, '本聊天无语音');
   } else {
     const dom = _collectDomHits('[data-sttts-action],[data-sttts-line],[data-sttts-bar]');
-    push('ST-iPhonie 语音', dom.size > 0, dom.size, dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 ST-iPhonie 1.0.71+');
+    push('ST-iPhonie 语音', dom.size > 0, dom.size,
+      dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 ST-iPhonie 1.0.71+',
+      '本聊天无语音（旧版只认已渲染楼层）');
   }
 
   const dp = duanpingApi();
   const dpSet = dp ? duanpingFloorSet() : null;
-  push('段评', Boolean(dp), dpSet ? dpSet.size : 0, dp ? '' : '需要 DuanPing 2.2.0+');
+  push('段评', Boolean(dp), dpSet ? dpSet.size : 0,
+    dp ? 'floorsWithComments() 已应答' : '需要 DuanPing 2.2.0+',
+    '本聊天无段评');
 
   const comic = baiBaiComicApi();
-  const comicSet = comic ? comicFloorSet() : null;
-  push('柏宝绘漫画', Boolean(comic), comicSet ? comicSet.size : 0, comic ? '' : '需要柏宝绘 0.5.9+');
+  let comicRaw = null;
+  let comicSet = null;
+  if (comic) {
+    comicSet = comicFloorSet();
+    comicRaw = _comicCache.raw;
+  }
+  push('柏宝绘漫画', Boolean(comic), comicSet ? comicSet.size : 0,
+    comic ? `listComicFloors() 返回 ${comicRaw == null ? '?' : comicRaw} 条` : '需要柏宝绘 0.5.9+',
+    '本聊天无漫画');
 
-  push('柏宝绘生图', true, 0, '读取楼层数据，不依赖接口');
+  // 柏宝绘 images live in message.extra, so this one needs no interface at all.
+  let imgFloors = 0;
+  for (let i = 0; i < chat.length; i++) {
+    const msg = chat[i];
+    if (!msg) continue;
+    const swipeId = Number.isFinite(Number(msg.swipe_id)) ? Number(msg.swipe_id) : 0;
+    if (_bbiHasImages(msg?.extra?.bbiImage, swipeId)) imgFloors++;
+  }
+  push('柏宝绘生图', true, imgFloors, '读取楼层数据，不依赖接口', '本聊天无生图');
   return rows;
 }

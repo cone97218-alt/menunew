@@ -83,13 +83,20 @@ function buildSettingsDrawerHtml(prefs) {
   `;
 
   // A phone has no console, so this is where "did it find the other extension" is
-  // answered: one line per integration, with how many floors it reported.
-  const statusRows = floorFlagStatus().map((s) => `
+  // answered: one line per integration, with how many floors it reported. A connected
+  // integration that reports nothing says so in words rather than showing no number.
+  const statusRows = floorFlagStatus().map((s) => {
+    let text;
+    if (!s.ready) text = '未检测到';
+    else if (s.count > 0) text = `已连接 · ${s.count} 楼`;
+    else text = `已连接 · ${s.empty || '无内容'}`;
+    return `
     <div class="stc-setting-row">
       <span class="stc-setting-label">${escapeHtml(s.label)}</span>
-      <span class="stc-status ${s.ready ? 'is-on' : 'is-off'}" title="${escapeHtml(s.hint)}">${s.ready ? `已连接${s.count ? ` · ${s.count} 楼` : ''}` : '未检测到'}</span>
+      <span class="stc-status ${s.ready ? 'is-on' : 'is-off'}" title="${escapeHtml(s.hint)}">${escapeHtml(text)}</span>
     </div>
-  `).join('');
+  `;
+  }).join('');
 
   return `
     <div class="stc-drawer-head">
