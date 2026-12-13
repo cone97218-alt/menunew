@@ -64,7 +64,7 @@ const catalogPanel = (() => {
   const V_BUFFER = 6;
   // How many late-decoration passes one open does. Most late marks arrive through their
   // own channels — the chat MutationObserver below, 段评's event, 相册's warm-up — and
-  // these passes only cover sources with no event (ST-iPhonie's voiced set, a slow paint
+  // these passes only cover sources with no event (voice's voiced set, a slow paint
   // wave). Measured cost: ~1ms per pass at 3000 floors (~6ms at 6x throttle), so two is
   // the useful half of "catch it a beat later" without paying for a timer chain.
   const FLAG_REFRESH_PASSES = 2;
@@ -395,7 +395,7 @@ const catalogPanel = (() => {
   // Extensions decorate floors asynchronously (and ST lazy-loads old ones), so a
   // single scan at open only sees the tail. Watch the chat for new marks and
   // re-index, otherwise the badges and their counts stay permanently partial.
-  const FLAG_MARK_SELECTOR = '[data-sttts-action],[data-sttts-line],[data-sttts-bar],[data-bbi-slot]';
+  const FLAG_MARK_SELECTOR = '[data-vv-play="1"],[data-vv-sfx],[data-bbi-slot]';
 
   function isFlagMarkNode(node) {
     if (!node || node.nodeType !== 1) return false;
@@ -1728,7 +1728,7 @@ const catalogPanel = (() => {
     bindFloorFlagObserver();
     // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
     invalidateFloorFlagCache();
-    invalidateIphonieVoiceCache();
+    invalidateVoiceCache();
     invalidateDuanpingCache();
     invalidateComicCache();
     stcPerf.log('open(pre-render)', tOpen);

@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 271c642e | 2026-12-13T21:50:10.098Z
+// ST-Catalog Bundle | build 43e01a7b | 2026-12-13T21:53:30.903Z
 (function () {
   'use strict';
-  const BUILD_HASH = '271c642e';
+  const BUILD_HASH = '43e01a7b';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5085,7 +5085,7 @@ function setReadingProgress(chatId, mesId) {
 }
 
 // === src/core/floor-flags.js ===
-// Floor feature probes (柏宝绘 images / ST-iPhonie voice / third-party extensions)
+// Floor feature probes (柏宝绘 images / voice / third-party extensions)
 //
 // Two cheap sources, in order:
 //   1. message.extra — authoritative, works even for floors SillyTavern has not rendered
@@ -5133,7 +5133,7 @@ registerFloorFlagProvider({
   },
 });
 
-// ST-Voice (window.STVoice) answers the whole chat from data (including hidden floors).
+// voice (window.STVoice) answers the whole chat from data (including hidden floors).
 function stVoiceApi() {
   const top = findExtensionApi('STVoice', 'getVoicedFloors');
   if (top) return { getVoicedFloors: () => top.getVoicedFloors() };
@@ -5147,12 +5147,19 @@ function stVoiceApi() {
 }
 
 let _stVoiceCache = { at: 0, set: null };
+const VOICE_CACHE_MS = 1200;
+
+// Opening the panel means "give me today's answer": a set cached a second ago may
+// predate the floor the user just voiced.
+function invalidateVoiceCache() {
+  _stVoiceCache = { at: 0, set: null };
+}
 
 function stVoiceSet() {
   const api = stVoiceApi();
   if (!api) return null;
   const now = Date.now();
-  if (_stVoiceCache.set && now - _stVoiceCache.at < IPHONI_CACHE_MS) return _stVoiceCache.set;
+  if (_stVoiceCache.set && now - _stVoiceCache.at < VOICE_CACHE_MS) return _stVoiceCache.set;
   try {
     const list = api.getVoicedFloors();
     if (Array.isArray(list)) {
@@ -5185,67 +5192,6 @@ registerFloorFlagProvider({
   label: '本楼有语音',
   domSelector: '[data-vv-play="1"],[data-vv-sfx]',
   test: ({ hasDom }) => !stVoiceApi() && hasDom === true,
-});
-
-// ST-iPhonie 1.0.71+ (apiVersion 5) answers the whole chat from data, hidden floors
-// included, so nothing else is needed when it is there. The DOM probe below stays
-// for older builds.
-function iphoniApi() {
-  try {
-    const api = host.stIphonie;
-    if (api && Number(api.apiVersion) >= 5 && typeof api.getVoicedFloors === 'function') return api;
-  } catch {}
-  return null;
-}
-
-let _iphoniVoiceCache = { at: 0, set: null };
-const IPHONI_CACHE_MS = 1200;
-
-// Opening the panel means "give me today's answer": a set cached a second ago may
-// predate the floor the user just voiced.
-function invalidateIphonieVoiceCache() {
-  _iphoniVoiceCache = { at: 0, set: null };
-  _stVoiceCache = { at: 0, set: null };
-}
-
-function iphoniVoiceSet() {
-  const api = iphoniApi();
-  if (!api || typeof api.getVoicedFloors !== 'function') return null;
-  const now = Date.now();
-  if (_iphoniVoiceCache.set && now - _iphoniVoiceCache.at < IPHONI_CACHE_MS) return _iphoniVoiceCache.set;
-  try {
-    const list = api.getVoicedFloors();
-    if (Array.isArray(list)) {
-      const set = new Set();
-      for (let i = 0; i < list.length; i++) {
-        const id = Number(list[i]);
-        if (Number.isFinite(id)) set.add(id);
-      }
-      _iphoniVoiceCache = { at: now, set };
-      return set;
-    }
-  } catch (e) {
-    console.warn('[ST-Catalog] stIphonie.getVoicedFloors failed:', e);
-  }
-  return null;
-}
-
-registerFloorFlagProvider({
-  id: 'iphone-voice-api',
-  kind: 'voice',
-  icon: 'fa-solid fa-volume-high',
-  label: '本楼有语音',
-  bulk: () => iphoniVoiceSet(),
-});
-
-registerFloorFlagProvider({
-  id: 'iphone-voice',
-  kind: 'voice',
-  icon: 'fa-solid fa-volume-high',
-  label: '本楼有语音',
-  domSelector: '[data-sttts-action],[data-sttts-line],[data-sttts-bar]',
-  // Older iPhonie only paints marks into the floor DOM.
-  test: ({ hasDom }) => !iphoniApi() && hasDom === true,
 });
 
 // 段评 (DuanPing 2.2.0+) keeps paragraph comments and answers "which floors have
@@ -5700,19 +5646,8 @@ function floorFlagStatus() {
     push('voice 语音', true, set ? set.size : 0, '');
   } else {
     const vvDom = _collectDomHits('[data-vv-play="1"],[data-vv-sfx]');
-    if (vvDom.size > 0) {
-      push('voice 语音', true, vvDom.size, '旧版：只认出已渲染的楼层');
-    }
-  }
-
-  const voiceApi = iphoniApi();
-  if (voiceApi) {
-    const set = iphoniVoiceSet();
-    push('ST-iPhonie 语音', true, set ? set.size : 0, '');
-  } else if (!stVoice) {
-    const dom = _collectDomHits('[data-sttts-action],[data-sttts-line],[data-sttts-bar]');
-    push('ST-iPhonie 语音', dom.size > 0, dom.size,
-      dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 voice 或 ST-iPhonie 1.0.71+');
+    push('voice 语音', vvDom.size > 0, vvDom.size,
+      vvDom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 voice 0.4.8+');
   }
 
   const dp = duanpingApi();
@@ -9402,7 +9337,7 @@ const catalogPanel = (() => {
   const V_BUFFER = 6;
   // How many late-decoration passes one open does. Most late marks arrive through their
   // own channels — the chat MutationObserver below, 段评's event, 相册's warm-up — and
-  // these passes only cover sources with no event (ST-iPhonie's voiced set, a slow paint
+  // these passes only cover sources with no event (voice's voiced set, a slow paint
   // wave). Measured cost: ~1ms per pass at 3000 floors (~6ms at 6x throttle), so two is
   // the useful half of "catch it a beat later" without paying for a timer chain.
   const FLAG_REFRESH_PASSES = 2;
@@ -9733,7 +9668,7 @@ const catalogPanel = (() => {
   // Extensions decorate floors asynchronously (and ST lazy-loads old ones), so a
   // single scan at open only sees the tail. Watch the chat for new marks and
   // re-index, otherwise the badges and their counts stay permanently partial.
-  const FLAG_MARK_SELECTOR = '[data-sttts-action],[data-sttts-line],[data-sttts-bar],[data-bbi-slot]';
+  const FLAG_MARK_SELECTOR = '[data-vv-play="1"],[data-vv-sfx],[data-bbi-slot]';
 
   function isFlagMarkNode(node) {
     if (!node || node.nodeType !== 1) return false;
@@ -11066,7 +11001,7 @@ const catalogPanel = (() => {
     bindFloorFlagObserver();
     // A fresh open must not inherit a flag snapshot taken up to two seconds ago.
     invalidateFloorFlagCache();
-    invalidateIphonieVoiceCache();
+    invalidateVoiceCache();
     invalidateDuanpingCache();
     invalidateComicCache();
     stcPerf.log('open(pre-render)', tOpen);
