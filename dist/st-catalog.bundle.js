@@ -1,7 +1,7 @@
-// ST-Catalog Bundle | build 6d1916c4 | 2026-12-10T22:15:45.809Z
+// ST-Catalog Bundle | build 271c642e | 2026-12-13T21:50:10.098Z
 (function () {
   'use strict';
-  const BUILD_HASH = '6d1916c4';
+  const BUILD_HASH = '271c642e';
 
 // === src/constants.js ===
 // Constants, identifiers, default preferences, and regex presets
@@ -5133,6 +5133,60 @@ registerFloorFlagProvider({
   },
 });
 
+// ST-Voice (window.STVoice) answers the whole chat from data (including hidden floors).
+function stVoiceApi() {
+  const top = findExtensionApi('STVoice', 'getVoicedFloors');
+  if (top) return { getVoicedFloors: () => top.getVoicedFloors() };
+  try {
+    const api = host.STVoice || window.STVoice || host.parent?.STVoice || host.top?.STVoice;
+    if (api?.story && typeof api.story.voicedFloors === 'function') {
+      return { getVoicedFloors: () => api.story.voicedFloors() };
+    }
+  } catch {}
+  return null;
+}
+
+let _stVoiceCache = { at: 0, set: null };
+
+function stVoiceSet() {
+  const api = stVoiceApi();
+  if (!api) return null;
+  const now = Date.now();
+  if (_stVoiceCache.set && now - _stVoiceCache.at < IPHONI_CACHE_MS) return _stVoiceCache.set;
+  try {
+    const list = api.getVoicedFloors();
+    if (Array.isArray(list)) {
+      const set = new Set();
+      for (let i = 0; i < list.length; i++) {
+        const id = Number(list[i]);
+        if (Number.isFinite(id)) set.add(id);
+      }
+      _stVoiceCache = { at: now, set };
+      return set;
+    }
+  } catch (e) {
+    console.warn('[ST-Catalog] STVoice.getVoicedFloors failed:', e);
+  }
+  return null;
+}
+
+registerFloorFlagProvider({
+  id: 'st-voice-api',
+  kind: 'voice',
+  icon: 'fa-solid fa-volume-high',
+  label: '本楼有语音',
+  bulk: () => stVoiceSet(),
+});
+
+registerFloorFlagProvider({
+  id: 'st-voice-dom',
+  kind: 'voice',
+  icon: 'fa-solid fa-volume-high',
+  label: '本楼有语音',
+  domSelector: '[data-vv-play="1"],[data-vv-sfx]',
+  test: ({ hasDom }) => !stVoiceApi() && hasDom === true,
+});
+
 // ST-iPhonie 1.0.71+ (apiVersion 5) answers the whole chat from data, hidden floors
 // included, so nothing else is needed when it is there. The DOM probe below stays
 // for older builds.
@@ -5151,6 +5205,7 @@ const IPHONI_CACHE_MS = 1200;
 // predate the floor the user just voiced.
 function invalidateIphonieVoiceCache() {
   _iphoniVoiceCache = { at: 0, set: null };
+  _stVoiceCache = { at: 0, set: null };
 }
 
 function iphoniVoiceSet() {
@@ -5639,14 +5694,25 @@ function floorFlagStatus() {
     note: note || '',
   });
 
+  const stVoice = stVoiceApi();
+  if (stVoice) {
+    const set = stVoiceSet();
+    push('voice 语音', true, set ? set.size : 0, '');
+  } else {
+    const vvDom = _collectDomHits('[data-vv-play="1"],[data-vv-sfx]');
+    if (vvDom.size > 0) {
+      push('voice 语音', true, vvDom.size, '旧版：只认出已渲染的楼层');
+    }
+  }
+
   const voiceApi = iphoniApi();
   if (voiceApi) {
     const set = iphoniVoiceSet();
     push('ST-iPhonie 语音', true, set ? set.size : 0, '');
-  } else {
+  } else if (!stVoice) {
     const dom = _collectDomHits('[data-sttts-action],[data-sttts-line],[data-sttts-bar]');
     push('ST-iPhonie 语音', dom.size > 0, dom.size,
-      dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 ST-iPhonie 1.0.71+');
+      dom.size > 0 ? '旧版：只认出已渲染的楼层' : '需要 voice 或 ST-iPhonie 1.0.71+');
   }
 
   const dp = duanpingApi();
